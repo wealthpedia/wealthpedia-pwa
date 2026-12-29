@@ -34,8 +34,6 @@ function makeTx(
     createdAt: 1,
     updatedAt: 1,
     type: overrides.type ?? 'Expense',
-    segment: overrides.segment ?? 'Variable',
-    head: overrides.head ?? 'Want',
     verdict: overrides.verdict ?? null,
     source: overrides.source ?? 'manual',
     ...overrides,
@@ -130,15 +128,16 @@ describe('Section 15 Acceptance Tests', () => {
     expect(Math.round(fv)).toBe(3188);
   });
 
-  it('Test 7: Monthly score savings & Want share points', () => {
+  it('Test 7: Monthly score without Need/Want (rescaled 40/35/25)', () => {
     const txs = [
-      makeTx({ date: '2026-11-01', description: 'Salary', amount: 100000, categoryName: 'Salary', type: 'Income', head: 'none' }),
-      makeTx({ date: '2026-11-05', description: 'Rent', amount: 35000, categoryName: 'Rent', head: 'Need' }),
-      makeTx({ date: '2026-11-10', description: 'Dining', amount: 25000, categoryName: 'Dining', head: 'Want' }),
+      makeTx({ date: '2026-11-01', description: 'Salary', amount: 100000, categoryName: 'Salary', type: 'Income' }),
+      makeTx({ date: '2026-11-05', description: 'Rent', amount: 35000, categoryName: 'Rent' }),
+      makeTx({ date: '2026-11-10', description: 'Dining', amount: 25000, categoryName: 'Dining' }),
     ];
     const res = computeMonthlyScore('2026-11', txs, [], 0, '2026-12');
-    expect(res.parts.find((p) => p.key === 'savings')?.points).toBe(30);
-    expect(res.parts.find((p) => p.key === 'needWant')?.points).toBe(25);
+    expect(res.parts).toHaveLength(3);
+    expect(res.parts.find((p) => p.key === 'savings')?.points).toBe(40);
+    expect(res.parts.some((p) => (p.key as string) === 'needWant')).toBe(false);
   });
 
   it('Test 8: Retirement plan example from Section 11.2', () => {
@@ -170,9 +169,9 @@ describe('Section 15 Acceptance Tests', () => {
 
   it('Test 10: Forecast expectedIncome equals income so far when above median', () => {
     const txs = [
-      makeTx({ date: '2026-10-01', description: 'Sal', amount: 100000, categoryName: 'Salary', type: 'Income', head: 'none' }),
-      makeTx({ date: '2026-11-01', description: 'Sal', amount: 100000, categoryName: 'Salary', type: 'Income', head: 'none' }),
-      makeTx({ date: '2026-12-01', description: 'Sal+Bonus', amount: 150000, categoryName: 'Salary', type: 'Income', head: 'none' }),
+      makeTx({ date: '2026-10-01', description: 'Sal', amount: 100000, categoryName: 'Salary', type: 'Income' }),
+      makeTx({ date: '2026-11-01', description: 'Sal', amount: 100000, categoryName: 'Salary', type: 'Income' }),
+      makeTx({ date: '2026-12-01', description: 'Sal+Bonus', amount: 150000, categoryName: 'Salary', type: 'Income' }),
     ];
     const f = computeCashFlowForecast(txs, [], '2026-12-10');
     expect(f.expectedIncome).toBe(150000);
@@ -222,14 +221,14 @@ describe('Section 15 Acceptance Tests', () => {
     const earlierMonths = ['2026-06', '2026-07', '2026-08'];
     const recentMonths = ['2026-09', '2026-10', '2026-11'];
     for (const m of earlierMonths) {
-      txs.push(makeTx({ date: `${m}-01`, description: 'Sal', amount: 100000, categoryName: 'Salary', type: 'Income', head: 'none' }));
-      txs.push(makeTx({ date: `${m}-05`, description: 'Groc', amount: 10000, categoryName: 'Groceries', head: 'Need' }));
-      txs.push(makeTx({ date: `${m}-08`, description: 'Cafe', amount: 400, categoryName: 'Dining', head: 'Want' }));
+      txs.push(makeTx({ date: `${m}-01`, description: 'Sal', amount: 100000, categoryName: 'Salary', type: 'Income' }));
+      txs.push(makeTx({ date: `${m}-05`, description: 'Groc', amount: 10000, categoryName: 'Groceries' }));
+      txs.push(makeTx({ date: `${m}-08`, description: 'Cafe', amount: 400, categoryName: 'Dining' }));
     }
     for (const m of recentMonths) {
-      txs.push(makeTx({ date: `${m}-01`, description: 'Sal', amount: 105000, categoryName: 'Salary', type: 'Income', head: 'none' }));
-      txs.push(makeTx({ date: `${m}-05`, description: 'Groc', amount: 12000, categoryName: 'Groceries', head: 'Need' }));
-      txs.push(makeTx({ date: `${m}-08`, description: 'Cafe', amount: 490, categoryName: 'Dining', head: 'Want' }));
+      txs.push(makeTx({ date: `${m}-01`, description: 'Sal', amount: 105000, categoryName: 'Salary', type: 'Income' }));
+      txs.push(makeTx({ date: `${m}-05`, description: 'Groc', amount: 12000, categoryName: 'Groceries' }));
+      txs.push(makeTx({ date: `${m}-08`, description: 'Cafe', amount: 490, categoryName: 'Dining' }));
     }
     const c = computeLifestyleCreep(txs, [], '2026-12', 3, []);
     expect(c.creeping.map((x) => x.categoryName)).toEqual(['Groceries']);
@@ -269,12 +268,12 @@ describe('Section 15 Acceptance Tests', () => {
 
   it('Test 23 & 24: Looks paid matching within ±20%', () => {
     const item = makeCal({ name: 'House Rent', amount: 14000, dueDate: '2026-12-05', categoryName: 'House Rent' });
-    const matchTx = makeTx({ date: '2026-12-05', description: 'Rent', amount: 14000, categoryName: 'House Rent', head: 'Need' });
+    const matchTx = makeTx({ date: '2026-12-05', description: 'Rent', amount: 14000, categoryName: 'House Rent' });
     const v1 = evaluateCalendarItem(item, [matchTx], '2026-12-06');
     expect(v1.looksPaidTx?.id).toBe(matchTx.id);
     expect(nextDueDate(item)).toBe('2027-01-05');
 
-    const smallTx = makeTx({ date: '2026-12-05', description: 'Key copy', amount: 500, categoryName: 'House Rent', head: 'Need' });
+    const smallTx = makeTx({ date: '2026-12-05', description: 'Key copy', amount: 500, categoryName: 'House Rent' });
     const v2 = evaluateCalendarItem(item, [smallTx], '2026-12-06');
     expect(v2.looksPaidTx).toBeNull();
   });

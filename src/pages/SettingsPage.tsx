@@ -15,7 +15,7 @@ import {
   Upload,
 } from 'lucide-react';
 import type { AppData } from './types';
-import type { CategoryType, HeadType, SegmentType, ThemePreference } from '../types';
+import type { CategoryType, ThemePreference } from '../types';
 import { clearAllData, db, hashPin, updateSettings } from '../db';
 import { loadDemoData } from '../db/seed';
 import {
@@ -28,7 +28,6 @@ import {
   validateBackupJson,
   type BackupPayload,
 } from '../lib/backup';
-import { applyImportPreview, parseExcelWorkbook, type ImportPreview } from '../lib/importExcel';
 import { uuid } from '../lib/format';
 import { useUIStore } from '../store/uiStore';
 
@@ -38,15 +37,11 @@ export function SettingsPage({ data }: { data: AppData }) {
   const setRoute = useUIStore((s) => s.setRoute);
 
   const jsonRef = useRef<HTMLInputElement>(null);
-  const excelRef = useRef<HTMLInputElement>(null);
 
   const [newCatName, setNewCatName] = useState('');
   const [newCatType, setNewCatType] = useState<CategoryType>('Expense');
-  const [newCatSeg, setNewCatSeg] = useState<SegmentType>('Variable');
-  const [newCatHead, setNewCatHead] = useState<HeadType>('Want');
 
   const [pinInput, setPinInput] = useState('');
-  const [excelPreview, setExcelPreview] = useState<ImportPreview | null>(null);
   const [backupPreview, setBackupPreview] = useState<{ payload: BackupPayload; counts: Record<string, number> } | null>(null);
 
   const addCategory = async (e: React.FormEvent) => {
@@ -64,8 +59,6 @@ export function SettingsPage({ data }: { data: AppData }) {
       updatedAt: now,
       name: newCatName.trim(),
       type: newCatType,
-      segment: newCatSeg,
-      head: newCatHead,
       archived: false,
     });
     setNewCatName('');
@@ -315,68 +308,10 @@ export function SettingsPage({ data }: { data: AppData }) {
         )}
       </div>
 
-      {/* Excel Workbook Import */}
-      <div className="card stack">
-        <div className="card-title">Import Wealthpedia Excel workbook</div>
-        <p className="text-muted" style={{ fontSize: 13.5 }}>
-          Parses &quot;Wealthpedia - Personal Finance OS.xlsx&quot; entirely on this device — nothing is uploaded.
-        </p>
-        <div className="row-wrap">
-          <input
-            ref={excelRef}
-            type="file"
-            accept=".xlsx,.xls"
-            style={{ display: 'none' }}
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              try {
-                const p = await parseExcelWorkbook(f);
-                setExcelPreview(p);
-              } catch (err) {
-                pushToast({ text: err instanceof Error ? err.message : 'Failed to parse Excel.', tone: 'err' });
-              }
-            }}
-          />
-          <button className="btn" onClick={() => excelRef.current?.click()}>
-            <FileSpreadsheet size={16} /> Pick .xlsx file
-          </button>
-        </div>
-
-        {excelPreview && (
-          <div className="banner banner-info" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-            <strong>Import preview:</strong>
-            <div className="row-wrap">
-              {Object.entries(excelPreview.counts).map(([k, v]) => (
-                <span key={k} className="badge">{k}: {v}</span>
-              ))}
-            </div>
-            {excelPreview.skipped.length > 0 && (
-              <span className="text-warn" style={{ fontSize: 12.5 }}>
-                {excelPreview.skipped.length} rows skipped.
-              </span>
-            )}
-            <div className="row-wrap">
-              <button
-                className="btn btn-sm btn-primary"
-                onClick={async () => {
-                  await applyImportPreview(excelPreview);
-                  setExcelPreview(null);
-                  pushToast({ text: 'Workbook imported!', tone: 'ok' });
-                }}
-              >
-                Replace all data &amp; import
-              </button>
-              <button className="btn btn-sm btn-ghost" onClick={() => setExcelPreview(null)}>Cancel</button>
-            </div>
-          </div>
-        )}
-      </div>
-
       {/* Categories */}
       <div className="card stack">
         <div className="card-title">Categories ({categories.length})</div>
-        <form className="form-grid form-grid-3" onSubmit={addCategory}>
+        <form className="form-grid form-grid-2" onSubmit={addCategory}>
           <input className="input" placeholder="New category name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} required />
           <div className="row-wrap" style={{ flexWrap: 'nowrap' }}>
             <select className="select" value={newCatType} onChange={(e) => setNewCatType(e.target.value as CategoryType)}>
@@ -385,33 +320,19 @@ export function SettingsPage({ data }: { data: AppData }) {
               <option value="Investment">Investment</option>
               <option value="Other">Other</option>
             </select>
-            <select className="select" value={newCatSeg} onChange={(e) => setNewCatSeg(e.target.value as SegmentType)}>
-              <option value="Variable">Variable</option>
-              <option value="Fixed">Fixed</option>
-            </select>
-          </div>
-          <div className="row-wrap" style={{ flexWrap: 'nowrap' }}>
-            <select className="select" value={newCatHead} onChange={(e) => setNewCatHead(e.target.value as HeadType)}>
-              <option value="Need">Need</option>
-              <option value="Want">Want</option>
-              <option value="Saving">Saving</option>
-              <option value="none">None</option>
-            </select>
             <button type="submit" className="btn btn-primary"><Plus size={16} /> Add</button>
           </div>
         </form>
         <div className="table-wrap" style={{ maxHeight: 340, overflowY: 'auto' }}>
           <table className="table">
             <thead>
-              <tr><th>Name</th><th>Type</th><th>Segment</th><th>Head</th><th className="right">Status</th></tr>
+              <tr><th>Name</th><th>Type</th><th className="right">Status</th></tr>
             </thead>
             <tbody>
               {categories.map((c) => (
                 <tr key={c.id} style={{ opacity: c.archived ? 0.55 : 1 }}>
                   <td><strong>{c.name}</strong></td>
                   <td>{c.type}</td>
-                  <td>{c.segment}</td>
-                  <td>{c.head === 'none' ? '—' : c.head}</td>
                   <td className="right">
                     <button
                       className="btn btn-sm btn-ghost"

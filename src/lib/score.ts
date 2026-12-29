@@ -3,7 +3,7 @@ import { addMonthsToMonth, clamp, listMonthsBetween, mean, round2 } from './form
 import { computeMonthlyTotals, isGoalMoney } from './ledger';
 
 export interface ScorePart {
-  key: 'savings' | 'needWant' | 'emergency' | 'retirement';
+  key: 'savings' | 'emergency' | 'retirement';
   label: string;
   points: number;
   max: number;
@@ -36,21 +36,11 @@ export function computeMonthlyScore(
   const mTotal = computeMonthlyTotals(transactions, month, month)[0];
   const { income, expense, investment } = mTotal;
 
-  // 1. Savings rate (30)
+  // 1. Savings rate (40)
   const savingsRate = income > 0 ? (income - expense) / income : 0;
-  const savingsPts = income > 0 ? Math.round(30 * clamp(savingsRate / 0.4)) : 0;
+  const savingsPts = income > 0 ? Math.round(40 * clamp(savingsRate / 0.4)) : 0;
 
-  // 2. Need / Want balance (25)
-  const wantSpend = transactions
-    .filter(
-      (tx) =>
-        tx.date.slice(0, 7) === month && tx.type === 'Expense' && tx.head === 'Want'
-    )
-    .reduce((s, tx) => s + tx.amount, 0);
-  const wantShare = income > 0 ? wantSpend / income : 1;
-  const needWantPts = Math.round(25 * clamp((0.5 - wantShare) / 0.2));
-
-  // 3. Emergency cover (25)
+  // 2. Emergency cover (35)
   const monthEnd = `${month}-31`;
   const eligibleSnapshots = snapshots
     .filter((s) => s.date <= monthEnd)
@@ -74,11 +64,11 @@ export function computeMonthlyScore(
       .filter((e) => e > 0);
     const avgExpense = prevTotals.length > 0 ? mean(prevTotals) : expense;
     const cover = avgExpense > 0 ? liquid / avgExpense : 0;
-    emergencyPts = Math.round(25 * clamp(cover / 6));
+    emergencyPts = Math.round(35 * clamp(cover / 6));
     emergencyExpl = `${cover.toFixed(1)} months of liquid cover (target 6 months)`;
   }
 
-  // 4. Retirement track (20)
+  // 3. Retirement track (25)
   const goalMoney = round2(
     transactions
       .filter((tx) => tx.date.slice(0, 7) === month && isGoalMoney(tx))
@@ -88,7 +78,7 @@ export function computeMonthlyScore(
   let retirementPts = 0;
   let retirementExpl = 'Set up your retirement plan to score this part';
   if (monthlyInvestmentNeed > 0) {
-    retirementPts = Math.round(20 * clamp((investment - goalMoney) / monthlyInvestmentNeed));
+    retirementPts = Math.round(25 * clamp((investment - goalMoney) / monthlyInvestmentNeed));
     const goalNote =
       goalMoney > 0
         ? ` (₹${Math.round(goalMoney).toLocaleString('en-IN')} put towards savings goals isn't counted)`
@@ -98,7 +88,7 @@ export function computeMonthlyScore(
     retirementPts = 0;
   }
 
-  const total = savingsPts + needWantPts + emergencyPts + retirementPts;
+  const total = savingsPts + emergencyPts + retirementPts;
 
   return {
     month,
@@ -110,34 +100,24 @@ export function computeMonthlyScore(
         key: 'savings',
         label: 'Savings rate',
         points: savingsPts,
-        max: 30,
+        max: 40,
         explanation:
           income > 0
             ? `${Math.round(savingsRate * 100)}% of income kept (target 40%)`
             : 'No income logged this month',
       },
       {
-        key: 'needWant',
-        label: 'Need / Want balance',
-        points: needWantPts,
-        max: 25,
-        explanation:
-          income > 0
-            ? `${Math.round(wantShare * 100)}% spent on Wants (full marks at 30% or less)`
-            : 'No income logged this month',
-      },
-      {
         key: 'emergency',
         label: 'Emergency cover',
         points: emergencyPts,
-        max: 25,
+        max: 35,
         explanation: emergencyExpl,
       },
       {
         key: 'retirement',
         label: 'Retirement track',
         points: retirementPts,
-        max: 20,
+        max: 25,
         explanation: retirementExpl,
       },
     ],

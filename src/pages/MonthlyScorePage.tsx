@@ -149,10 +149,9 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
       <div className="card stack-sm">
         <div className="card-title">How it&apos;s scored</div>
         <p className="text-muted" style={{ fontSize: 13.5 }}>
-          • <strong>Savings rate (30 pts):</strong> Full marks at 40%+ of income kept.<br />
-          • <strong>Need / Want balance (25 pts):</strong> Full marks when Want expenses are 30% or less of income; 0 at 50%+.<br />
-          • <strong>Emergency cover (25 pts):</strong> Full marks at 6 months of expenses in Cash &amp; Bank + FD.<br />
-          • <strong>Retirement track (20 pts):</strong> Non-goal investments vs your monthly retirement target.
+          • <strong>Savings rate (40 pts):</strong> Full marks at 40%+ of income kept.<br />
+          • <strong>Emergency cover (35 pts):</strong> Full marks at 6 months of expenses in Cash &amp; Bank + FD.<br />
+          • <strong>Retirement track (25 pts):</strong> Non-goal investments vs your monthly retirement target.
         </p>
       </div>
     </div>

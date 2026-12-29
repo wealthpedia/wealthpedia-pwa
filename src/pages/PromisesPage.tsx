@@ -15,7 +15,7 @@ export function PromisesPage({ data }: { data: AppData }) {
   const expCats = categories.filter((c) => c.type === 'Expense' && !c.archived);
   const invCats = categories.filter((c) => c.type === 'Investment' && !c.archived);
 
-  const [watched, setWatched] = useState('All Want spending');
+  const [watched, setWatched] = useState('All spending');
   const [limit, setLimit] = useState('10000');
   const [penalty, setPenalty] = useState('2000');
   const [investIn, setInvestIn] = useState(invCats[0]?.name ?? 'PPF Account');
@@ -107,7 +107,7 @@ export function PromisesPage({ data }: { data: AppData }) {
           <div className="field">
             <label>Watched category</label>
             <select className="select" value={watched} onChange={(e) => setWatched(e.target.value)}>
-              <option value="All Want spending">All Want spending</option>
+              <option value="All spending">All spending</option>
               {expCats.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
             </select>
           </div>

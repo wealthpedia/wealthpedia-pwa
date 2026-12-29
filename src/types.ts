@@ -1,6 +1,5 @@
 export type CategoryType = 'Income' | 'Expense' | 'Investment' | 'Other';
 export type SegmentType = 'Fixed' | 'Variable';
-export type HeadType = 'Need' | 'Want' | 'Saving' | 'none';
 export type VerdictType = 'Worth it' | 'Meh' | 'Regret';
 export type TransactionSource =
   | 'manual'
@@ -33,8 +32,6 @@ export interface BaseRecord {
 export interface Category extends BaseRecord {
   name: string;
   type: CategoryType;
-  segment: SegmentType;
-  head: HeadType;
   archived: boolean;
 }
 
@@ -44,8 +41,6 @@ export interface Transaction extends BaseRecord {
   amount: number; // positive, up to 2 decimals
   categoryName: string;
   type: CategoryType;
-  segment: SegmentType;
-  head: HeadType;
   verdict: VerdictType | null;
   source: TransactionSource;
 }

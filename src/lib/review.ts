@@ -203,7 +203,7 @@ export function computeWeeklyReview(
   if (coolingOffNudgeLimit > 0 && choices.length < 3) {
     choices.push({
       id: 'jar',
-      label: `Park the next Want over ${formatINR(coolingOffNudgeLimit)} in the Cooling-off jar first`,
+      label: `Park the next impulse purchase over ${formatINR(coolingOffNudgeLimit)} in the Cooling-off jar first`,
       actionType: 'jar',
     });
   }

@@ -63,7 +63,7 @@ export function getPendingCheckInItems(
     .filter(
       (tx) =>
         tx.type === 'Expense' &&
-        tx.head === 'Want' &&
+        tx.source !== 'calendar' &&
         tx.verdict === null &&
         tx.date >= earliest &&
         tx.date < today

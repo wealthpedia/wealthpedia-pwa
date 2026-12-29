@@ -69,7 +69,6 @@ function computeOneMonth(
     string,
     { count: number; total: number; descs: Map<string, { label: string; count: number; total: number }> }
   >();
-  const catSegments = new Map<string, Transaction['segment']>();
 
   for (const tx of transactions) {
     if (tx.date.slice(0, 7) !== month || tx.type !== 'Expense') continue;
@@ -77,7 +76,6 @@ function computeOneMonth(
 
     allSpend += tx.amount;
     catTotals.set(tx.categoryName, (catTotals.get(tx.categoryName) ?? 0) + tx.amount);
-    if (!catSegments.has(tx.categoryName)) catSegments.set(tx.categoryName, tx.segment);
 
     if (ignoredSet.has(tx.categoryName)) continue;
     if (tx.amount > 0 && tx.amount <= threshold) {
@@ -121,9 +119,7 @@ function computeOneMonth(
     .map(([categoryName, catTotal]) => ({
       categoryName,
       total: round2(catTotal),
-      isBill:
-        catSegments.get(categoryName) === 'Fixed' ||
-        BILL_NAME_KEYWORDS.some((kw) => categoryName.toLowerCase().includes(kw)),
+      isBill: BILL_NAME_KEYWORDS.some((kw) => categoryName.toLowerCase().includes(kw)),
     }))
     .filter((c) => c.total >= 200 && c.total < total);
 

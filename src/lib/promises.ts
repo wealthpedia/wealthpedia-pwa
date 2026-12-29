@@ -37,7 +37,7 @@ function monthSpentForPromise(
     transactions
       .filter((tx) => {
         if (tx.date.slice(0, 7) !== month || tx.type !== 'Expense') return false;
-        if (watchedCategory === 'All Want spending') return tx.head === 'Want';
+        if (watchedCategory === 'All spending') return tx.source !== 'calendar';
         return tx.categoryName === watchedCategory;
       })
       .reduce((s, tx) => s + tx.amount, 0)

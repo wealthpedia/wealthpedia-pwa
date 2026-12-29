@@ -53,7 +53,7 @@ export function StreaksPage({ data }: { data: AppData }) {
     const start = addMonthsToMonth(currentMonth, -3);
     const sums = new Map<string, number>();
     for (const tx of transactions) {
-      if (tx.type === 'Expense' && tx.segment === 'Variable' && tx.date.slice(0, 7) >= start) {
+      if (tx.type === 'Expense' && tx.source !== 'calendar' && tx.date.slice(0, 7) >= start) {
         sums.set(tx.categoryName, (sums.get(tx.categoryName) ?? 0) + tx.amount);
       }
     }
@@ -129,15 +129,10 @@ export function StreaksPage({ data }: { data: AppData }) {
         </div>
       </div>
 
-      <div className="kpi-grid-4">
+      <div className="kpi-grid-3">
         <div className="card card-compact">
           <div className="kpi-label">Money kept (streak)</div>
           <div className="kpi-value text-ok">{formatINR(streaks.moneyKept, { privacy })}</div>
-        </div>
-        <div className="card card-compact">
-          <div className="kpi-label">No-Want streak</div>
-          <div className="kpi-value">{streaks.noWantStreak} days</div>
-          <div className="kpi-meta">{streaks.noWantDaysThisMonth} days this month · best {streaks.bestNoWantStreak}</div>
         </div>
         <div className="card card-compact">
           <div className="kpi-label">Logging streak</div>

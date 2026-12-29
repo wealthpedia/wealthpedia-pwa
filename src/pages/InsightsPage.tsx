@@ -28,7 +28,7 @@ import type { AppData } from './types';
 import type { RouteId } from '../types';
 import { useUIStore } from '../store/uiStore';
 import { updateSettings } from '../db';
-import { addMonthsToMonth, formatINR, formatINRShort, formatMonth, formatMonthShort, round2 } from '../lib/format';
+import { formatINR, formatINRShort, formatMonth, formatMonthShort, round2 } from '../lib/format';
 import { computeMonthlyTotals } from '../lib/ledger';
 import { computeFutureValue, computeRegretInsights, formatLifeHours } from '../lib/worth';
 import { computeLifestyleCreep } from '../lib/creep';
@@ -114,37 +114,6 @@ export function InsightsPage({ data }: { data: AppData }) {
   const nonZeroRates = rateSeries.filter((r) => r.income > 0);
   const bestMonth = [...nonZeroRates].sort((a, b) => b.rate - a.rate)[0];
   const worstMonth = [...nonZeroRates].sort((a, b) => a.rate - b.rate)[0];
-
-  const prevMonth = addMonthsToMonth(selectedMonth, -1);
-  const computeSplit = (key: 'head' | 'segment') => {
-    const cur = new Map<string, number>();
-    const prev = new Map<string, number>();
-    for (const tx of transactions) {
-      if (tx.type !== 'Expense') continue;
-      const m = tx.date.slice(0, 7);
-      if (m !== selectedMonth && m !== prevMonth) continue;
-      const raw = tx[key] as string;
-      const label =
-        key === 'head'
-          ? !raw || raw === 'none' || raw === '-' || raw === '0'
-            ? 'Unassigned'
-            : raw
-          : raw;
-      const map = m === selectedMonth ? cur : prev;
-      map.set(label, (map.get(label) ?? 0) + tx.amount);
-    }
-    const labels = [...new Set([...cur.keys(), ...prev.keys()])];
-    return labels.map((label) => ({
-      label,
-      current: round2(cur.get(label) ?? 0),
-      previous: round2(prev.get(label) ?? 0),
-    }));
-  };
-
-  const headSplit = computeSplit('head');
-  const segSplit = computeSplit('segment');
-  const maxHead = Math.max(1, ...headSplit.flatMap((x) => [x.current, x.previous]));
-  const maxSeg = Math.max(1, ...segSplit.flatMap((x) => [x.current, x.previous]));
 
   return (
     <div className="stack" style={{ gap: 14 }}>
@@ -461,49 +430,6 @@ export function InsightsPage({ data }: { data: AppData }) {
           </div>
         )}
       </section>
-
-      {/* Need/Want/Saving & Fixed/Variable splits */}
-      <div className="grid-2">
-        <div className="card stack">
-          <div className="card-title">Need, want or saving</div>
-          {headSplit.map((h) => (
-            <div key={h.label} className="stack-sm">
-              <div className="row-between" style={{ fontSize: 13.5 }}>
-                <strong>{h.label}</strong>
-                <span className="num text-muted">
-                  {formatINR(h.current, { privacy })} (prev {formatINR(h.previous, { privacy })})
-                </span>
-              </div>
-              <div className="meter-track">
-                <div className="meter-fill" style={{ width: `${(h.current / maxHead) * 100}%` }} />
-              </div>
-              <div className="meter-track" style={{ height: 5, opacity: 0.6 }}>
-                <div className="meter-fill info" style={{ width: `${(h.previous / maxHead) * 100}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="card stack">
-          <div className="card-title">Fixed or variable</div>
-          {segSplit.map((s) => (
-            <div key={s.label} className="stack-sm">
-              <div className="row-between" style={{ fontSize: 13.5 }}>
-                <strong>{s.label}</strong>
-                <span className="num text-muted">
-                  {formatINR(s.current, { privacy })} (prev {formatINR(s.previous, { privacy })})
-                </span>
-              </div>
-              <div className="meter-track">
-                <div className="meter-fill ok" style={{ width: `${(s.current / maxSeg) * 100}%` }} />
-              </div>
-              <div className="meter-track" style={{ height: 5, opacity: 0.6 }}>
-                <div className="meter-fill info" style={{ width: `${(s.previous / maxSeg) * 100}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

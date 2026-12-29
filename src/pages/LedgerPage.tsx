@@ -18,7 +18,6 @@ export function LedgerPage({ data }: { data: AppData }) {
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('');
   const [filterCat, setFilterCat] = useState('');
-  const [filterHead, setFilterHead] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(0);
@@ -32,13 +31,12 @@ export function LedgerPage({ data }: { data: AppData }) {
         if (q && !tx.description.toLowerCase().includes(q) && !tx.categoryName.toLowerCase().includes(q)) return false;
         if (filterType && tx.type !== filterType) return false;
         if (filterCat && tx.categoryName !== filterCat) return false;
-        if (filterHead && tx.head !== filterHead) return false;
         if (dateFrom && tx.date < dateFrom) return false;
         if (dateTo && tx.date > dateTo) return false;
         return true;
       })
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
-  }, [transactions, search, filterType, filterCat, filterHead, dateFrom, dateTo]);
+  }, [transactions, search, filterType, filterCat, dateFrom, dateTo]);
 
   const totalsByType = useMemo(() => {
     let inc = 0, exp = 0, inv = 0;
@@ -58,7 +56,6 @@ export function LedgerPage({ data }: { data: AppData }) {
     setSearch('');
     setFilterType('');
     setFilterCat('');
-    setFilterHead('');
     setDateFrom('');
     setDateTo('');
     setPage(0);
@@ -127,16 +124,6 @@ export function LedgerPage({ data }: { data: AppData }) {
             </select>
           </div>
           <div className="field">
-            <label htmlFor="led-head">Need / Want</label>
-            <select id="led-head" className="select" value={filterHead} onChange={(e) => { setFilterHead(e.target.value); setPage(0); }}>
-              <option value="">All heads</option>
-              <option value="Need">Need</option>
-              <option value="Want">Want</option>
-              <option value="Saving">Saving</option>
-              <option value="none">Unassigned</option>
-            </select>
-          </div>
-          <div className="field">
             <label htmlFor="led-from">From</label>
             <input id="led-from" className="input" type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(0); }} />
           </div>
@@ -145,7 +132,7 @@ export function LedgerPage({ data }: { data: AppData }) {
             <input id="led-to" className="input" type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(0); }} />
           </div>
         </div>
-        {(search || filterType || filterCat || filterHead || dateFrom || dateTo) && (
+        {(search || filterType || filterCat || dateFrom || dateTo) && (
           <div>
             <button className="btn btn-sm btn-ghost" onClick={clearFilters}>
               <X size={14} /> Clear filters
@@ -186,7 +173,6 @@ export function LedgerPage({ data }: { data: AppData }) {
                 <th>Date</th>
                 <th>Description</th>
                 <th>Category</th>
-                <th>Head</th>
                 <th>Type</th>
                 <th className="right">Amount</th>
                 <th className="right">Actions</th>
@@ -195,7 +181,7 @@ export function LedgerPage({ data }: { data: AppData }) {
             <tbody>
               {pageRows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: 'var(--muted)' }}>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: 'var(--muted)' }}>
                     No entries match your filters.
                   </td>
                 </tr>
@@ -224,7 +210,6 @@ export function LedgerPage({ data }: { data: AppData }) {
                       </div>
                     </td>
                     <td>{tx.categoryName}</td>
-                    <td>{tx.head === 'none' ? '—' : tx.head}</td>
                     <td>
                       <span
                         className={`badge ${

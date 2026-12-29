@@ -110,7 +110,6 @@ export function EntryModal({
     settings.coolingOffNudgeLimit > 0 &&
     validAmount &&
     chosenCat?.type === 'Expense' &&
-    chosenCat?.head === 'Want' &&
     numAmount >= settings.coolingOffNudgeLimit;
 
   const handleSave = async (keepOpen: boolean) => {
@@ -139,8 +138,6 @@ export function EntryModal({
           amount: Math.round(numAmount * 100) / 100,
           categoryName: finalCat,
           type: cat?.type ?? editing.type,
-          segment: cat?.segment ?? editing.segment,
-          head: cat?.head ?? editing.head,
           updatedAt: Date.now(),
         };
         await db.transactions.put(updated);
@@ -328,7 +325,6 @@ export function EntryModal({
                     {grouped[type].map((c) => (
                       <option key={c.id} value={c.name}>
                         {c.name}
-                        {c.head !== 'none' ? ` · ${c.head}` : ''}
                       </option>
                     ))}
                   </optgroup>
@@ -349,7 +345,7 @@ export function EntryModal({
           {showParkNudge && (
             <div className="banner banner-warn">
               <span style={{ fontSize: 13.5 }}>
-                <strong>{formatINR(numAmount, { privacy: settings.privacyMode })}</strong> on a Want.
+                <strong>{formatINR(numAmount, { privacy: settings.privacyMode })}</strong> expense.
                 Haven&apos;t bought it yet? Sleep on it.
               </span>
               <button

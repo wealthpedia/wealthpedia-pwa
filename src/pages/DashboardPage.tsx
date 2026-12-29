@@ -392,6 +392,47 @@ export function DashboardPage({ data }: { data: AppData }) {
         </div>
       </section>
 
+      {/* Worth it? check-in (appears above Momentum when pending) */}
+      {isCurrentMonth && pendingCheckIns.length > 0 && (
+        <section className="card card-compact stack-sm" aria-label="Worth it check-in">
+          <div className="card-title">Worth it? check-in ({pendingCheckIns.length} waiting)</div>
+          <p style={{ fontSize: 13.5 }}>
+            <strong>{pendingCheckIns[0].description}</strong> ·{' '}
+            <span className="num">{formatINR(pendingCheckIns[0].amount, { privacy })}</span> (
+            {formatLifeHours(pendingCheckIns[0].amount, hourlyRate)} of work)
+          </p>
+          <div className="row-wrap">
+            <button
+              className="btn btn-sm"
+              style={{ color: 'var(--ok)', borderColor: 'var(--ok)' }}
+              onClick={() => handleVerdict(pendingCheckIns[0].id, 'Worth it')}
+            >
+              Worth it
+            </button>
+            <button
+              className="btn btn-sm"
+              style={{ color: 'var(--warn)', borderColor: 'var(--warn)' }}
+              onClick={() => handleVerdict(pendingCheckIns[0].id, 'Meh')}
+            >
+              Meh
+            </button>
+            <button
+              className="btn btn-sm"
+              style={{ color: 'var(--err)', borderColor: 'var(--err)' }}
+              onClick={() => handleVerdict(pendingCheckIns[0].id, 'Regret')}
+            >
+              Regret
+            </button>
+            <button
+              className="btn btn-sm btn-ghost"
+              onClick={() => skipCheckIn(pendingCheckIns[0].id)}
+            >
+              Skip
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* 2. Momentum Card (matches screen.png) */}
       <section className="momentum-card" aria-label="Monthly momentum score">
         <div className="momentum-head">
@@ -540,46 +581,6 @@ export function DashboardPage({ data }: { data: AppData }) {
                   onClick={() => setRoute('weekly-review')}
                 >
                   Start review
-                </button>
-              </div>
-            </div>
-          )}
-
-          {pendingCheckIns.length > 0 && (
-            <div className="card card-compact stack-sm">
-              <div className="card-title">Worth it? check-in ({pendingCheckIns.length} waiting)</div>
-              <p style={{ fontSize: 13.5 }}>
-                <strong>{pendingCheckIns[0].description}</strong> ·{' '}
-                <span className="num">{formatINR(pendingCheckIns[0].amount, { privacy })}</span> (
-                {formatLifeHours(pendingCheckIns[0].amount, hourlyRate)} of work)
-              </p>
-              <div className="row-wrap">
-                <button
-                  className="btn btn-sm"
-                  style={{ color: 'var(--ok)', borderColor: 'var(--ok)' }}
-                  onClick={() => handleVerdict(pendingCheckIns[0].id, 'Worth it')}
-                >
-                  Worth it
-                </button>
-                <button
-                  className="btn btn-sm"
-                  style={{ color: 'var(--warn)', borderColor: 'var(--warn)' }}
-                  onClick={() => handleVerdict(pendingCheckIns[0].id, 'Meh')}
-                >
-                  Meh
-                </button>
-                <button
-                  className="btn btn-sm"
-                  style={{ color: 'var(--err)', borderColor: 'var(--err)' }}
-                  onClick={() => handleVerdict(pendingCheckIns[0].id, 'Regret')}
-                >
-                  Regret
-                </button>
-                <button
-                  className="btn btn-sm btn-ghost"
-                  onClick={() => skipCheckIn(pendingCheckIns[0].id)}
-                >
-                  Skip
                 </button>
               </div>
             </div>

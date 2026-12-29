@@ -115,7 +115,7 @@ export function isDayToDaySpending(
 ): boolean {
   return (
     tx.type === 'Expense' &&
-    tx.segment === 'Variable' &&
+    tx.source !== 'calendar' &&
     !recurringOutCategories.has(tx.categoryName)
   );
 }

@@ -158,6 +158,10 @@ function normalizeForImport(table: string, rows: Record<string, unknown>[]): Rec
       out.hasWill = Boolean(out.hasWill);
       if (out.emergencyFund === null) out.emergencyFund = 'auto';
     }
+    if (table === 'categories' || table === 'transactions') {
+      delete out.segment;
+      delete out.head;
+    }
     if (table === 'settings') {
       if (out.dailyLine === null) out.dailyLine = 'auto';
       out.roundUpEnabled = Boolean(out.roundUpEnabled);
@@ -211,8 +215,8 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     formatVersion: BACKUP_FORMAT_VERSION,
     exportedAt: Date.now(),
     tables: {
-      categories: normalizeForExport('categories', categories as unknown as Record<string, unknown>[]),
-      transactions: transactions as unknown as Record<string, unknown>[],
+      categories: normalizeForExport('categories', categories as unknown as Record<string, unknown>[]).map(({ segment: _s, head: _h, ...rest }) => rest),
+      transactions: (transactions as unknown as Record<string, unknown>[]).map(({ segment: _s, head: _h, ...rest }) => rest),
       netWorthSnapshots: netWorthSnapshots as unknown as Record<string, unknown>[],
       netWorthYearly: netWorthYearly as unknown as Record<string, unknown>[],
       retirementPlan: normalizeForExport('retirementPlan', retirementPlan as unknown as Record<string, unknown>[]),
@@ -374,7 +378,7 @@ export async function exportLedgerCsv(): Promise<string> {
     }
     return s;
   };
-  const header = ['Date', 'Description', 'Amount', 'Category', 'Type', 'Segment', 'Head', 'Verdict'];
+  const header = ['Date', 'Description', 'Amount', 'Category', 'Type', 'Verdict'];
   const lines = [
     header.join(','),
     ...txs.map((tx) =>
@@ -384,8 +388,6 @@ export async function exportLedgerCsv(): Promise<string> {
         tx.amount.toFixed(2),
         tx.categoryName,
         tx.type,
-        tx.segment,
-        tx.head === 'none' ? '' : tx.head,
         tx.verdict ?? '',
       ]
         .map(escape)

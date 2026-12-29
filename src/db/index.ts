@@ -155,10 +155,8 @@ export async function hashPin(pin: string): Promise<string> {
 }
 
 export async function addTransaction(
-  input: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt' | 'type' | 'segment' | 'head'> & {
+  input: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt' | 'type'> & {
     type?: Transaction['type'];
-    segment?: Transaction['segment'];
-    head?: Transaction['head'];
   }
 ): Promise<Transaction> {
   const cat = await db.categories.where('name').equals(input.categoryName).first();
@@ -172,8 +170,6 @@ export async function addTransaction(
     amount: Math.round(input.amount * 100) / 100,
     categoryName: input.categoryName,
     type: input.type ?? cat?.type ?? 'Expense',
-    segment: input.segment ?? cat?.segment ?? 'Variable',
-    head: input.head ?? cat?.head ?? 'none',
     verdict: input.verdict ?? null,
     source: input.source,
   };
@@ -236,8 +232,6 @@ export async function ensureGoalSavingsCategory(): Promise<void> {
       updatedAt: now,
       name: 'Goal Savings',
       type: 'Investment',
-      segment: 'Variable',
-      head: 'Saving',
       archived: false,
     });
   }

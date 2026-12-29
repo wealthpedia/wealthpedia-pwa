@@ -28,7 +28,7 @@ export function CoolingOffPage({ data }: { data: AppData }) {
 
   const sortedExpenseCats = useMemo(() => {
     const exp = categories.filter((c) => c.type === 'Expense' && !c.archived);
-    return [...exp].sort((a, b) => (a.head === 'Want' ? -1 : 1) - (b.head === 'Want' ? -1 : 1) || a.name.localeCompare(b.name));
+    return [...exp].sort((a, b) => a.name.localeCompare(b.name));
   }, [categories]);
 
   const invCats = useMemo(
@@ -133,7 +133,7 @@ export function CoolingOffPage({ data }: { data: AppData }) {
         <div>
           <h1 className="page-title">Cooling-off jar</h1>
           <p className="page-subtitle">
-            Park a Want purchase, wait it out, then decide. Skip it and rescue the money into a goal or investment.
+            Park an impulse purchase, wait it out, then decide. Skip it and rescue the money into a goal or investment.
           </p>
         </div>
       </div>
@@ -177,7 +177,7 @@ export function CoolingOffPage({ data }: { data: AppData }) {
             <select className="select" value={categoryName} onChange={(e) => setCategoryName(e.target.value)} required>
               <option value="">Choose category…</option>
               {sortedExpenseCats.map((c) => (
-                <option key={c.id} value={c.name}>{c.name}{c.head === 'Want' ? ' (Want)' : ''}</option>
+                <option key={c.id} value={c.name}>{c.name}</option>
               ))}
             </select>
           </div>

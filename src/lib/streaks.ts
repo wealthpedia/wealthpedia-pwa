@@ -32,9 +32,6 @@ export interface StreakResult {
   todayState: DayStreakState;
   moneyKept: number;
   usualDay: number;
-  noWantStreak: number;
-  bestNoWantStreak: number;
-  noWantDaysThisMonth: number;
   loggingStreak: number;
   hasEntryOrCheckInToday: boolean;
   badges: { id: string; label: string; days: number; earned: boolean }[];
@@ -62,14 +59,10 @@ export function computeStreaks(
   // Day-to-day spend map by date & by month
   const daySpend = new Map<string, number>();
   const monthDaySpend = new Map<string, number>();
-  const wantSpendByDate = new Map<string, number>();
   const loggedDates = new Set<string>();
 
   for (const tx of transactions) {
     loggedDates.add(tx.date);
-    if (tx.type === 'Expense' && tx.head === 'Want') {
-      wantSpendByDate.set(tx.date, (wantSpendByDate.get(tx.date) ?? 0) + tx.amount);
-    }
     if (isDayToDaySpending(tx, recurringCats)) {
       daySpend.set(tx.date, round2((daySpend.get(tx.date) ?? 0) + tx.amount));
       const m = tx.date.slice(0, 7);
@@ -171,25 +164,6 @@ export function computeStreaks(
       ? Math.round(endedStreaks.reduce((a, b) => a + b, 0) / endedStreaks.length)
       : 0;
 
-  // No-Want streak
-  let noWantStreak = 0;
-  let bestNoWantStreak = 0;
-  let curNoWant = 0;
-  const currentMonth = today.slice(0, 7);
-  let noWantDaysThisMonth = 0;
-  for (let i = 0; i <= totalDaysCount; i++) {
-    const date = addDays(startDate, i);
-    const hasWant = (wantSpendByDate.get(date) ?? 0) > 0;
-    if (!hasWant) {
-      curNoWant += 1;
-      if (curNoWant > bestNoWantStreak) bestNoWantStreak = curNoWant;
-      if (date.slice(0, 7) === currentMonth) noWantDaysThisMonth += 1;
-    } else {
-      curNoWant = 0;
-    }
-  }
-  noWantStreak = curNoWant;
-
   // Logging streak (today does not break while running)
   let loggingStreak = 0;
   let cursor = loggedDates.has(today) ? today : addDays(today, -1);
@@ -211,9 +185,6 @@ export function computeStreaks(
     todayState: todayEntry?.state ?? 'none',
     moneyKept,
     usualDay: todayEntry?.usualDay ?? 0,
-    noWantStreak,
-    bestNoWantStreak,
-    noWantDaysThisMonth,
     loggingStreak,
     hasEntryOrCheckInToday: loggedDates.has(today),
     badges: BADGE_DEFS.map((b) => ({ ...b, earned: bestStreak >= b.days })),
