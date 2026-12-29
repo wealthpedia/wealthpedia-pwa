@@ -27,16 +27,15 @@ export function OnboardingScreen() {
   return (
     <div className="centered-screen">
       <div className="onboarding-card">
-        <div className="row-wrap" style={{ gap: 12 }}>
-          <img src="./icon-192.png" alt="Wealthpedia logo" width={48} height={48} style={{ borderRadius: '50%' }} />
-          <div>
-            <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em' }}>
-              Wealthpedia
-            </h1>
-            <p className="text-muted" style={{ fontSize: 13.5 }}>
-              Offline personal finance OS · Indian Rupees
-            </p>
-          </div>
+        <div className="stack-sm">
+          <img
+            src="./wealthpedia-wordmark.png"
+            alt="Wealthpedia"
+            style={{ height: 42, width: 'auto', alignSelf: 'flex-start', objectFit: 'contain' }}
+          />
+          <p className="text-muted" style={{ fontSize: 13.5 }}>
+            Offline personal finance OS · Indian Rupees
+          </p>
         </div>
 
         <p style={{ color: 'var(--ink-2)', fontSize: 14.5 }}>

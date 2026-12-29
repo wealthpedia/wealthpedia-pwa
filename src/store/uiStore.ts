@@ -54,19 +54,23 @@ export const useUIStore = create<UIState>((set) => ({
   skippedCheckInIds: [],
   toasts: [],
   unlocked: false,
-  setRoute: (route) =>
+  setRoute: (route) => {
     set((s) => ({
       route,
       lastTab: MAIN_TABS.has(route)
         ? (route as 'dashboard' | 'insights' | 'settings')
         : s.lastTab,
       drawerOpen: false,
-    })),
-  goBack: () =>
+    }));
+    if (typeof window !== 'undefined') window.scrollTo(0, 0);
+  },
+  goBack: () => {
     set((s) => ({
       route: s.lastTab,
       drawerOpen: false,
-    })),
+    }));
+    if (typeof window !== 'undefined') window.scrollTo(0, 0);
+  },
   setSelectedMonth: (selectedMonth) => set({ selectedMonth }),
   setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   openAddEntry: (prefill) =>

@@ -111,7 +111,9 @@ export function AppShell({ privacyMode, windowMonths, children }: AppShellProps)
                   >
                     <ChevronLeft size={15} strokeWidth={2.2} />
                   </button>
-                  <span className="month-pill-label">{formatMonthShort(selectedMonth)}</span>
+                  <span className="month-pill-label">
+                    {formatMonthShort(selectedMonth).replace(/(\d{2})$/, `${selectedMonth.slice(0, 4)}`)}
+                  </span>
                   <button
                     type="button"
                     className="month-pill-btn"
