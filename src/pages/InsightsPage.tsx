@@ -34,7 +34,7 @@ import { computeFutureValue, computeRegretInsights, formatLifeHours } from '../l
 import { computeLifestyleCreep } from '../lib/creep';
 
 const ANALYTICS_HUB: { id: RouteId; title: string; sub: string; icon: typeof Award }[] = [
-  { id: 'auto-budget', title: 'Auto budget', sub: '6-mo avg targets', icon: PieChart },
+  { id: 'auto-budget', title: 'Budget', sub: '6-mo avg targets', icon: PieChart },
   { id: 'monthly-score', title: 'Money score', sub: 'Momentum · 5 pillars', icon: Award },
   { id: 'weekly-review', title: 'Weekly review', sub: '60-sec check-in', icon: Sun },
   { id: 'streaks', title: 'Streaks', sub: 'Daily heatmap', icon: Flame },

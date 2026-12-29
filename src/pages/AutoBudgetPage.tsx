@@ -409,7 +409,7 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
       </section>
 
       <div className="card stack-sm">
-        <div className="card-title" style={{ fontSize: 14 }}>How Auto budget works</div>
+        <div className="card-title" style={{ fontSize: 14 }}>How Budget works</div>
         <p className="text-muted" style={{ fontSize: 12.5, lineHeight: 1.55 }}>
           • Calculated automatically from the past 6 completed months (<strong>{rangeLabel}</strong>)
           for both Income and Expense categories.<br />
