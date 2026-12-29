@@ -417,6 +417,65 @@ h1, h2, h3, h4, p {
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
+.hero-safe-spend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--surface-2);
+}
+.hero-safe-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.hero-safe-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--accent-strong);
+  flex-shrink: 0;
+}
+[data-theme="dark"] .hero-safe-icon {
+  color: var(--accent);
+}
+.hero-safe-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.hero-safe-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero-safe-right {
+  text-align: right;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.hero-safe-val {
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-safe-unit {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-left: 2px;
+}
 .flow-tile-in .flow-tile-val { color: var(--ok); }
 .flow-tile-exp .flow-tile-val { color: var(--err); }
 .flow-tile-inv .flow-tile-val { color: var(--info); }

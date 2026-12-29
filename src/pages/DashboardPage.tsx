@@ -12,6 +12,7 @@ import {
   Trash2,
   TrendingUp,
   Undo2,
+  Wallet,
   X,
 } from 'lucide-react';
 import type { AppData } from './types';
@@ -28,6 +29,7 @@ import {
   formatMonthShort,
   getCurrencySymbol,
 } from '../lib/format';
+import { computeCashFlowForecast } from '../lib/forecast';
 import { computeMonthlyTotals } from '../lib/ledger';
 import { computeMoneyScore } from '../lib/score';
 import {
@@ -143,6 +145,12 @@ export function DashboardPage({ data }: { data: AppData }) {
   const scoreResult = useMemo(
     () => computeMoneyScore(selectedMonth, transactions, currentMonth, today),
     [selectedMonth, transactions, currentMonth, today]
+  );
+
+  // Safe spend (live remaining-days forecast for the active month)
+  const forecast = useMemo(
+    () => computeCashFlowForecast(transactions, calendarItems, today),
+    [transactions, calendarItems, today]
   );
 
   // All entries for the selected month (sorted newest first)
@@ -378,6 +386,60 @@ export function DashboardPage({ data }: { data: AppData }) {
             </div>
           </div>
         </div>
+
+        {isCurrentMonth && (
+          <div className="hero-safe-spend" aria-label="Safe spend">
+            <div className="hero-safe-left">
+              <div className="hero-safe-icon" aria-hidden="true">
+                <Wallet size={16} strokeWidth={2.2} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div className="hero-safe-label">Safe spend</div>
+                <div className="hero-safe-sub">
+                  {forecast.expectedIncome <= 0
+                    ? 'Add income to estimate'
+                    : forecast.safePerDay === null
+                      ? 'Last day of month'
+                      : `${forecast.daysRemaining} days left · ${formatINR(forecast.safeRemaining, { privacy })} total`}
+                </div>
+              </div>
+            </div>
+
+            <div
+              className="hero-safe-right"
+              style={
+                !privacy && forecast.expectedIncome > 0
+                  ? {
+                      color:
+                        forecast.level === 'short'
+                          ? 'var(--err)'
+                          : forecast.level === 'tight'
+                            ? 'var(--warn)'
+                            : 'var(--ok)',
+                    }
+                  : undefined
+              }
+            >
+              {forecast.expectedIncome <= 0 ? (
+                <span className="hero-safe-val">—</span>
+              ) : forecast.safePerDay === null ? (
+                <>
+                  <span className="hero-safe-val">
+                    {formatINR(forecast.safeRemaining, { privacy })}
+                  </span>
+                  <span className="hero-safe-unit">today</span>
+                </>
+              ) : (
+                <>
+                  <span className="hero-safe-val">
+                    {formatINR(forecast.safePerDay, { privacy })}
+                  </span>
+                  <span className="hero-safe-unit">/day</span>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Worth it? check-in (appears above Momentum when pending) */}

@@ -25,6 +25,8 @@ export interface ForecastResult {
   expectedSpend: number;
   expectedInvest: number;
   projectedBalance: number;
+  safeRemaining: number; // total remaining safe spend for the rest of the month (incl. today)
+  daysRemaining: number; // remaining days in month including today
   safePerDay: number | null; // null on the last day of the month
   level: 'ok' | 'tight' | 'short';
   dailySeries: { day: number; actual: number | null; projected: number | null }[];
@@ -104,8 +106,10 @@ export function computeCashFlowForecast(
 
   const committed = recurringStillDue + Math.max(0, expectedInvest - currentTotal.investment);
   const free = expectedIncome - currentTotal.expense - committed - currentTotal.investment;
+  const safeRemaining = round2(Math.max(0, free));
+  const daysRemaining = daysLeft + 1;
   const safePerDay =
-    dayOfMonth >= totalDays ? null : round2(Math.max(0, free) / (daysLeft + 1));
+    dayOfMonth >= totalDays ? null : round2(safeRemaining / daysRemaining);
 
   const level: ForecastResult['level'] =
     projectedBalance < 0
@@ -155,6 +159,8 @@ export function computeCashFlowForecast(
     expectedSpend,
     expectedInvest,
     projectedBalance,
+    safeRemaining,
+    daysRemaining,
     safePerDay,
     level,
     dailySeries,
