@@ -164,7 +164,7 @@ export function DashboardPage({ data }: { data: AppData }) {
     [transactions, selectedMonth]
   );
 
-  const recentEntries = monthEntries.slice(0, 8);
+  const recentEntries = monthEntries.slice(0, 10);
 
   // Actionable reminders (displayed cleanly below Recent activity)
   const pendingCheckIns = useMemo(
@@ -458,6 +458,58 @@ export function DashboardPage({ data }: { data: AppData }) {
         </div>
       </section>
 
+      {/* Lifestyle creep & Cooling-off jar (above Recent activity) */}
+      {isCurrentMonth && (showCreepBanner || parkedJar.length > 0) && (
+        <div className="stack" style={{ gap: 10 }}>
+          {showCreepBanner && (
+            <div className="banner banner-warn">
+              <div className="row-wrap">
+                <AlertTriangle size={16} />
+                <span>
+                  Lifestyle creep: <strong>{creep.creeping[0].categoryName}</strong> adding{' '}
+                  {formatINR(creep.totalExtraPerMonth, { privacy })}/mo.
+                </span>
+              </div>
+              <div className="row-wrap">
+                <button className="btn btn-sm" onClick={() => setRoute('insights')}>
+                  See all
+                </button>
+                <button
+                  className="icon-btn surface"
+                  aria-label="Dismiss lifestyle creep alert"
+                  onClick={() => updateSettings({ creepDismissedMonth: currentMonth })}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {parkedJar.length > 0 && (
+            <div className="card card-compact">
+              <div className="row-between" style={{ flexWrap: 'wrap' }}>
+                <div className="row-wrap">
+                  <Clock size={17} className="text-info" />
+                  <div>
+                    <div className="card-title" style={{ fontSize: 14 }}>
+                      Cooling-off jar: {parkedJar.length} parked
+                    </div>
+                    <div className="card-desc">
+                      {readyJar[0]
+                        ? `"${readyJar[0].item}" (${formatINR(readyJar[0].amount, { privacy })}) ready to decide`
+                        : `${parkedJar[0].item} · ${formatCountdown(parkedJar[0].parkedAt + parkedJar[0].waitHours * 3600000 - Date.now())}`}
+                    </div>
+                  </div>
+                </div>
+                <button className="btn btn-sm" onClick={() => setRoute('cooling-off')}>
+                  Open
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* 3. Recent Activity Individual Cards (matches screen.png) */}
       <section aria-label="Recent activity">
         <div className="section-head-row">
@@ -561,7 +613,7 @@ export function DashboardPage({ data }: { data: AppData }) {
         )}
       </section>
 
-      {/* Actionable Reminders (below the fold so the 3 screen.png cards own Overview) */}
+      {/* Actionable Reminders (below the fold) */}
       {isCurrentMonth && (
         <div className="stack" style={{ gap: 10, marginTop: 4 }}>
           {review.showDashboardCard && (
@@ -579,29 +631,6 @@ export function DashboardPage({ data }: { data: AppData }) {
                   onClick={() => setRoute('weekly-review')}
                 >
                   Start review
-                </button>
-              </div>
-            </div>
-          )}
-
-          {parkedJar.length > 0 && (
-            <div className="card card-compact">
-              <div className="row-between" style={{ flexWrap: 'wrap' }}>
-                <div className="row-wrap">
-                  <Clock size={17} className="text-info" />
-                  <div>
-                    <div className="card-title" style={{ fontSize: 14 }}>
-                      Cooling-off jar: {parkedJar.length} parked
-                    </div>
-                    <div className="card-desc">
-                      {readyJar[0]
-                        ? `"${readyJar[0].item}" (${formatINR(readyJar[0].amount, { privacy })}) ready to decide`
-                        : `${parkedJar[0].item} · ${formatCountdown(parkedJar[0].parkedAt + parkedJar[0].waitHours * 3600000 - Date.now())}`}
-                    </div>
-                  </div>
-                </div>
-                <button className="btn btn-sm" onClick={() => setRoute('cooling-off')}>
-                  Open
                 </button>
               </div>
             </div>
@@ -667,30 +696,6 @@ export function DashboardPage({ data }: { data: AppData }) {
                   </div>
                 )
               )}
-            </div>
-          )}
-
-          {showCreepBanner && (
-            <div className="banner banner-warn">
-              <div className="row-wrap">
-                <AlertTriangle size={16} />
-                <span>
-                  Lifestyle creep: <strong>{creep.creeping[0].categoryName}</strong> adding{' '}
-                  {formatINR(creep.totalExtraPerMonth, { privacy })}/mo.
-                </span>
-              </div>
-              <div className="row-wrap">
-                <button className="btn btn-sm" onClick={() => setRoute('insights')}>
-                  See all
-                </button>
-                <button
-                  className="icon-btn surface"
-                  aria-label="Dismiss lifestyle creep alert"
-                  onClick={() => updateSettings({ creepDismissedMonth: currentMonth })}
-                >
-                  <X size={16} />
-                </button>
-              </div>
             </div>
           )}
 
