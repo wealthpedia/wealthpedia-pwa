@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { computeAutoBudget } from '../autoBudget';
 import type { CalendarItem, PromiseItem, RetirementPlan, Transaction } from '../../types';
 import { computeSpare, computeRoundUpMonth } from '../roundup';
 import { evaluatePromise } from '../promises';
@@ -341,5 +342,42 @@ describe('Section 15 Acceptance Tests', () => {
     });
     const v = evaluateCalendarItem(item, [], '2026-12-06');
     expect(v.steady).toBeNull();
+  });
+
+  it('Auto Budget: 6-mo avg & actual months avg for new categories (Expense & Income)', () => {
+    const txs = [
+      ...['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'].map((m) =>
+        makeTx({ date: `${m}-05`, description: 'Groc', amount: 10000, categoryName: 'Groceries' })
+      ),
+      makeTx({ date: '2026-08-05', description: 'Cafe', amount: 2000, categoryName: 'Dining Out' }),
+      makeTx({ date: '2026-09-05', description: 'Cafe', amount: 4000, categoryName: 'Dining Out' }),
+      makeTx({ date: '2026-10-05', description: 'Cafe', amount: 3000, categoryName: 'Dining Out' }),
+      makeTx({ date: '2026-11-05', description: 'Cafe', amount: 3000, categoryName: 'Dining Out' }),
+      makeTx({ date: '2026-10-10', description: 'Proj', amount: 20000, categoryName: 'Freelance', type: 'Income' }),
+      makeTx({ date: '2026-11-10', description: 'Proj', amount: 30000, categoryName: 'Freelance', type: 'Income' }),
+      makeTx({ date: '2026-12-10', description: 'Groc', amount: 7000, categoryName: 'Groceries' }),
+      makeTx({ date: '2026-12-12', description: 'NewBrand', amount: 1500, categoryName: 'Brand New Cat' }),
+    ];
+    const ab = computeAutoBudget('2026-12', txs, '2026-12', '2026-12-15');
+    const groc = ab.expenses.find((e) => e.categoryName === 'Groceries')!;
+    expect(groc.monthsUsed).toBe(6);
+    expect(groc.budget).toBe(10000);
+    expect(groc.actual).toBe(7000);
+    expect(groc.isNewCategory).toBe(false);
+
+    const dining = ab.expenses.find((e) => e.categoryName === 'Dining Out')!;
+    expect(dining.monthsUsed).toBe(4);
+    expect(dining.budget).toBe(3000); // 12,000 / 4, NOT 12,000 / 6
+    expect(dining.isNewCategory).toBe(true);
+
+    const brandNew = ab.expenses.find((e) => e.categoryName === 'Brand New Cat')!;
+    expect(brandNew.monthsUsed).toBe(0);
+    expect(brandNew.budget).toBe(0);
+    expect(brandNew.status).toBe('no_history');
+
+    const freelance = ab.incomes.find((i) => i.categoryName === 'Freelance')!;
+    expect(freelance.monthsUsed).toBe(2);
+    expect(freelance.budget).toBe(25000);
+    expect(freelance.isNewCategory).toBe(true);
   });
 });

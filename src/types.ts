@@ -160,6 +160,7 @@ export type RouteId =
   | 'goals'
   | 'promises'
   | 'round-up'
+  | 'auto-budget'
   | 'retirement'
   | 'health-score'
   | 'settings';
