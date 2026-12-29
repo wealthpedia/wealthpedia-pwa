@@ -68,7 +68,6 @@ export function DashboardPage({ data }: { data: AppData }) {
     currentMonth,
     windowMonths,
     transactions,
-    netWorthSnapshots,
     calendarItems,
     jarItems,
     promises,
@@ -150,11 +149,10 @@ export function DashboardPage({ data }: { data: AppData }) {
       computeMonthlyScore(
         selectedMonth,
         transactions,
-        netWorthSnapshots,
         ret.monthlyInvestmentRequired,
         currentMonth
       ),
-    [selectedMonth, transactions, netWorthSnapshots, ret.monthlyInvestmentRequired, currentMonth]
+    [selectedMonth, transactions, ret.monthlyInvestmentRequired, currentMonth]
   );
 
   // All entries for the selected month (sorted newest first)

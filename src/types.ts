@@ -45,28 +45,6 @@ export interface Transaction extends BaseRecord {
   source: TransactionSource;
 }
 
-export interface NetWorthSnapshot extends BaseRecord {
-  date: string; // YYYY-MM-DD
-  cashBank: number;
-  fixedDeposit: number;
-  stocks: number;
-  mutualFunds: number;
-  epf: number;
-  gratuitySuper: number;
-  ppf: number;
-  goldSilver: number;
-  crypto: number;
-  realEstateInvestment: number;
-  automobile: number;
-  residentialProperty: number;
-  liabilities: number;
-}
-
-export interface NetWorthYearly extends BaseRecord {
-  date: string; // YYYY-01-01
-  netWorth: number;
-}
-
 export interface RetirementPlan extends BaseRecord {
   id: 'default';
   currentMonthlyExpense: number | 'auto';
@@ -182,7 +160,6 @@ export type RouteId =
   | 'goals'
   | 'promises'
   | 'round-up'
-  | 'net-worth'
   | 'retirement'
   | 'health-score'
   | 'settings';

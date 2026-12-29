@@ -5,15 +5,11 @@ import { computeHealthScore } from '../lib/health';
 import { ScoreRing } from '../components/ScoreRing';
 
 export function HealthScorePage({ data }: { data: AppData }) {
-  const { healthProfile, netWorthSnapshots, transactions, currentMonth } = data;
-  const latestSnap =
-    netWorthSnapshots.length > 0
-      ? [...netWorthSnapshots].sort((a, b) => b.date.localeCompare(a.date))[0]
-      : null;
+  const { healthProfile, transactions, currentMonth } = data;
 
   const result = useMemo(
-    () => computeHealthScore(healthProfile, latestSnap, transactions, currentMonth),
-    [healthProfile, latestSnap, transactions, currentMonth]
+    () => computeHealthScore(healthProfile, transactions, currentMonth),
+    [healthProfile, transactions, currentMonth]
   );
 
   const update = (patch: Partial<typeof healthProfile>) =>
@@ -24,7 +20,7 @@ export function HealthScorePage({ data }: { data: AppData }) {
       <div className="page-header">
         <div>
           <h1 className="page-title">Financial health score</h1>
-          <p className="page-subtitle">15 checks (14 scored) totaling 100 points across cash flow, protection, and asset mix.</p>
+          <p className="page-subtitle">9 checks (8 scored) totaling 100 points across cash flow and protection.</p>
         </div>
       </div>
 
@@ -59,6 +55,16 @@ export function HealthScorePage({ data }: { data: AppData }) {
         <div className="card-title">Your protection &amp; profile answers</div>
         <div className="form-grid form-grid-3">
           <div className="field">
+            <label>Emergency fund (₹)</label>
+            <input
+              className="input num"
+              type="number"
+              min={0}
+              value={healthProfile.emergencyFund === 'auto' ? 0 : healthProfile.emergencyFund}
+              onChange={(e) => update({ emergencyFund: Number(e.target.value) || 0 })}
+            />
+          </div>
+          <div className="field">
             <label>Life insurance cover (₹)</label>
             <input
               className="input num"
@@ -76,16 +82,6 @@ export function HealthScorePage({ data }: { data: AppData }) {
               min={0}
               value={healthProfile.healthCover}
               onChange={(e) => update({ healthCover: Number(e.target.value) || 0 })}
-            />
-          </div>
-          <div className="field">
-            <label>Outstanding loans (₹)</label>
-            <input
-              className="input num"
-              type="number"
-              min={0}
-              value={healthProfile.outstandingLoans}
-              onChange={(e) => update({ outstandingLoans: Number(e.target.value) || 0 })}
             />
           </div>
         </div>

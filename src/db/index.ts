@@ -7,8 +7,6 @@ import type {
   Goal,
   HealthProfile,
   JarItem,
-  NetWorthSnapshot,
-  NetWorthYearly,
   PromiseItem,
   RetirementPlan,
   StreakCheckIn,
@@ -20,8 +18,6 @@ import { uuid } from '../lib/format';
 export class WealthpediaDB extends Dexie {
   categories!: Table<Category, string>;
   transactions!: Table<Transaction, string>;
-  netWorthSnapshots!: Table<NetWorthSnapshot, string>;
-  netWorthYearly!: Table<NetWorthYearly, string>;
   retirementPlan!: Table<RetirementPlan, string>;
   healthProfile!: Table<HealthProfile, string>;
   goals!: Table<Goal, string>;
@@ -38,8 +34,6 @@ export class WealthpediaDB extends Dexie {
     this.version(1).stores({
       categories: 'id, &name, type, archived',
       transactions: 'id, date, categoryName, type, [date+type], source',
-      netWorthSnapshots: 'id, date',
-      netWorthYearly: 'id, date',
       retirementPlan: 'id',
       healthProfile: 'id',
       goals: 'id, &name',
@@ -193,8 +187,6 @@ export async function clearAllData(): Promise<void> {
     [
       db.categories,
       db.transactions,
-      db.netWorthSnapshots,
-      db.netWorthYearly,
       db.goals,
       db.promises,
       db.jarItems,
@@ -207,8 +199,6 @@ export async function clearAllData(): Promise<void> {
       await Promise.all([
         db.categories.clear(),
         db.transactions.clear(),
-        db.netWorthSnapshots.clear(),
-        db.netWorthYearly.clear(),
         db.goals.clear(),
         db.promises.clear(),
         db.jarItems.clear(),

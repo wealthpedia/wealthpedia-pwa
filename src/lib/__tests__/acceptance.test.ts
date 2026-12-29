@@ -128,16 +128,17 @@ describe('Section 15 Acceptance Tests', () => {
     expect(Math.round(fv)).toBe(3188);
   });
 
-  it('Test 7: Monthly score without Need/Want (rescaled 40/35/25)', () => {
+  it('Test 7: Monthly score rescaled 60/40 (no Need/Want or Net Worth)', () => {
     const txs = [
       makeTx({ date: '2026-11-01', description: 'Salary', amount: 100000, categoryName: 'Salary', type: 'Income' }),
       makeTx({ date: '2026-11-05', description: 'Rent', amount: 35000, categoryName: 'Rent' }),
       makeTx({ date: '2026-11-10', description: 'Dining', amount: 25000, categoryName: 'Dining' }),
     ];
-    const res = computeMonthlyScore('2026-11', txs, [], 0, '2026-12');
-    expect(res.parts).toHaveLength(3);
-    expect(res.parts.find((p) => p.key === 'savings')?.points).toBe(40);
+    const res = computeMonthlyScore('2026-11', txs, 0, '2026-12');
+    expect(res.parts).toHaveLength(2);
+    expect(res.parts.find((p) => p.key === 'savings')?.points).toBe(60);
     expect(res.parts.some((p) => (p.key as string) === 'needWant')).toBe(false);
+    expect(res.parts.some((p) => (p.key as string) === 'emergency')).toBe(false);
   });
 
   it('Test 8: Retirement plan example from Section 11.2', () => {

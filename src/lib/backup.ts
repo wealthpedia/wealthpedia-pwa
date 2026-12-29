@@ -182,8 +182,6 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
   const [
     categories,
     transactions,
-    netWorthSnapshots,
-    netWorthYearly,
     retirementPlan,
     healthProfile,
     goals,
@@ -197,8 +195,6 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
   ] = await Promise.all([
     db.categories.toArray(),
     db.transactions.toArray(),
-    db.netWorthSnapshots.toArray(),
-    db.netWorthYearly.toArray(),
     db.retirementPlan.toArray(),
     db.healthProfile.toArray(),
     db.goals.toArray(),
@@ -217,8 +213,6 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     tables: {
       categories: normalizeForExport('categories', categories as unknown as Record<string, unknown>[]).map(({ segment: _s, head: _h, ...rest }) => rest),
       transactions: (transactions as unknown as Record<string, unknown>[]).map(({ segment: _s, head: _h, ...rest }) => rest),
-      netWorthSnapshots: netWorthSnapshots as unknown as Record<string, unknown>[],
-      netWorthYearly: netWorthYearly as unknown as Record<string, unknown>[],
       retirementPlan: normalizeForExport('retirementPlan', retirementPlan as unknown as Record<string, unknown>[]),
       healthProfile: normalizeForExport('healthProfile', healthProfile as unknown as Record<string, unknown>[]),
       goals: goals as unknown as Record<string, unknown>[],
@@ -292,6 +286,7 @@ export function validateBackupJson(raw: string): {
     const normalizedTables: Record<string, Record<string, unknown>[]> = {};
     const counts: Record<string, number> = {};
     for (const [k, v] of Object.entries(tables)) {
+      if (k === 'netWorthSnapshots' || k === 'netWorthYearly') continue;
       if (Array.isArray(v)) {
         normalizedTables[k] = normalizeForImport(k, v as Record<string, unknown>[]);
         counts[k] = v.length;
@@ -321,8 +316,6 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
     [
       db.categories,
       db.transactions,
-      db.netWorthSnapshots,
-      db.netWorthYearly,
       db.retirementPlan,
       db.healthProfile,
       db.goals,
@@ -338,8 +331,6 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       await Promise.all([
         db.categories.clear(),
         db.transactions.clear(),
-        db.netWorthSnapshots.clear(),
-        db.netWorthYearly.clear(),
         db.retirementPlan.clear(),
         db.healthProfile.clear(),
         db.goals.clear(),
@@ -353,8 +344,6 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       ]);
       if (t.categories?.length) await db.categories.bulkPut(t.categories as never[]);
       if (t.transactions?.length) await db.transactions.bulkPut(t.transactions as never[]);
-      if (t.netWorthSnapshots?.length) await db.netWorthSnapshots.bulkPut(t.netWorthSnapshots as never[]);
-      if (t.netWorthYearly?.length) await db.netWorthYearly.bulkPut(t.netWorthYearly as never[]);
       if (t.retirementPlan?.length) await db.retirementPlan.bulkPut(t.retirementPlan as never[]);
       if (t.healthProfile?.length) await db.healthProfile.bulkPut(t.healthProfile as never[]);
       if (t.goals?.length) await db.goals.bulkPut(t.goals as never[]);

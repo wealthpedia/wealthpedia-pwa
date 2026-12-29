@@ -4,8 +4,6 @@ import type {
   Category,
   Goal,
   JarItem,
-  NetWorthSnapshot,
-  NetWorthYearly,
   PromiseItem,
   Transaction,
   WeeklyReview,
@@ -206,42 +204,6 @@ export async function loadDemoData(): Promise<void> {
   pushTx(addDays(today, -3), 'Swiggy dinner', 840, 'Food & Snacks', null, 'manual');
   pushTx(addDays(today, -2), 'Impulse wireless earbuds', 2499, 'Shopping', null, 'manual');
   pushTx(addDays(today, -1), 'Weekend cafe coffee', 620, 'Dining Out', null, 'manual');
-
-  // Net worth snapshots (13 months)
-  const netWorthSnapshots: NetWorthSnapshot[] = [];
-  const nwMonths = listMonthsBetween(addMonthsToMonth(curMonth, -12), curMonth);
-  nwMonths.forEach((m, i) => {
-    const dim = daysInMonth(m);
-    const snapDate = i === nwMonths.length - 1 ? today : `${m}-${String(Math.min(28, dim)).padStart(2, '0')}`;
-    const grow = i * 92000;
-    netWorthSnapshots.push({
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      date: snapDate,
-      cashBank: 380000 + i * 18000,
-      fixedDeposit: 650000 + i * 12000,
-      stocks: 1650000 + grow * 0.45,
-      mutualFunds: 2450000 + grow * 0.55,
-      epf: 1120000 + i * 18000,
-      gratuitySuper: 410000 + i * 6000,
-      ppf: 540000 + i * 12500,
-      goldSilver: 420000 + i * 8000,
-      crypto: 85000 + Math.round((rand() - 0.35) * 18000),
-      realEstateInvestment: 0,
-      automobile: 680000 - i * 8000,
-      residentialProperty: 7500000,
-      liabilities: Math.max(0, 1780000 - i * 19000),
-    });
-  });
-
-  const netWorthYearly: NetWorthYearly[] = [
-    { id: uuid(), createdAt: now, updatedAt: now, date: '2022-01-01', netWorth: 7850000 },
-    { id: uuid(), createdAt: now, updatedAt: now, date: '2023-01-01', netWorth: 9240000 },
-    { id: uuid(), createdAt: now, updatedAt: now, date: '2024-01-01', netWorth: 10980000 },
-    { id: uuid(), createdAt: now, updatedAt: now, date: '2025-01-01', netWorth: 12650000 },
-    { id: uuid(), createdAt: now, updatedAt: now, date: '2026-01-01', netWorth: 14120000 },
-  ];
 
   // Money calendar items
   const nextMonthDate = (day: number) => {
@@ -460,8 +422,6 @@ export async function loadDemoData(): Promise<void> {
     [
       db.categories,
       db.transactions,
-      db.netWorthSnapshots,
-      db.netWorthYearly,
       db.calendarItems,
       db.goals,
       db.promises,
@@ -477,8 +437,6 @@ export async function loadDemoData(): Promise<void> {
       await Promise.all([
         db.categories.clear(),
         db.transactions.clear(),
-        db.netWorthSnapshots.clear(),
-        db.netWorthYearly.clear(),
         db.calendarItems.clear(),
         db.goals.clear(),
         db.promises.clear(),
@@ -489,8 +447,6 @@ export async function loadDemoData(): Promise<void> {
       ]);
       await db.categories.bulkAdd(categories);
       await db.transactions.bulkAdd(transactions);
-      await db.netWorthSnapshots.bulkAdd(netWorthSnapshots);
-      await db.netWorthYearly.bulkAdd(netWorthYearly);
       await db.calendarItems.bulkAdd(calendarItems);
       await db.goals.bulkAdd(goals);
       await db.promises.bulkAdd(promises);

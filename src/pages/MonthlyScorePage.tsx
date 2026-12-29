@@ -17,7 +17,7 @@ import { computeMonthlyScore } from '../lib/score';
 import { ScoreRing } from '../components/ScoreRing';
 
 export function MonthlyScorePage({ data }: { data: AppData }) {
-  const { windowMonths, currentMonth, transactions, netWorthSnapshots, retirementPlan, today } = data;
+  const { windowMonths, currentMonth, transactions, retirementPlan, today } = data;
   const { selectedMonth, setSelectedMonth } = useUIStore();
   const [showTable, setShowTable] = useState(false);
 
@@ -29,9 +29,9 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
   const scores = useMemo(
     () =>
       windowMonths.map((m) =>
-        computeMonthlyScore(m, transactions, netWorthSnapshots, ret.monthlyInvestmentRequired, currentMonth)
+        computeMonthlyScore(m, transactions, ret.monthlyInvestmentRequired, currentMonth)
       ),
-    [windowMonths, transactions, netWorthSnapshots, ret.monthlyInvestmentRequired, currentMonth]
+    [windowMonths, transactions, ret.monthlyInvestmentRequired, currentMonth]
   );
 
   const idx = scores.findIndex((s) => s.month === selectedMonth);
@@ -45,7 +45,7 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
       <div className="page-header">
         <div>
           <h1 className="page-title">Monthly score</h1>
-          <p className="page-subtitle">0–100 score recalculated live from your ledger and wealth data.</p>
+          <p className="page-subtitle">0–100 score recalculated live from your ledger and retirement plan.</p>
         </div>
         <select
           className="select"
@@ -149,9 +149,8 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
       <div className="card stack-sm">
         <div className="card-title">How it&apos;s scored</div>
         <p className="text-muted" style={{ fontSize: 13.5 }}>
-          • <strong>Savings rate (40 pts):</strong> Full marks at 40%+ of income kept.<br />
-          • <strong>Emergency cover (35 pts):</strong> Full marks at 6 months of expenses in Cash &amp; Bank + FD.<br />
-          • <strong>Retirement track (25 pts):</strong> Non-goal investments vs your monthly retirement target.
+          • <strong>Savings rate (60 pts):</strong> Full marks at 40%+ of income kept.<br />
+          • <strong>Retirement track (40 pts):</strong> Non-goal investments vs your monthly retirement target.
         </p>
       </div>
     </div>

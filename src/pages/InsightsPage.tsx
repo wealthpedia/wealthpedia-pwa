@@ -22,7 +22,6 @@ import {
   Sun,
   Table2,
   Target,
-  TrendingUp,
 } from 'lucide-react';
 import type { AppData } from './types';
 import type { RouteId } from '../types';
@@ -44,7 +43,6 @@ const ANALYTICS_HUB: { id: RouteId; title: string; sub: string; icon: typeof Awa
   { id: 'goals', title: 'Savings goals', sub: 'Targets', icon: Target },
   { id: 'promises', title: 'Promises', sub: 'Habit rules', icon: Handshake },
   { id: 'round-up', title: 'Round Up', sub: 'Spare change', icon: Repeat },
-  { id: 'net-worth', title: 'Net worth', sub: 'Assets & debt', icon: TrendingUp },
   { id: 'retirement', title: 'Retirement', sub: 'Corpus plan', icon: Landmark },
   { id: 'health-score', title: 'Health score', sub: 'Overall fitness', icon: Activity },
 ];

@@ -15,8 +15,6 @@ export function useWealthpediaData() {
     const [
       categories,
       transactions,
-      netWorthSnapshots,
-      netWorthYearly,
       retirementPlanRow,
       healthProfileRow,
       goals,
@@ -30,8 +28,6 @@ export function useWealthpediaData() {
     ] = await Promise.all([
       db.categories.orderBy('name').toArray(),
       db.transactions.toArray(),
-      db.netWorthSnapshots.orderBy('date').toArray(),
-      db.netWorthYearly.orderBy('date').toArray(),
       db.retirementPlan.get('default'),
       db.healthProfile.get('default'),
       db.goals.toArray(),
@@ -66,8 +62,6 @@ export function useWealthpediaData() {
       windowMonths,
       categories,
       transactions,
-      netWorthSnapshots,
-      netWorthYearly,
       retirementPlan,
       healthProfile,
       goals,

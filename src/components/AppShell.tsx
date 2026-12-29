@@ -27,7 +27,6 @@ const ROUTE_TITLES: Partial<Record<RouteId, string>> = {
   goals: 'Savings goals',
   promises: 'Promises',
   'round-up': 'Round Up',
-  'net-worth': 'Net worth',
   retirement: 'Retirement plan',
   'health-score': 'Health score',
 };

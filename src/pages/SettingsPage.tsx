@@ -11,7 +11,6 @@ import {
   Sparkles,
   Target,
   Trash2,
-  TrendingUp,
   Upload,
 } from 'lucide-react';
 import type { AppData } from './types';
@@ -87,7 +86,6 @@ export function SettingsPage({ data }: { data: AppData }) {
         {[
           { id: 'calendar' as const, title: 'Money calendar', sub: 'Bills, salary, EMIs & SIPs', icon: CalendarClock },
           { id: 'goals' as const, title: 'Savings goals', sub: 'Targets & milestones', icon: Target },
-          { id: 'net-worth' as const, title: 'Net worth', sub: 'Assets, liabilities & snapshots', icon: TrendingUp },
           { id: 'retirement' as const, title: 'Retirement plan', sub: 'Corpus & SIP requirement', icon: Landmark },
           { id: 'health-score' as const, title: 'Health score', sub: 'Financial fitness checkup', icon: Activity },
         ].map((item) => {

@@ -18,7 +18,6 @@ import { CoolingOffPage } from './pages/CoolingOffPage';
 import { GoalsPage } from './pages/GoalsPage';
 import { PromisesPage } from './pages/PromisesPage';
 import { RoundUpPage } from './pages/RoundUpPage';
-import { NetWorthPage } from './pages/NetWorthPage';
 import { RetirementPage } from './pages/RetirementPage';
 import { HealthScorePage } from './pages/HealthScorePage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -94,8 +93,6 @@ export function App() {
         return <PromisesPage data={data} />;
       case 'round-up':
         return <RoundUpPage data={data} />;
-      case 'net-worth':
-        return <NetWorthPage data={data} />;
       case 'retirement':
         return <RetirementPage data={data} />;
       case 'health-score':
