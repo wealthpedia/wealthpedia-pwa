@@ -24,7 +24,6 @@ import {
   formatCountdown,
   formatDateShort,
   formatINR,
-  formatINRShort,
   formatMonth,
   formatMonthShort,
   getCurrencySymbol,
@@ -32,11 +31,7 @@ import {
 import { computeCashFlowForecast } from '../lib/forecast';
 import { computeMonthlyTotals } from '../lib/ledger';
 import { computeMoneyScore } from '../lib/score';
-import {
-  computeFutureValue,
-  formatLifeHours,
-  getPendingCheckInItems,
-} from '../lib/worth';
+import { getPendingCheckInItems } from '../lib/worth';
 import { computeRoundUpHistory } from '../lib/roundup';
 import { computeLifestyleCreep } from '../lib/creep';
 import { evaluatePromise, getPromisePenaltyPrefix } from '../lib/promises';
@@ -76,10 +71,6 @@ export function DashboardPage({ data }: { data: AppData }) {
     promises,
     weeklyReviews,
     settings,
-    hourlyRate,
-    yearsToRetirement,
-    retireYear,
-    retirementPlan,
   } = data;
 
   const {
@@ -285,12 +276,8 @@ export function DashboardPage({ data }: { data: AppData }) {
       verdict: null,
       source: 'promise',
     });
-    const fv = formatINRShort(
-      computeFutureValue(p.penalty, retirementPlan.preRetirementReturn, yearsToRetirement),
-      privacy
-    );
     pushToast({
-      text: `Promise kept. ${formatINR(p.penalty, { privacy })} logged into ${p.investInCategory}. Future you gets ${fv} by ${retireYear}.`,
+      text: `Promise kept. ${formatINR(p.penalty, { privacy })} logged into ${p.investInCategory}.`,
       tone: 'ok',
     });
   };
@@ -448,8 +435,7 @@ export function DashboardPage({ data }: { data: AppData }) {
           <div className="card-title">Worth it? check-in ({pendingCheckIns.length} waiting)</div>
           <p style={{ fontSize: 13.5 }}>
             <strong>{pendingCheckIns[0].description}</strong> ·{' '}
-            <span className="num">{formatINR(pendingCheckIns[0].amount, { privacy })}</span> (
-            {formatLifeHours(pendingCheckIns[0].amount, hourlyRate)} of work)
+            <span className="num">{formatINR(pendingCheckIns[0].amount, { privacy })}</span>
           </p>
           <div className="row-wrap">
             <button

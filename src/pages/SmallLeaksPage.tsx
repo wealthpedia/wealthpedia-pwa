@@ -14,12 +14,11 @@ import type { AppData } from './types';
 import { db, updateSettings } from '../db';
 import { computeSmallLeaks } from '../lib/leaks';
 import { formatINR, formatINRShort, formatMonth, formatMonthShort, getCurrencySymbol, uuid } from '../lib/format';
-import { computeFutureValue, formatLifeHours } from '../lib/worth';
 import { evaluateFast } from '../lib/streaks';
 import { useUIStore } from '../store/uiStore';
 
 export function SmallLeaksPage({ data }: { data: AppData }) {
-  const { transactions, fasts, settings, today, currentMonth, hourlyRate, retirementPlan, yearsToRetirement, retireYear } = data;
+  const { transactions, fasts, settings, today, currentMonth } = data;
   const privacy = settings.privacyMode;
   const pushToast = useUIStore((s) => s.pushToast);
 
@@ -100,17 +99,6 @@ export function SmallLeaksPage({ data }: { data: AppData }) {
         <div className="card card-compact">
           <div className="kpi-label">A year at this rate</div>
           <div className="kpi-value text-err">{formatINR(summary.yearlyCost, { privacy })}</div>
-          <div className="kpi-meta">{formatLifeHours(summary.yearlyCost, hourlyRate)} of work</div>
-        </div>
-        <div className="card card-compact">
-          <div className="kpi-label">Future value (1 yr leaks)</div>
-          <div className="kpi-value text-info">
-            {formatINRShort(
-              computeFutureValue(summary.yearlyCost, retirementPlan.preRetirementReturn, yearsToRetirement),
-              privacy
-            )}
-          </div>
-          <div className="kpi-meta">by {retireYear}</div>
         </div>
       </div>
 

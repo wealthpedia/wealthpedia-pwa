@@ -4,12 +4,11 @@ import type { AppData } from './types';
 import type { JarItem } from '../types';
 import { addTransaction, db, updateSettings } from '../db';
 import { useUIStore } from '../store/uiStore';
-import { formatCountdown, formatINR, formatINRShort, getCurrencySymbol, uuid } from '../lib/format';
-import { computeFutureValue, formatLifeHours } from '../lib/worth';
+import { formatCountdown, formatINR, getCurrencySymbol, uuid } from '../lib/format';
 import { defaultGoalInvestmentCategory } from '../lib/goals';
 
 export function CoolingOffPage({ data }: { data: AppData }) {
-  const { jarItems, categories, goals, settings, today, hourlyRate, retirementPlan, yearsToRetirement, retireYear } = data;
+  const { jarItems, categories, goals, settings, today } = data;
   const privacy = settings.privacyMode;
   const { openAddEntry, pushToast } = useUIStore();
 
@@ -142,7 +141,6 @@ export function CoolingOffPage({ data }: { data: AppData }) {
         <div className="card card-compact">
           <div className="kpi-label">Rescued this year</div>
           <div className="kpi-value text-ok">{formatINR(rescuedThisYear, { privacy })}</div>
-          <div className="kpi-meta">{formatLifeHours(rescuedThisYear, hourlyRate)} · {formatINRShort(computeFutureValue(rescuedThisYear, retirementPlan.preRetirementReturn, yearsToRetirement), privacy)} by {retireYear}</div>
         </div>
         <div className="card card-compact">
           <div className="kpi-label">Rescued all time</div>
@@ -190,12 +188,6 @@ export function CoolingOffPage({ data }: { data: AppData }) {
             </select>
           </div>
         </div>
-        {numAmount > 0 && (
-          <div className="text-muted" style={{ fontSize: 13 }}>
-            Cost preview: <strong>{formatLifeHours(numAmount, hourlyRate)}</strong> of work ·{' '}
-            <strong>{formatINRShort(computeFutureValue(numAmount, retirementPlan.preRetirementReturn, yearsToRetirement), privacy)}</strong> by {retireYear} if invested.
-          </div>
-        )}
         <div>
           <button type="submit" className="btn btn-primary">
             <Clock size={16} /> Park it (nothing logged)
@@ -218,7 +210,7 @@ export function CoolingOffPage({ data }: { data: AppData }) {
                   <div>
                     <div className="card-title">{j.item}</div>
                     <div className="card-desc">
-                      {formatINR(j.amount, { privacy })} · {j.categoryName} · {formatLifeHours(j.amount, hourlyRate)} of work
+                      {formatINR(j.amount, { privacy })} · {j.categoryName}
                     </div>
                   </div>
                   <span className={`badge ${ready ? 'badge-accent' : 'badge-info'}`}>

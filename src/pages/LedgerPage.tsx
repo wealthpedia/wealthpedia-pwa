@@ -6,12 +6,11 @@ import { db } from '../db';
 import { useUIStore } from '../store/uiStore';
 import { formatDate, formatINR, formatINRShort, getCurrencyLocale, round2 } from '../lib/format';
 import { buildQuickAddTemplates } from '../lib/ledger';
-import { formatLifeHours } from '../lib/worth';
 
 const PAGE_SIZE = 100;
 
 export function LedgerPage({ data }: { data: AppData }) {
-  const { transactions, categories, settings, hourlyRate } = data;
+  const { transactions, categories, settings } = data;
   const { openAddEntry, pushToast } = useUIStore();
   const privacy = settings.privacyMode;
 
@@ -192,7 +191,6 @@ export function LedgerPage({ data }: { data: AppData }) {
                     <td>
                       <div style={{ fontWeight: 600 }}>{tx.description}</div>
                       <div className="text-muted" style={{ fontSize: 12 }}>
-                        {tx.type === 'Expense' && `${formatLifeHours(tx.amount, hourlyRate)} of work`}
                         {tx.verdict && (
                           <span
                             className={`badge ${

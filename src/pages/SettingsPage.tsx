@@ -115,34 +115,17 @@ export function SettingsPage({ data }: { data: AppData }) {
       {/* Appearance & Privacy */}
       <div className="card stack">
         <div className="card-title">Appearance &amp; privacy</div>
-        <div className="form-grid form-grid-2">
-          <div className="field">
-            <label>Theme</label>
-            <select
-              className="select"
-              value={settings.theme}
-              onChange={(e) => updateSettings({ theme: e.target.value as ThemePreference })}
-            >
-              <option value="system">Follow device</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
-          </div>
-          <div className="field">
-            <label>Working hours a month</label>
-            <input
-              className="input num"
-              type="number"
-              min={20}
-              max={400}
-              value={settings.workHoursPerMonth}
-              onChange={(e) =>
-                updateSettings({
-                  workHoursPerMonth: Math.min(400, Math.max(20, Number(e.target.value) || 176)),
-                })
-              }
-            />
-          </div>
+        <div className="field">
+          <label>Theme</label>
+          <select
+            className="select"
+            value={settings.theme}
+            onChange={(e) => updateSettings({ theme: e.target.value as ThemePreference })}
+          >
+            <option value="system">Follow device</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
         </div>
         <div className="field">
           <label>Currency (device default)</label>

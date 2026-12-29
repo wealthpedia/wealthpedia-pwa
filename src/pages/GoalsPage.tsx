@@ -10,7 +10,6 @@ import {
   suggestEmergencyFundTarget,
 } from '../lib/goals';
 import { formatDate, formatINR, getCurrencySymbol, uuid } from '../lib/format';
-import { formatLifeHours } from '../lib/worth';
 import { useUIStore } from '../store/uiStore';
 
 function GoalIcon({ name }: { name: string }) {
@@ -23,7 +22,7 @@ function GoalIcon({ name }: { name: string }) {
 }
 
 export function GoalsPage({ data }: { data: AppData }) {
-  const { goals, categories, transactions, today, currentMonth, settings, hourlyRate } = data;
+  const { goals, categories, transactions, today, currentMonth, settings } = data;
   const privacy = settings.privacyMode;
   const pushToast = useUIStore((s) => s.pushToast);
 
@@ -209,7 +208,7 @@ export function GoalsPage({ data }: { data: AppData }) {
             <div className="text-muted" style={{ fontSize: 13 }}>
               {v.reached
                 ? 'Congratulations — target met!'
-                : `${formatINR(v.remaining, { privacy })} to go · ${formatLifeHours(v.remaining, hourlyRate)} of work`}
+                : `${formatINR(v.remaining, { privacy })} to go`}
               {v.targetPassed && <div className="text-err">The target date has passed.</div>}
               {v.monthlyNeeded !== null && (
                 <div>Save about <strong>{formatINR(v.monthlyNeeded, { privacy })}</strong> a month to make it on time.</div>

@@ -28,9 +28,9 @@ import type { AppData } from './types';
 import type { RouteId } from '../types';
 import { useUIStore } from '../store/uiStore';
 import { updateSettings } from '../db';
-import { formatINR, formatINRShort, formatMonth, formatMonthShort, round2 } from '../lib/format';
+import { formatINR, formatMonth, formatMonthShort, round2 } from '../lib/format';
 import { computeMonthlyTotals } from '../lib/ledger';
-import { computeFutureValue, computeRegretInsights, formatLifeHours } from '../lib/worth';
+import { computeRegretInsights } from '../lib/worth';
 import { computeLifestyleCreep } from '../lib/creep';
 
 const ANALYTICS_HUB: { id: RouteId; title: string; sub: string; icon: typeof Award }[] = [
@@ -56,10 +56,8 @@ export function InsightsPage({ data }: { data: AppData }) {
     transactions,
     calendarItems,
     settings,
-    usualIncome,
     hourlyRate,
     yearsToRetirement,
-    retireYear,
     retirementPlan,
   } = data;
   const { selectedMonth } = useUIStore();
@@ -152,7 +150,7 @@ export function InsightsPage({ data }: { data: AppData }) {
             <p className="card-desc">Across {regret.ratedCount} rated expenses</p>
           </div>
         </div>
-        <div className="kpi-grid-4">
+        <div className="kpi-grid-2">
           <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
             <div className="kpi-label">Regret rate</div>
             <div className="kpi-value">{Math.round(regret.regretRate * 100)}%</div>
@@ -161,14 +159,6 @@ export function InsightsPage({ data }: { data: AppData }) {
           <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
             <div className="kpi-label">Regretted spend</div>
             <div className="kpi-value text-err">{formatINR(regret.regrettedSpend, { privacy })}</div>
-          </div>
-          <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
-            <div className="kpi-label">Work hours lost</div>
-            <div className="kpi-value">{formatLifeHours(regret.regrettedSpend, hourlyRate)}</div>
-          </div>
-          <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
-            <div className="kpi-label">By {retireYear} if invested</div>
-            <div className="kpi-value text-info">{formatINRShort(regret.futureValueLost, privacy)}</div>
           </div>
         </div>
         {regret.categories.length > 0 && (
@@ -196,29 +186,6 @@ export function InsightsPage({ data }: { data: AppData }) {
             </p>
           </div>
         )}
-        <div className="divider" />
-        <div className="row-between" style={{ flexWrap: 'wrap' }}>
-          <span className="text-muted" style={{ fontSize: 13 }}>
-            Your hour is worth <strong>{formatINR(hourlyRate, { privacy })}</strong> (
-            {formatINR(usualIncome, { privacy })} usual monthly income ÷ {settings.workHoursPerMonth} hrs).
-            Future value uses {Math.round(retirementPlan.preRetirementReturn * 100)}% a year for {yearsToRetirement} years.
-          </span>
-          <label className="row-wrap" style={{ fontSize: 13 }}>
-            <span>Work hrs/mo:</span>
-            <input
-              className="input num"
-              type="number"
-              min={20}
-              max={400}
-              style={{ width: 90, minHeight: 36 }}
-              value={settings.workHoursPerMonth}
-              onChange={(e) => {
-                const v = Math.min(400, Math.max(20, Number(e.target.value) || 176));
-                updateSettings({ workHoursPerMonth: v });
-              }}
-            />
-          </label>
-        </div>
       </section>
 
       {/* Lifestyle Creep */}
@@ -312,18 +279,7 @@ export function InsightsPage({ data }: { data: AppData }) {
                 ))}
                 <div className="banner banner-warn">
                   Together these add <strong>{formatINR(creep.totalExtraPerMonth, { privacy })}</strong> a month, or{' '}
-                  <strong>{formatINR(creep.totalExtraPerMonth * 12, { privacy })}</strong> a year, which would be{' '}
-                  <strong>
-                    {formatINRShort(
-                      computeFutureValue(
-                        creep.totalExtraPerMonth * 12,
-                        retirementPlan.preRetirementReturn,
-                        yearsToRetirement
-                      ),
-                      privacy
-                    )}
-                  </strong>{' '}
-                  by {retireYear} if invested instead.
+                  <strong>{formatINR(creep.totalExtraPerMonth * 12, { privacy })}</strong> a year.
                 </div>
               </div>
             )}

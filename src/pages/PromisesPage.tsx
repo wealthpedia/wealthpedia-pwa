@@ -3,12 +3,11 @@ import { Trash2 } from 'lucide-react';
 import type { AppData } from './types';
 import { addTransaction, db } from '../db';
 import { evaluatePromise, getPromisePenaltyPrefix } from '../lib/promises';
-import { formatINR, formatINRShort, formatMonthShort, getCurrencySymbol, uuid } from '../lib/format';
-import { computeFutureValue } from '../lib/worth';
+import { formatINR, formatMonthShort, getCurrencySymbol, uuid } from '../lib/format';
 import { useUIStore } from '../store/uiStore';
 
 export function PromisesPage({ data }: { data: AppData }) {
-  const { promises, categories, transactions, currentMonth, today, settings, retirementPlan, yearsToRetirement, retireYear } = data;
+  const { promises, categories, transactions, currentMonth, today, settings } = data;
   const privacy = settings.privacyMode;
   const pushToast = useUIStore((s) => s.pushToast);
 
@@ -59,12 +58,8 @@ export function PromisesPage({ data }: { data: AppData }) {
       verdict: null,
       source: 'promise',
     });
-    const fv = formatINRShort(
-      computeFutureValue(p.penalty, retirementPlan.preRetirementReturn, yearsToRetirement),
-      privacy
-    );
     pushToast({
-      text: `Promise kept. ${formatINR(p.penalty, { privacy })} logged into ${p.investInCategory}. Future you gets ${fv} by ${retireYear}.`,
+      text: `Promise kept. ${formatINR(p.penalty, { privacy })} logged into ${p.investInCategory}.`,
       tone: 'ok',
     });
   };

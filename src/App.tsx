@@ -114,10 +114,6 @@ export function App() {
         categories={data.categories}
         transactions={data.transactions}
         settings={data.settings}
-        hourlyRate={data.hourlyRate}
-        preRetirementReturn={data.retirementPlan.preRetirementReturn}
-        yearsToRetirement={data.yearsToRetirement}
-        retireYear={data.retireYear}
       />
     </AppShell>
   );

@@ -25,16 +25,11 @@ import {
   buildQuickAddTemplates,
   suggestCategoryForDescription,
 } from '../lib/ledger';
-import { computeFutureValue, formatLifeHours } from '../lib/worth';
 
 interface EntryModalProps {
   categories: Category[];
   transactions: Transaction[];
   settings: AppSettings;
-  hourlyRate: number;
-  preRetirementReturn: number;
-  yearsToRetirement: number;
-  retireYear: number;
 }
 
 type RepeatInterval = 'Off' | 'Weekly' | 'Monthly' | 'Yearly';
@@ -51,10 +46,6 @@ export function EntryModal({
   categories,
   transactions,
   settings,
-  hourlyRate,
-  preRetirementReturn,
-  yearsToRetirement,
-  retireYear,
 }: EntryModalProps) {
   const { entryModalOpen, entryPrefill, closeEntryModal, pushToast } = useUIStore();
   const editing = entryPrefill?.editingTx ?? null;
@@ -318,10 +309,6 @@ export function EntryModal({
     pushToast({ text: `Added category "${trimmed}"`, tone: 'ok' });
   };
 
-  const fv = validAmount
-    ? computeFutureValue(numAmount, preRetirementReturn, yearsToRetirement)
-    : 0;
-
   return (
     <div
       className="record-page-overlay"
@@ -539,16 +526,6 @@ export function EntryModal({
               required
             />
           </div>
-
-          {/* Life hours & Future value insight */}
-          {validAmount && (
-            <div className="banner banner-info" style={{ fontSize: 12.5 }}>
-              <span>
-                <strong>{formatLifeHours(numAmount, hourlyRate)}</strong> of your work ·{' '}
-                <strong>{formatINRShort(fv, settings.privacyMode)}</strong> by {retireYear} if invested
-              </span>
-            </div>
-          )}
 
           {/* Cooling-off nudge */}
           {showParkNudge && (

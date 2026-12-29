@@ -2,12 +2,11 @@ import { useMemo } from 'react';
 import type { AppData } from './types';
 import { addTransaction, updateSettings } from '../db';
 import { computeRoundUpHistory } from '../lib/roundup';
-import { addMonthsToMonth, formatINR, formatINRShort, formatMonth, getCurrencySymbol } from '../lib/format';
-import { computeFutureValue, formatLifeHours } from '../lib/worth';
+import { addMonthsToMonth, formatINR, formatMonth, getCurrencySymbol } from '../lib/format';
 import { useUIStore } from '../store/uiStore';
 
 export function RoundUpPage({ data }: { data: AppData }) {
-  const { transactions, categories, settings, currentMonth, today, hourlyRate, retirementPlan, yearsToRetirement, retireYear } = data;
+  const { transactions, categories, settings, currentMonth, today } = data;
   const privacy = settings.privacyMode;
   const pushToast = useUIStore((s) => s.pushToast);
 
@@ -68,11 +67,11 @@ export function RoundUpPage({ data }: { data: AppData }) {
         </button>
       </div>
 
-      <div className="kpi-grid-4">
+      <div className="kpi-grid-3">
         <div className="card card-compact">
           <div className="kpi-label">This month&apos;s jar</div>
           <div className="kpi-value text-info">{formatINR(history.current.boosted, { privacy })}</div>
-          <div className="kpi-meta">{history.current.count} round-ups · {formatLifeHours(history.current.boosted, hourlyRate)} of work</div>
+          <div className="kpi-meta">{history.current.count} round-ups</div>
         </div>
         <div className="card card-compact">
           <div className="kpi-label">Biggest round-up</div>
@@ -81,16 +80,6 @@ export function RoundUpPage({ data }: { data: AppData }) {
         <div className="card card-compact">
           <div className="kpi-label">Total swept so far</div>
           <div className="kpi-value text-ok">{formatINR(history.totalSwept, { privacy })}</div>
-        </div>
-        <div className="card card-compact">
-          <div className="kpi-label">FV of total swept</div>
-          <div className="kpi-value">
-            {formatINRShort(
-              computeFutureValue(history.totalSwept, retirementPlan.preRetirementReturn, yearsToRetirement),
-              privacy
-            )}
-          </div>
-          <div className="kpi-meta">by {retireYear}</div>
         </div>
       </div>
 
