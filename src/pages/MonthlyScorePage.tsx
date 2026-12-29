@@ -11,41 +11,48 @@ import {
 import { Table2 } from 'lucide-react';
 import type { AppData } from './types';
 import { useUIStore } from '../store/uiStore';
-import { formatMonth, formatMonthShort, mean } from '../lib/format';
-import { computeRetirementPlan } from '../lib/retirement';
-import { computeMonthlyScore } from '../lib/score';
+import { formatINR, formatMonth, formatMonthShort, mean } from '../lib/format';
+import { computeMoneyScore, MONEY_SCORE_FORMULA_VERSION } from '../lib/score';
 import { ScoreRing } from '../components/ScoreRing';
 
 export function MonthlyScorePage({ data }: { data: AppData }) {
-  const { windowMonths, currentMonth, transactions, retirementPlan, today } = data;
+  const { windowMonths, currentMonth, transactions, settings, today } = data;
   const { selectedMonth, setSelectedMonth } = useUIStore();
   const [showTable, setShowTable] = useState(false);
-
-  const ret = useMemo(
-    () => computeRetirementPlan(retirementPlan, transactions, currentMonth, today),
-    [retirementPlan, transactions, currentMonth, today]
-  );
+  const privacy = settings.privacyMode;
 
   const scores = useMemo(
     () =>
       windowMonths.map((m) =>
-        computeMonthlyScore(m, transactions, ret.monthlyInvestmentRequired, currentMonth)
+        computeMoneyScore(m, transactions, currentMonth, today)
       ),
-    [windowMonths, transactions, ret.monthlyInvestmentRequired, currentMonth]
+    [windowMonths, transactions, currentMonth, today]
   );
 
   const idx = scores.findIndex((s) => s.month === selectedMonth);
   const current = scores[idx >= 0 ? idx : scores.length - 1];
   const prev = idx > 0 ? scores[idx - 1] : null;
-  const fullAvg = Math.round(mean(scores.filter((s) => !s.isCurrent).map((s) => s.total)));
-  const delta = prev ? current.total - prev.total : null;
+  const validCompleted = scores.filter((s) => !s.isCurrent && !s.insufficientData);
+  const fullAvg =
+    validCompleted.length > 0
+      ? Math.round(mean(validCompleted.map((s) => s.total)))
+      : 0;
+  const delta =
+    prev && !current.insufficientData && !prev.insufficientData
+      ? current.total - prev.total
+      : null;
 
   return (
     <div className="stack" style={{ gap: 18 }}>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Monthly score</h1>
-          <p className="page-subtitle">0–100 score recalculated live from your ledger and retirement plan.</p>
+          <div className="row-wrap" style={{ gap: 8 }}>
+            <h1 className="page-title">Money score</h1>
+            <span className="badge badge-info">Momentum · v1</span>
+          </div>
+          <p className="page-subtitle">
+            0–100 transaction-driven score across 5 behavioral pillars (no manual budgets).
+          </p>
         </div>
         <select
           className="select"
@@ -54,43 +61,84 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
           onChange={(e) => setSelectedMonth(e.target.value)}
         >
           {[...windowMonths].reverse().map((m) => (
-            <option key={m} value={m}>{formatMonth(m)}</option>
+            <option key={m} value={m}>
+              {formatMonth(m)}
+            </option>
           ))}
         </select>
       </div>
 
-      <div className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 22 }}>
-        <ScoreRing value={current.total} size={116} strokeWidth={10} label="Monthly finance score" />
-        <div className="stack-sm">
-          <div className="row-wrap">
-            <span style={{ fontSize: 22, fontWeight: 700 }}>{current.band}</span>
-            {current.isCurrent && <span className="badge badge-info">so far</span>}
-          </div>
-          <div className="text-muted" style={{ fontSize: 14 }}>
-            {delta !== null && prev ? (
-              <span className={delta >= 0 ? 'text-ok' : 'text-err'}>
-                {delta >= 0 ? `▲ +${delta}` : `▼ ${delta}`} vs {formatMonthShort(prev.month)}
+      <div className="card stack-sm">
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 22 }}>
+          <ScoreRing
+            value={current.total}
+            size={116}
+            strokeWidth={10}
+            label="Money score (Momentum)"
+          />
+          <div className="stack-sm">
+            <div className="row-wrap">
+              <span style={{ fontSize: 22, fontWeight: 700 }}>
+                {current.insufficientData ? 'Building your Money Score' : current.band}
               </span>
-            ) : (
-              'First month in window'
-            )}{' '}
-            · Full-month average: <strong>{fullAvg}</strong>
+              {current.isCurrent && (
+                <span className="badge badge-info">
+                  Day {current.elapsedDays} of {current.totalDays}
+                </span>
+              )}
+              {current.provisional && !current.insufficientData && (
+                <span className="badge badge-warn">Provisional</span>
+              )}
+            </div>
+            <div className="text-muted" style={{ fontSize: 14 }}>
+              {delta !== null && prev ? (
+                <span className={delta >= 0 ? 'text-ok' : 'text-err'}>
+                  {delta >= 0 ? `▲ +${delta}` : `▼ ${delta}`} vs {formatMonthShort(prev.month)}
+                </span>
+              ) : (
+                'First comparable month'
+              )}
+              {fullAvg > 0 && (
+                <>
+                  {' '}
+                  · Completed-month avg: <strong>{fullAvg}</strong>
+                </>
+              )}
+            </div>
           </div>
         </div>
+        <p className="text-muted" style={{ fontSize: 13.5, marginTop: 4 }}>
+          {current.mainDriver}
+        </p>
       </div>
 
-      <div className="grid-2">
-        {current.parts.map((p) => {
-          const prevPart = prev?.parts.find((x) => x.key === p.key);
-          const pd = prevPart ? p.points - prevPart.points : null;
+      <div className="stack" style={{ gap: 12 }}>
+        {current.pillars.map((p) => {
+          const prevPillar = prev?.pillars.find((x) => x.key === p.key);
+          const pd =
+            p.available && prevPillar?.available
+              ? Math.round(p.points - prevPillar.points)
+              : null;
+          const pct = p.available && p.max > 0 ? (p.points / p.max) * 100 : 0;
           return (
             <div key={p.key} className="card stack-sm">
               <div className="row-between">
-                <div className="card-title">{p.label}</div>
+                <div className="row-wrap" style={{ gap: 8 }}>
+                  <div className="card-title">{p.label}</div>
+                  {!p.available && (
+                    <span className="badge badge-warn">Not enough data</span>
+                  )}
+                  {p.available && p.provisional && (
+                    <span className="badge badge-info">Provisional</span>
+                  )}
+                </div>
                 <div className="num" style={{ fontWeight: 700 }}>
-                  {p.points} / {p.max}{' '}
+                  {p.available ? `${Math.round(p.points)} / ${p.max}` : `— / ${p.max}`}{' '}
                   {pd !== null && (
-                    <span className={pd >= 0 ? 'text-ok' : 'text-err'} style={{ fontSize: 12.5 }}>
+                    <span
+                      className={pd >= 0 ? 'text-ok' : 'text-err'}
+                      style={{ fontSize: 12.5 }}
+                    >
                       ({pd >= 0 ? `+${pd}` : pd})
                     </span>
                   )}
@@ -98,31 +146,151 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
               </div>
               <div className="meter-track">
                 <div
-                  className={`meter-fill ${p.points / p.max >= 0.8 ? 'ok' : p.points / p.max >= 0.5 ? 'info' : 'warn'}`}
-                  style={{ width: `${(p.points / p.max) * 100}%` }}
+                  className={`meter-fill ${
+                    !p.available ? '' : pct >= 80 ? 'ok' : pct >= 55 ? 'info' : 'warn'
+                  }`}
+                  style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
                 />
               </div>
-              <p className="text-muted" style={{ fontSize: 13 }}>{p.explanation}</p>
+              <div className="stack" style={{ gap: 6, marginTop: 4 }}>
+                {p.subMeasures.map((sub) => (
+                  <div
+                    key={sub.key}
+                    className="row-between"
+                    style={{ alignItems: 'flex-start', gap: 12 }}
+                  >
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>{sub.label}</div>
+                      <div className="text-muted" style={{ fontSize: 12 }}>
+                        {sub.explanation}
+                      </div>
+                    </div>
+                    <div
+                      className="num"
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap',
+                        color: sub.available ? undefined : 'var(--muted)',
+                      }}
+                    >
+                      {sub.available
+                        ? `${sub.points.toFixed(1)} / ${sub.max}`
+                        : `— / ${sub.max}`}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           );
         })}
       </div>
 
+      {current.categoryBenchmarks.length > 0 && (
+        <div className="card stack-sm">
+          <div className="row-between">
+            <div>
+              <div className="card-title">Auto category benchmarks</div>
+              <div className="card-desc">
+                Prorated from the previous 3 completed months (no manual limits).
+              </div>
+            </div>
+            <span className="badge badge-info">
+              Day {current.elapsedDays}/{current.totalDays}
+            </span>
+          </div>
+          <div className="table-wrap" style={{ marginTop: 6 }}>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th className="right">Actual</th>
+                  <th className="right">Expected</th>
+                  <th className="right">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {current.categoryBenchmarks.slice(0, 12).map((b) => (
+                  <tr key={b.categoryName}>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{b.categoryName}</div>
+                      {b.status !== 'insufficient_history' && (
+                        <div className="text-muted" style={{ fontSize: 11.5 }}>
+                          3-mo avg {formatINR(b.avg3Month, { privacy })}/mo
+                        </div>
+                      )}
+                    </td>
+                    <td className="right num">
+                      {formatINR(b.actualToDate, { privacy })}
+                    </td>
+                    <td className="right num">
+                      {b.status === 'insufficient_history'
+                        ? '—'
+                        : formatINR(b.expectedToDate, { privacy })}
+                    </td>
+                    <td className="right">
+                      {b.status === 'insufficient_history' ? (
+                        <span className="badge">Needs 3 mo</span>
+                      ) : (
+                        <span
+                          className={`badge ${
+                            b.status === 'on_track'
+                              ? 'badge-ok'
+                              : b.status === 'watch'
+                                ? 'badge-warn'
+                                : 'badge-err'
+                          }`}
+                        >
+                          {b.status === 'on_track'
+                            ? 'On pace'
+                            : b.status === 'watch'
+                              ? 'Watch'
+                              : 'Over'}{' '}
+                          {b.variancePct !== null
+                            ? `(${b.variancePct >= 0 ? '+' : ''}${b.variancePct.toFixed(0)}%)`
+                            : ''}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       <div className="card">
         <div className="card-header">
-          <div className="card-title">Score trend</div>
-          <button className="btn btn-sm btn-ghost" onClick={() => setShowTable((v) => !v)}>
+          <div className="card-title">13-month score trend</div>
+          <button
+            className="btn btn-sm btn-ghost"
+            onClick={() => setShowTable((v) => !v)}
+          >
             <Table2 size={14} /> {showTable ? 'Hide table' : 'Show figures'}
           </button>
         </div>
         <div style={{ width: '100%', height: 220 }}>
           <ResponsiveContainer>
-            <LineChart data={scores.map((s) => ({ ...s, label: formatMonthShort(s.month) }))}>
+            <LineChart
+              data={scores.map((s) => ({ ...s, label: formatMonthShort(s.month) }))}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--muted)' }} />
-              <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: 'var(--muted)' }} width={36} />
+              <YAxis
+                domain={[0, 100]}
+                tick={{ fontSize: 11, fill: 'var(--muted)' }}
+                width={36}
+              />
               <Tooltip />
-              <Line type="monotone" dataKey="total" name="Score" stroke="var(--accent)" strokeWidth={2.5} dot={{ r: 3 }} />
+              <Line
+                type="monotone"
+                dataKey="total"
+                name="Money score"
+                stroke="var(--accent)"
+                strokeWidth={2.5}
+                dot={{ r: 3 }}
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -130,14 +298,24 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
           <div className="table-wrap" style={{ marginTop: 12 }}>
             <table className="table">
               <thead>
-                <tr><th>Month</th><th className="right">Score</th><th>Band</th></tr>
+                <tr>
+                  <th>Month</th>
+                  <th className="right">Score</th>
+                  <th>Band</th>
+                </tr>
               </thead>
               <tbody>
                 {[...scores].reverse().map((s) => (
                   <tr key={s.month}>
                     <td>{formatMonthShort(s.month)}</td>
-                    <td className="right num"><strong>{s.total}</strong></td>
-                    <td>{s.band}</td>
+                    <td className="right num">
+                      <strong>{s.insufficientData ? '—' : s.total}</strong>
+                    </td>
+                    <td>
+                      {s.insufficientData
+                        ? 'Building'
+                        : `${s.band}${s.provisional ? ' (provisional)' : ''}`}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -147,10 +325,19 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
       </div>
 
       <div className="card stack-sm">
-        <div className="card-title">How it&apos;s scored</div>
-        <p className="text-muted" style={{ fontSize: 13.5 }}>
-          • <strong>Savings rate (60 pts):</strong> Full marks at 40%+ of income kept.<br />
-          • <strong>Retirement track (40 pts):</strong> Non-goal investments vs your monthly retirement target.
+        <div className="card-title">How Money score is calculated</div>
+        <p className="text-muted" style={{ fontSize: 13.5, lineHeight: 1.6 }}>
+          • <strong>Savings efficiency (30 pts):</strong> Income retained after expenses.<br />
+          • <strong>Spending discipline (25 pts):</strong> Expense-to-income (10), auto 3-mo
+          prorated category pace (10), spending trend vs income (5).<br />
+          • <strong>Investment discipline (25 pts):</strong> Investment rate (10) &amp; monthly
+          consistency (15).<br />
+          • <strong>Income consistency (10 pts):</strong> Stability (CV) across completed months.<br />
+          • <strong>Financial consistency (10 pts):</strong> Repeated positive savings (5) &amp;
+          investing (5).<br />
+          • Missing data is normalized over available pillars and labeled provisional — never
+          treated as zero or full marks.<br />
+          • Formula version: <code>{MONEY_SCORE_FORMULA_VERSION}</code>
         </p>
       </div>
     </div>

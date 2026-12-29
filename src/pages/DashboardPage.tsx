@@ -28,8 +28,7 @@ import {
   formatMonthShort,
 } from '../lib/format';
 import { computeMonthlyTotals } from '../lib/ledger';
-import { computeRetirementPlan } from '../lib/retirement';
-import { computeMonthlyScore } from '../lib/score';
+import { computeMoneyScore } from '../lib/score';
 import {
   computeFutureValue,
   formatLifeHours,
@@ -42,9 +41,10 @@ import { computeWeeklyReview } from '../lib/review';
 import { exportJsonBackup } from '../lib/backup';
 
 function bandBadgeClass(band: string): string {
-  if (band === 'Excellent') return 'status-chip status-chip-ok';
-  if (band === 'Strong') return 'status-chip status-chip-info';
+  if (band === 'Exceptional' || band === 'Excellent') return 'status-chip status-chip-ok';
+  if (band === 'Good') return 'status-chip status-chip-info';
   if (band === 'Fair') return 'status-chip status-chip-warn';
+  if (band === 'Building') return 'status-chip status-chip-neutral';
   return 'status-chip status-chip-err';
 }
 
@@ -138,21 +138,10 @@ export function DashboardPage({ data }: { data: AppData }) {
       ? ((selectedTotal.balance - prevTotal.balance) / Math.abs(prevTotal.balance)) * 100
       : null;
 
-  // Monthly Momentum Score (exact Wealthpedia spec formula)
-  const ret = useMemo(
-    () => computeRetirementPlan(retirementPlan, transactions, currentMonth, today),
-    [retirementPlan, transactions, currentMonth, today]
-  );
-
+  // Money score (Momentum) — 5-pillar transaction-driven formula (money-score-v1)
   const scoreResult = useMemo(
-    () =>
-      computeMonthlyScore(
-        selectedMonth,
-        transactions,
-        ret.monthlyInvestmentRequired,
-        currentMonth
-      ),
-    [selectedMonth, transactions, ret.monthlyInvestmentRequired, currentMonth]
+    () => computeMoneyScore(selectedMonth, transactions, currentMonth, today),
+    [selectedMonth, transactions, currentMonth, today]
   );
 
   // All entries for the selected month (sorted newest first)
@@ -431,22 +420,28 @@ export function DashboardPage({ data }: { data: AppData }) {
         </section>
       )}
 
-      {/* 2. Momentum Card (matches screen.png) */}
-      <section className="momentum-card" aria-label="Monthly momentum score">
+      {/* 2. Money score (Momentum) Card */}
+      <section className="momentum-card" aria-label="Money score (Momentum)">
         <div className="momentum-head">
-          <h2 className="momentum-title">Momentum</h2>
+          <h2 className="momentum-title">Money score</h2>
           <span className={bandBadgeClass(scoreResult.band)}>{scoreResult.band}</span>
         </div>
 
         <div className="momentum-score-row">
-          <span className="momentum-score-num">{scoreResult.total}</span>
+          <span className="momentum-score-num">
+            {scoreResult.insufficientData ? '—' : scoreResult.total}
+          </span>
           <span className="momentum-score-denom">/100</span>
         </div>
 
         <div className="momentum-divider" />
 
         <div className="momentum-foot">
-          <span className="momentum-sub">Your money habits</span>
+          <span className="momentum-sub">
+            {scoreResult.insufficientData
+              ? 'Building your score'
+              : `Momentum${scoreResult.provisional ? ' · Provisional' : ''}`}
+          </span>
           <button
             type="button"
             className="momentum-link"

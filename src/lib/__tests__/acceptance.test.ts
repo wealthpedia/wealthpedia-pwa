@@ -4,7 +4,7 @@ import { computeSpare, computeRoundUpMonth } from '../roundup';
 import { evaluatePromise } from '../promises';
 import { computeFutureValue, formatLifeHours } from '../worth';
 import { computeHourlyRate } from '../ledger';
-import { computeMonthlyScore } from '../score';
+import { computeMoneyScore, MONEY_SCORE_FORMULA_VERSION } from '../score';
 import { computeRetirementPlan } from '../retirement';
 import {
   evaluateCalendarItem,
@@ -128,17 +128,40 @@ describe('Section 15 Acceptance Tests', () => {
     expect(Math.round(fv)).toBe(3188);
   });
 
-  it('Test 7: Monthly score rescaled 60/40 (no Need/Want or Net Worth)', () => {
+  it('Test 7: Money score 5 pillars & Section 13 elapsed-day category benchmark', () => {
+    // Section 13 example: Sep 9,000, Oct 12,000, Nov 9,000 -> avg 10,000
+    // Dec 15 of 31 -> expected 10,000 * 15 / 31 = 4,838.71; actual 4,200 -> -13.2%
     const txs = [
+      makeTx({ date: '2026-09-01', description: 'Salary', amount: 100000, categoryName: 'Salary', type: 'Income' }),
+      makeTx({ date: '2026-09-05', description: 'Groceries', amount: 9000, categoryName: 'Groceries' }),
+      makeTx({ date: '2026-09-10', description: 'SIP', amount: 25000, categoryName: 'Mutual Fund SIP', type: 'Investment' }),
+      makeTx({ date: '2026-10-01', description: 'Salary', amount: 100000, categoryName: 'Salary', type: 'Income' }),
+      makeTx({ date: '2026-10-05', description: 'Groceries', amount: 12000, categoryName: 'Groceries' }),
+      makeTx({ date: '2026-10-10', description: 'SIP', amount: 25000, categoryName: 'Mutual Fund SIP', type: 'Investment' }),
       makeTx({ date: '2026-11-01', description: 'Salary', amount: 100000, categoryName: 'Salary', type: 'Income' }),
-      makeTx({ date: '2026-11-05', description: 'Rent', amount: 35000, categoryName: 'Rent' }),
-      makeTx({ date: '2026-11-10', description: 'Dining', amount: 25000, categoryName: 'Dining' }),
+      makeTx({ date: '2026-11-05', description: 'Groceries', amount: 9000, categoryName: 'Groceries' }),
+      makeTx({ date: '2026-11-10', description: 'SIP', amount: 25000, categoryName: 'Mutual Fund SIP', type: 'Investment' }),
+      makeTx({ date: '2026-12-01', description: 'Salary', amount: 100000, categoryName: 'Salary', type: 'Income' }),
+      makeTx({ date: '2026-12-10', description: 'Groceries', amount: 4200, categoryName: 'Groceries' }),
+      makeTx({ date: '2026-12-12', description: 'SIP', amount: 25000, categoryName: 'Mutual Fund SIP', type: 'Investment' }),
     ];
-    const res = computeMonthlyScore('2026-11', txs, 0, '2026-12');
-    expect(res.parts).toHaveLength(2);
-    expect(res.parts.find((p) => p.key === 'savings')?.points).toBe(60);
-    expect(res.parts.some((p) => (p.key as string) === 'needWant')).toBe(false);
-    expect(res.parts.some((p) => (p.key as string) === 'emergency')).toBe(false);
+    const res = computeMoneyScore('2026-12', txs, '2026-12', '2026-12-15');
+    expect(res.formulaVersion).toBe(MONEY_SCORE_FORMULA_VERSION);
+    expect(res.pillars).toHaveLength(5);
+    expect(res.pillars.map((p) => p.max)).toEqual([30, 25, 25, 10, 10]);
+    const groc = res.categoryBenchmarks.find((b) => b.categoryName === 'Groceries')!;
+    expect(groc.avg3Month).toBe(10000);
+    expect(Math.abs(groc.expectedToDate - 4838.71)).toBeLessThan(0.05);
+    expect(Math.abs((groc.variancePct ?? 0) - (-13.2))).toBeLessThan(0.1);
+    expect(groc.status).toBe('on_track');
+    expect(res.total).toBeGreaterThanOrEqual(85);
+  });
+
+  it('Test 7b: Money score missing data returns Building without dividing by zero', () => {
+    const empty = computeMoneyScore('2026-12', [], '2026-12', '2026-12-15');
+    expect(empty.insufficientData).toBe(true);
+    expect(empty.band).toBe('Building');
+    expect(empty.total).toBe(0);
   });
 
   it('Test 8: Retirement plan example from Section 11.2', () => {
