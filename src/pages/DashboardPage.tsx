@@ -1,67 +1,66 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   AlertTriangle,
-  ArrowDownLeft,
-  ArrowUpRight,
-  CalendarClock,
-  CheckCircle2,
+  Banknote,
+  ChevronRight,
   Clock,
-  Droplets,
-  Flame,
-  Plus,
+  Pencil,
+  PiggyBank,
   Repeat,
   ShieldAlert,
-  Table2,
+  ShoppingBag,
+  Trash2,
+  TrendingUp,
+  Undo2,
   X,
 } from 'lucide-react';
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import type { AppData } from './types';
+import type { Transaction, VerdictType } from '../types';
 import { useUIStore } from '../store/uiStore';
 import { addTransaction, db, updateSettings } from '../db';
 import {
+  addMonthsToMonth,
   formatCountdown,
   formatDateShort,
   formatINR,
   formatINRShort,
   formatMonth,
   formatMonthShort,
-  round2,
 } from '../lib/format';
 import { computeMonthlyTotals } from '../lib/ledger';
-import { computeAllSnapshots } from '../lib/networth';
-import { computeHealthScore } from '../lib/health';
-import { computeCashFlowForecast, computeSpendingAlerts } from '../lib/forecast';
+import { computeRetirementPlan } from '../lib/retirement';
+import { computeMonthlyScore } from '../lib/score';
 import {
   computeFutureValue,
-  formatFutureValueTag,
   formatLifeHours,
   getPendingCheckInItems,
 } from '../lib/worth';
-import { computeStreaks } from '../lib/streaks';
 import { computeRoundUpHistory } from '../lib/roundup';
-import {
-  evaluateCalendarItem,
-  getCalendarSummaryForMonth,
-  nextDueDate,
-} from '../lib/calendar';
-import { computeSmallLeaks } from '../lib/leaks';
 import { computeLifestyleCreep } from '../lib/creep';
 import { evaluatePromise, getPromisePenaltyPrefix } from '../lib/promises';
 import { computeWeeklyReview } from '../lib/review';
 import { exportJsonBackup } from '../lib/backup';
-import { ScoreRing } from '../components/ScoreRing';
+
+function bandBadgeClass(band: string): string {
+  if (band === 'Excellent') return 'status-chip status-chip-ok';
+  if (band === 'Strong') return 'status-chip status-chip-info';
+  if (band === 'Fair') return 'status-chip status-chip-warn';
+  return 'status-chip status-chip-err';
+}
+
+function txKindClass(tx: Transaction): 'exp' | 'inc' | 'inv' {
+  if (tx.type === 'Income') return 'inc';
+  if (tx.type === 'Investment') return 'inv';
+  return 'exp';
+}
+
+function formatActivityAmount(tx: Transaction, privacy: boolean): string {
+  if (privacy) return '₹••••';
+  const base = formatINR(tx.amount, { decimals: tx.amount % 1 === 0 ? 2 : 2 });
+  if (tx.type === 'Income') return `+${base}`;
+  if (tx.type === 'Expense') return `-${base}`;
+  return base;
+}
 
 export function DashboardPage({ data }: { data: AppData }) {
   const {
@@ -71,10 +70,8 @@ export function DashboardPage({ data }: { data: AppData }) {
     transactions,
     netWorthSnapshots,
     calendarItems,
-    healthProfile,
     jarItems,
     promises,
-    streakCheckIns,
     weeklyReviews,
     settings,
     hourlyRate,
@@ -85,7 +82,6 @@ export function DashboardPage({ data }: { data: AppData }) {
 
   const {
     selectedMonth,
-    setSelectedMonth,
     setRoute,
     openAddEntry,
     skippedCheckInIds,
@@ -95,17 +91,16 @@ export function DashboardPage({ data }: { data: AppData }) {
 
   const privacy = settings.privacyMode;
   const isCurrentMonth = selectedMonth === currentMonth;
-  const [showMonthlyTable, setShowMonthlyTable] = useState(false);
-  const [showNwTable, setShowNwTable] = useState(false);
+  const prevMonth = addMonthsToMonth(selectedMonth, -1);
 
   const monthlyTotals = useMemo(
     () =>
       computeMonthlyTotals(
         transactions,
-        windowMonths[0],
+        prevMonth < windowMonths[0] ? prevMonth : windowMonths[0],
         windowMonths[windowMonths.length - 1]
       ),
-    [transactions, windowMonths]
+    [transactions, prevMonth, windowMonths]
   );
 
   const selectedTotal = useMemo(
@@ -120,51 +115,66 @@ export function DashboardPage({ data }: { data: AppData }) {
     [monthlyTotals, selectedMonth]
   );
 
-  const nwComputed = useMemo(
-    () => computeAllSnapshots(netWorthSnapshots),
-    [netWorthSnapshots]
-  );
-  const latestNw = nwComputed[nwComputed.length - 1] ?? null;
-
-  const health = useMemo(
+  const prevTotal = useMemo(
     () =>
-      computeHealthScore(
-        healthProfile,
-        latestNw?.snapshot ?? null,
+      monthlyTotals.find((m) => m.month === prevMonth) ?? {
+        month: prevMonth,
+        income: 0,
+        expense: 0,
+        investment: 0,
+        balance: 0,
+      },
+    [monthlyTotals, prevMonth]
+  );
+
+  // Savings rate (% of income kept = (income - expense) / income)
+  const savedPct =
+    selectedTotal.income > 0
+      ? ((selectedTotal.income - selectedTotal.expense) / selectedTotal.income) * 100
+      : null;
+
+  // Month-over-month net cashflow delta %
+  const momDeltaPct =
+    Math.abs(prevTotal.balance) > 0
+      ? ((selectedTotal.balance - prevTotal.balance) / Math.abs(prevTotal.balance)) * 100
+      : null;
+
+  // Monthly Momentum Score (exact Wealthpedia spec formula)
+  const ret = useMemo(
+    () => computeRetirementPlan(retirementPlan, transactions, currentMonth, today),
+    [retirementPlan, transactions, currentMonth, today]
+  );
+
+  const scoreResult = useMemo(
+    () =>
+      computeMonthlyScore(
+        selectedMonth,
         transactions,
+        netWorthSnapshots,
+        ret.monthlyInvestmentRequired,
         currentMonth
       ),
-    [healthProfile, latestNw, transactions, currentMonth]
+    [selectedMonth, transactions, netWorthSnapshots, ret.monthlyInvestmentRequired, currentMonth]
   );
 
-  const forecast = useMemo(
-    () => computeCashFlowForecast(transactions, calendarItems, today),
-    [transactions, calendarItems, today]
+  // All entries for the selected month (sorted newest first)
+  const monthEntries = useMemo(
+    () =>
+      transactions
+        .filter((tx) => tx.date.slice(0, 7) === selectedMonth)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt),
+    [transactions, selectedMonth]
   );
 
-  const alerts = useMemo(
-    () => computeSpendingAlerts(transactions, selectedMonth, windowMonths),
-    [transactions, selectedMonth, windowMonths]
-  );
+  const recentEntries = monthEntries.slice(0, 8);
 
+  // Actionable reminders (displayed cleanly below Recent activity)
   const pendingCheckIns = useMemo(
     () =>
       getPendingCheckInItems(transactions, today).filter(
         (tx) => !skippedCheckInIds.includes(tx.id)
       ),
     [transactions, today, skippedCheckInIds]
-  );
-
-  const streaks = useMemo(
-    () =>
-      computeStreaks(
-        transactions,
-        calendarItems,
-        streakCheckIns,
-        settings.dailyLine,
-        today
-      ),
-    [transactions, calendarItems, streakCheckIns, settings.dailyLine, today]
   );
 
   const roundUp = useMemo(
@@ -177,29 +187,6 @@ export function DashboardPage({ data }: { data: AppData }) {
         settings.roundUpBoost
       ),
     [transactions, settings.roundUpSinceMonth, currentMonth, settings.roundUpStep, settings.roundUpBoost]
-  );
-
-  const calViews = useMemo(
-    () =>
-      calendarItems
-        .map((it) => evaluateCalendarItem(it, transactions, today))
-        .sort((a, b) => a.item.dueDate.localeCompare(b.item.dueDate)),
-    [calendarItems, transactions, today]
-  );
-  const calSummary = useMemo(
-    () => getCalendarSummaryForMonth(calViews, currentMonth),
-    [calViews, currentMonth]
-  );
-
-  const leaks = useMemo(
-    () =>
-      computeSmallLeaks(
-        transactions,
-        today,
-        settings.leaksThreshold,
-        settings.leaksIgnoredCategories
-      ),
-    [transactions, today, settings.leaksThreshold, settings.leaksIgnoredCategories]
   );
 
   const creep = useMemo(
@@ -238,28 +225,6 @@ export function DashboardPage({ data }: { data: AppData }) {
     (j) => Date.now() >= j.parkedAt + j.waitHours * 3600000
   );
 
-  const topCategories = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const tx of transactions) {
-      if (tx.date.slice(0, 7) !== selectedMonth || tx.type !== 'Expense') continue;
-      map.set(tx.categoryName, (map.get(tx.categoryName) ?? 0) + tx.amount);
-    }
-    return [...map.entries()]
-      .map(([name, amount]) => ({ name, amount: round2(amount) }))
-      .sort((a, b) => b.amount - a.amount)
-      .slice(0, 6);
-  }, [transactions, selectedMonth]);
-
-  const recentEntries = useMemo(
-    () =>
-      transactions
-        .filter((tx) => tx.date.slice(0, 7) === selectedMonth)
-        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
-        .slice(0, 8),
-    [transactions, selectedMonth]
-  );
-
-  // Backup reminder (>30 days)
   const daysSinceBackup = settings.lastBackupAt
     ? Math.floor((Date.now() - settings.lastBackupAt) / 86400000)
     : null;
@@ -274,25 +239,44 @@ export function DashboardPage({ data }: { data: AppData }) {
     creep.creeping.length > 0 &&
     settings.creepDismissedMonth !== currentMonth;
 
-  const dueSoonCal = calViews.filter((v) => v.days <= 7).slice(0, 5);
-  const nextCal = calViews.find((v) => v.days > 7) ?? null;
-
-  const showSmallLeaksCard =
-    leaks.dashboardMonth.count > 0 || leaks.avgTotal > 0;
-
-  const handleVerdict = async (txId: string, verdict: 'Worth it' | 'Meh' | 'Regret') => {
-    await db.transactions.update(txId, { verdict, updatedAt: Date.now() });
-    pushToast({ text: `Marked "${verdict}"`, tone: 'ok' });
+  const handleDeleteTx = async (tx: Transaction) => {
+    const snap = { ...tx };
+    await db.transactions.delete(tx.id);
+    pushToast({
+      text: `Deleted "${tx.description}"`,
+      tone: 'info',
+      undoAction: async () => {
+        await db.transactions.put(snap);
+      },
+    });
   };
 
-  const handleConfirmLooksPaid = async (item: typeof calendarItems[number]) => {
-    const next = nextDueDate(item);
-    if (!next) {
-      await db.calendarItems.delete(item.id);
+  const handleToggleVerdict = async (tx: Transaction) => {
+    if (tx.verdict) {
+      const prev = tx.verdict;
+      await db.transactions.update(tx.id, { verdict: null, updatedAt: Date.now() });
+      pushToast({
+        text: `Cleared verdict on "${tx.description}"`,
+        tone: 'info',
+        undoAction: async () => {
+          await db.transactions.update(tx.id, { verdict: prev, updatedAt: Date.now() });
+        },
+      });
     } else {
-      await db.calendarItems.update(item.id, { dueDate: next, updatedAt: Date.now() });
+      await db.transactions.update(tx.id, { verdict: 'Worth it', updatedAt: Date.now() });
+      pushToast({
+        text: `Marked "${tx.description}" as Worth it`,
+        tone: 'ok',
+        undoAction: async () => {
+          await db.transactions.update(tx.id, { verdict: null, updatedAt: Date.now() });
+        },
+      });
     }
-    pushToast({ text: `Confirmed "${item.name}". Moved to next due date.`, tone: 'ok' });
+  };
+
+  const handleVerdict = async (txId: string, verdict: VerdictType) => {
+    await db.transactions.update(txId, { verdict, updatedAt: Date.now() });
+    pushToast({ text: `Marked "${verdict}"`, tone: 'ok' });
   };
 
   const handlePayPromise = async (p: typeof promises[number], month: string) => {
@@ -330,148 +314,219 @@ export function DashboardPage({ data }: { data: AppData }) {
     });
   };
 
-  const expPctIncome =
-    selectedTotal.income > 0
-      ? Math.round((selectedTotal.expense / selectedTotal.income) * 100)
-      : 0;
-
   return (
-    <div className="stack" style={{ gap: 18 }}>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Dashboard</h1>
-          <p className="page-subtitle">
-            {formatMonth(selectedMonth)} · Everything derived live from your local ledger
-          </p>
-        </div>
-        <div className="header-actions">
-          <label className="sr-only" htmlFor="dash-month">
-            Select month
-          </label>
-          <select
-            id="dash-month"
-            className="select"
-            style={{ width: 'auto', minWidth: 165 }}
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-          >
-            {[...windowMonths].reverse().map((m) => (
-              <option key={m} value={m}>
-                {formatMonth(m)}
-                {m === currentMonth ? ' (Current)' : ''}
-              </option>
-            ))}
-          </select>
-          <button className="btn btn-primary" onClick={() => openAddEntry()}>
-            <Plus size={16} /> Add entry
-          </button>
-        </div>
-      </div>
-
-      {showBackupBanner && (
-        <div className="banner banner-warn">
-          <div className="row-wrap">
-            <ShieldAlert size={17} />
-            <span>
-              {daysSinceBackup === null
-                ? 'No backup saved yet. Back up now to keep your offline data safe.'
-                : `Last backup ${daysSinceBackup} days ago. Back up now.`}
-            </span>
-          </div>
-          <div className="row-wrap">
-            <button
-              className="btn btn-sm btn-primary"
-              onClick={async () => {
-                const fn = await exportJsonBackup();
-                pushToast({ text: `Saved ${fn}`, tone: 'ok' });
-              }}
-            >
-              Back up now
-            </button>
-            <button
-              className="icon-btn surface"
-              aria-label="Dismiss backup reminder"
-              onClick={() => updateSettings({ backupBannerDismissedAt: Date.now() })}
-            >
-              <X size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 5 Summary Cards */}
-      <section className="kpi-grid-5" aria-label="Monthly summary">
-        <button
-          className="card card-compact"
-          style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}
-          onClick={() => setRoute('health-score')}
-        >
-          <ScoreRing value={health.total} size={52} strokeWidth={5} label="Financial health" />
+    <div className="stack" style={{ gap: 14 }}>
+      {/* 1. Net Cashflow Hero Card (matches screen.png) */}
+      <section className="hero-cashflow-card" aria-label="Net cashflow summary">
+        <div className="hero-cashflow-top">
           <div style={{ minWidth: 0 }}>
-            <div className="kpi-label">Financial health</div>
-            <div style={{ fontWeight: 700, fontSize: 15, marginTop: 2 }}>{health.rating}</div>
-            <div className="kpi-meta" style={{ marginTop: 2 }}>{health.total} / 100</div>
+            <div className="hero-cashflow-label">Net cashflow</div>
+            <div
+              className="hero-cashflow-value"
+              style={selectedTotal.balance < 0 && !privacy ? { color: 'var(--err)' } : undefined}
+            >
+              {formatINR(selectedTotal.balance, { decimals: 2, privacy })}
+            </div>
           </div>
-        </button>
 
-        <button
-          className="card card-compact"
-          style={{ textAlign: 'left', cursor: 'pointer' }}
-          onClick={() => setRoute('net-worth')}
-        >
-          <div className="kpi-label">Net worth</div>
-          <div className="kpi-value">
-            {latestNw ? formatINRShort(latestNw.netWorth, privacy) : '—'}
+          <div className="hero-pills-wrap">
+            {savedPct !== null && (
+              <span
+                className={`status-chip ${
+                  savedPct >= 0 ? 'status-chip-ok' : 'status-chip-err'
+                }`}
+              >
+                <PiggyBank size={12} strokeWidth={2.2} />
+                {privacy ? '••%' : `${savedPct.toFixed(1)}%`} saved
+              </span>
+            )}
+            {momDeltaPct !== null && (
+              <span
+                className={`status-chip ${
+                  momDeltaPct > 0
+                    ? 'status-chip-neutral'
+                    : momDeltaPct < 0
+                      ? 'status-chip-err'
+                      : 'status-chip-neutral'
+                }`}
+              >
+                <TrendingUp size={12} strokeWidth={2.2} />
+                {privacy
+                  ? '••%'
+                  : `${momDeltaPct >= 0 ? '+' : ''}${Math.min(999, Math.max(-999, momDeltaPct)).toFixed(1)}%`}
+              </span>
+            )}
           </div>
-          <div
-            className={`kpi-meta ${
-              latestNw?.change !== null && latestNw?.change !== undefined
-                ? latestNw.change >= 0
-                  ? 'text-ok'
-                  : 'text-err'
-                : ''
-            }`}
-          >
-            {latestNw?.change !== null && latestNw?.change !== undefined
-              ? `${latestNw.change >= 0 ? '▲' : '▼'} ${formatINRShort(Math.abs(latestNw.change), privacy)} vs prev`
-              : 'Add snapshot'}
-          </div>
-        </button>
-
-        <div className="card card-compact">
-          <div className="kpi-label">Income</div>
-          <div className="kpi-value text-ok">
-            {formatINR(selectedTotal.income, { privacy })}
-          </div>
-          <div className="kpi-meta">{formatMonthShort(selectedMonth)}</div>
         </div>
 
-        <div className="card card-compact">
-          <div className="kpi-label">Expenses</div>
-          <div className="kpi-value">{formatINR(selectedTotal.expense, { privacy })}</div>
-          <div className="kpi-meta">{expPctIncome}% of income</div>
-        </div>
-
-        <div className="card card-compact">
-          <div className="kpi-label">Balance</div>
-          <div
-            className={`kpi-value ${
-              selectedTotal.balance >= 0 ? 'text-ok' : 'text-err'
-            }`}
-          >
-            {formatINR(selectedTotal.balance, { privacy, signed: true })}
+        <div className="flow-tiles-3">
+          <div className="flow-tile flow-tile-in">
+            <div className="flow-tile-head">
+              <span className="flow-dot flow-dot-in" />
+              <span>Income</span>
+            </div>
+            <div className="flow-tile-val">
+              {formatINR(selectedTotal.income, { privacy })}
+            </div>
           </div>
-          <div className="kpi-meta">
-            after {formatINRShort(selectedTotal.investment, privacy)} invested
+
+          <div className="flow-tile flow-tile-exp">
+            <div className="flow-tile-head">
+              <span className="flow-dot flow-dot-exp" />
+              <span>Expense</span>
+            </div>
+            <div className="flow-tile-val">
+              {formatINR(selectedTotal.expense, { privacy })}
+            </div>
+          </div>
+
+          <div className="flow-tile flow-tile-inv">
+            <div className="flow-tile-head">
+              <span className="flow-dot flow-dot-inv" />
+              <span>Invested</span>
+            </div>
+            <div className="flow-tile-val">
+              {formatINR(selectedTotal.investment, { privacy })}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Current-month behavioral cards */}
+      {/* 2. Momentum Card (matches screen.png) */}
+      <section className="momentum-card" aria-label="Monthly momentum score">
+        <div className="momentum-head">
+          <h2 className="momentum-title">Momentum</h2>
+          <span className={bandBadgeClass(scoreResult.band)}>{scoreResult.band}</span>
+        </div>
+
+        <div className="momentum-score-row">
+          <span className="momentum-score-num">{scoreResult.total}</span>
+          <span className="momentum-score-denom">/100</span>
+        </div>
+
+        <div className="momentum-divider" />
+
+        <div className="momentum-foot">
+          <span className="momentum-sub">Your money habits</span>
+          <button
+            type="button"
+            className="momentum-link"
+            onClick={() => setRoute('monthly-score')}
+          >
+            How it&apos;s calculated
+            <ChevronRight size={15} strokeWidth={2.4} />
+          </button>
+        </div>
+      </section>
+
+      {/* 3. Recent Activity Individual Cards (matches screen.png) */}
+      <section aria-label="Recent activity">
+        <div className="section-head-row">
+          <h2 className="section-head-title">Recent activity</h2>
+          <span className="section-head-count">
+            {monthEntries.length} {monthEntries.length === 1 ? 'entry' : 'entries'}
+          </span>
+        </div>
+
+        {recentEntries.length === 0 ? (
+          <div className="card empty-state" style={{ padding: '26px 16px' }}>
+            <span>No entries logged for {formatMonth(selectedMonth)} yet.</span>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => openAddEntry()}
+            >
+              Add first entry
+            </button>
+          </div>
+        ) : (
+          <div className="activity-list">
+            {recentEntries.map((tx) => {
+              const kind = txKindClass(tx);
+              return (
+                <article key={tx.id} className="activity-card">
+                  <div className="activity-main">
+                    <div className={`activity-icon ${kind}`}>
+                      {kind === 'inc' ? (
+                        <Banknote size={20} strokeWidth={2} />
+                      ) : kind === 'inv' ? (
+                        <TrendingUp size={20} strokeWidth={2} />
+                      ) : (
+                        <ShoppingBag size={20} strokeWidth={2} />
+                      )}
+                    </div>
+
+                    <div className="activity-text">
+                      <div className="activity-desc">{tx.description}</div>
+                      <div className="activity-meta">
+                        {tx.categoryName} · {formatDateShort(tx.date)}
+                        {tx.verdict ? ` · ${tx.verdict}` : ''}
+                      </div>
+                    </div>
+
+                    <div className={`activity-amt ${kind}`}>
+                      {formatActivityAmount(tx, privacy)}
+                    </div>
+                  </div>
+
+                  <div className="activity-divider" />
+
+                  <div className="activity-actions">
+                    <button
+                      type="button"
+                      className="activity-act-btn"
+                      aria-label={`Edit ${tx.description}`}
+                      title="Edit entry"
+                      onClick={() => openAddEntry({ editingTx: tx })}
+                    >
+                      <Pencil size={16} strokeWidth={1.9} />
+                    </button>
+                    <button
+                      type="button"
+                      className="activity-act-btn danger"
+                      aria-label={`Delete ${tx.description}`}
+                      title="Delete entry"
+                      onClick={() => handleDeleteTx(tx)}
+                    >
+                      <Trash2 size={16} strokeWidth={1.9} />
+                    </button>
+                    {kind === 'exp' && (
+                      <button
+                        type="button"
+                        className="activity-act-btn"
+                        aria-label={tx.verdict ? `Clear verdict on ${tx.description}` : `Mark ${tx.description} Worth it`}
+                        title={tx.verdict ? `Undo verdict (${tx.verdict})` : 'Quick mark Worth it'}
+                        onClick={() => handleToggleVerdict(tx)}
+                      >
+                        <Undo2 size={16} strokeWidth={1.9} />
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {monthEntries.length > recentEntries.length && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 10 }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setRoute('ledger')}
+            >
+              View all {monthEntries.length} entries in Ledger
+              <ChevronRight size={15} />
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Actionable Reminders (below the fold so the 3 screen.png cards own Overview) */}
       {isCurrentMonth && (
-        <div className="stack" style={{ gap: 14 }}>
+        <div className="stack" style={{ gap: 10, marginTop: 4 }}>
           {review.showDashboardCard && (
-            <div className="card" style={{ borderColor: 'var(--accent)' }}>
+            <div className="card card-compact" style={{ borderColor: 'var(--accent)' }}>
               <div className="row-between" style={{ flexWrap: 'wrap' }}>
                 <div>
                   <div className="card-title">60-second weekly review ready</div>
@@ -490,118 +545,13 @@ export function DashboardPage({ data }: { data: AppData }) {
             </div>
           )}
 
-          {parkedJar.length > 0 && (
-            <div className="card card-compact">
-              <div className="row-between" style={{ flexWrap: 'wrap' }}>
-                <div className="row-wrap">
-                  <Clock size={18} className="text-info" />
-                  <div>
-                    <div className="card-title">
-                      Cooling-off jar: {parkedJar.length} parked · {readyJar.length} ready to decide
-                    </div>
-                    <div className="card-desc">
-                      {readyJar[0]
-                        ? `"${readyJar[0].item}" (${formatINR(readyJar[0].amount, { privacy })}) is ready — still want it?`
-                        : `${parkedJar[0].item} · ${formatCountdown(parkedJar[0].parkedAt + parkedJar[0].waitHours * 3600000 - Date.now())}`}
-                    </div>
-                  </div>
-                </div>
-                <button className="btn btn-sm" onClick={() => setRoute('cooling-off')}>
-                  {readyJar.length > 0 ? 'Decide now' : 'Open jar'}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {showCreepBanner && (
-            <div className="banner banner-warn">
-              <div className="row-wrap">
-                <AlertTriangle size={17} />
-                <span>
-                  Lifestyle creep: <strong>{creep.creeping[0].categoryName}</strong> grew{' '}
-                  {creep.creeping[0].isNew
-                    ? `new (${formatINR(creep.creeping[0].recentAvg, { privacy })}/mo)`
-                    : `+${Math.round((creep.creeping[0].growth ?? 0) * 100)}%`}{' '}
-                  while income grew{' '}
-                  {creep.incomeGrowth !== null
-                    ? `${creep.incomeGrowth >= 0 ? '+' : ''}${Math.round(creep.incomeGrowth * 100)}%`
-                    : '0%'}
-                  . {creep.creeping.length === 1
-                    ? `That's ${formatINR(creep.totalExtraPerMonth, { privacy })} more a month.`
-                    : `${creep.creeping.length} categories are creeping, adding ${formatINR(creep.totalExtraPerMonth, { privacy })} a month.`}
-                </span>
-              </div>
-              <div className="row-wrap">
-                <button className="btn btn-sm" onClick={() => setRoute('insights')}>
-                  See all
-                </button>
-                <button
-                  className="icon-btn surface"
-                  aria-label="Dismiss lifestyle creep alert"
-                  onClick={() => updateSettings({ creepDismissedMonth: currentMonth })}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {alertPromises.length > 0 && (
-            <div
-              className={`banner ${
-                alertPromises.some((p) => p.unpaidMonths.length > 0)
-                  ? 'banner-err'
-                  : 'banner-warn'
-              }`}
-              style={{ flexDirection: 'column', alignItems: 'stretch' }}
-            >
-              <div className="row-between">
-                <strong>Promises to future you</strong>
-                <button className="btn btn-sm" onClick={() => setRoute('promises')}>
-                  Manage
-                </button>
-              </div>
-              {alertPromises.map((pv) =>
-                pv.unpaidMonths.length > 0 ? (
-                  <div key={pv.promise.id} className="row-between" style={{ flexWrap: 'wrap' }}>
-                    <span>
-                      {pv.promise.watchedCategory}: broken in {pv.unpaidMonths.map(formatMonthShort).join(', ')} — owe{' '}
-                      <strong>
-                        {formatINR(pv.unpaidMonths.length * pv.promise.penalty, { privacy })}
-                      </strong>
-                    </span>
-                    <button
-                      className="btn btn-sm btn-primary"
-                      onClick={() => handlePayPromise(pv.promise, pv.unpaidMonths[0])}
-                    >
-                      Pay {formatINR(pv.promise.penalty, { privacy })}
-                    </button>
-                  </div>
-                ) : (
-                  <div key={pv.promise.id}>
-                    {pv.promise.watchedCategory}: Only{' '}
-                    <strong>{formatINR(pv.currentLeft, { privacy })}</strong> left before you owe{' '}
-                    {formatINR(pv.promise.penalty, { privacy })} to {pv.promise.investInCategory}.
-                  </div>
-                )
-              )}
-            </div>
-          )}
-
           {pendingCheckIns.length > 0 && (
-            <div className="card">
-              <div className="card-header">
-                <div>
-                  <div className="card-title">Worth it? check-in</div>
-                  <div className="card-desc">{pendingCheckIns.length} waiting</div>
-                </div>
-              </div>
-              <p style={{ fontSize: 14.5, marginBottom: 14 }}>
+            <div className="card card-compact stack-sm">
+              <div className="card-title">Worth it? check-in ({pendingCheckIns.length} waiting)</div>
+              <p style={{ fontSize: 13.5 }}>
                 <strong>{pendingCheckIns[0].description}</strong> ·{' '}
                 <span className="num">{formatINR(pendingCheckIns[0].amount, { privacy })}</span> (
-                {pendingCheckIns[0].categoryName}, {formatDateShort(pendingCheckIns[0].date)}). That
-                was <strong>{formatLifeHours(pendingCheckIns[0].amount, hourlyRate)}</strong> of your
-                work. Was it worth it?
+                {formatLifeHours(pendingCheckIns[0].amount, hourlyRate)} of work)
               </p>
               <div className="row-wrap">
                 <button
@@ -629,597 +579,154 @@ export function DashboardPage({ data }: { data: AppData }) {
                   className="btn btn-sm btn-ghost"
                   onClick={() => skipCheckIn(pendingCheckIns[0].id)}
                 >
-                  Skip for now
+                  Skip
                 </button>
               </div>
             </div>
           )}
 
-          {/* Streak + Round Up side by side */}
-          <div className="grid-2">
-            <div className="card">
-              <div className="card-header">
+          {parkedJar.length > 0 && (
+            <div className="card card-compact">
+              <div className="row-between" style={{ flexWrap: 'wrap' }}>
                 <div className="row-wrap">
-                  <Flame size={20} className="text-warn" />
+                  <Clock size={17} className="text-info" />
                   <div>
-                    <div className="card-title">Daily streak</div>
+                    <div className="card-title" style={{ fontSize: 14 }}>
+                      Cooling-off jar: {parkedJar.length} parked
+                    </div>
                     <div className="card-desc">
-                      Freezes: {streaks.freezesHeld}/2 · Best: {streaks.bestStreak} days
+                      {readyJar[0]
+                        ? `"${readyJar[0].item}" (${formatINR(readyJar[0].amount, { privacy })}) ready to decide`
+                        : `${parkedJar[0].item} · ${formatCountdown(parkedJar[0].parkedAt + parkedJar[0].waitHours * 3600000 - Date.now())}`}
                     </div>
                   </div>
                 </div>
-                <button className="btn btn-sm btn-ghost" onClick={() => setRoute('streaks')}>
-                  Details
-                </button>
-              </div>
-              <div className="kpi-value lg">{streaks.currentStreak} days</div>
-              <div style={{ marginTop: 10 }}>
-                <div className="row-between" style={{ fontSize: 13, marginBottom: 5 }}>
-                  <span>
-                    {streaks.todayLine <= 0
-                      ? 'Set a daily line or log 3 months to start'
-                      : streaks.todaySpent <= streaks.todayLine
-                        ? `${formatINR(streaks.todayLine - streaks.todaySpent, { privacy })} left for today`
-                        : `${formatINR(streaks.todaySpent - streaks.todayLine, { privacy })} over today's line${streaks.freezesHeld > 0 ? ', a freeze will cover it' : ''}`}
-                  </span>
-                  <span className="num text-muted">
-                    {formatINR(streaks.todaySpent, { privacy })} / {formatINR(streaks.todayLine, { privacy })}
-                  </span>
-                </div>
-                <div className="meter-track">
-                  <div
-                    className={`meter-fill ${
-                      streaks.todaySpent <= streaks.todayLine ? 'ok' : 'warn'
-                    }`}
-                    style={{
-                      width: `${Math.min(
-                        100,
-                        streaks.todayLine > 0 ? (streaks.todaySpent / streaks.todayLine) * 100 : 0
-                      )}%`,
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="kpi-meta" style={{ marginTop: 10 }}>
-                {streaks.currentStreak > 0
-                  ? `${formatINR(streaks.moneyKept, { privacy })} kept · ${Math.max(0, streaks.bestStreak - streaks.currentStreak + 1)} days to beat best`
-                  : streaks.avgEndedStreak > 0
-                    ? `Fresh start: your average streak is ${streaks.avgEndedStreak} days`
-                    : 'Stay under your daily spending line to build momentum.'}
-              </div>
-            </div>
-
-            <div className="card">
-              <div className="card-header">
-                <div className="row-wrap">
-                  <Repeat size={19} className="text-info" />
-                  <div>
-                    <div className="card-title">Round Up</div>
-                    <div className="card-desc">
-                      {settings.roundUpEnabled
-                        ? `Nearest ₹${settings.roundUpStep} · ${settings.roundUpBoost}× → ${settings.roundUpCategory}`
-                        : 'Automatic spare-change investing'}
-                    </div>
-                  </div>
-                </div>
-                <button className="btn btn-sm btn-ghost" onClick={() => setRoute('round-up')}>
+                <button className="btn btn-sm" onClick={() => setRoute('cooling-off')}>
                   Open
                 </button>
               </div>
-              {!settings.roundUpEnabled ? (
-                <>
-                  <div className="kpi-value lg">
-                    {formatINR(roundUp.previewMonthlyAvg, { privacy })}
-                    <span className="text-muted" style={{ fontSize: 14, fontWeight: 500 }}> / mo</span>
-                  </div>
-                  <div className="kpi-meta">
-                    Over the last 3 months that would have been about{' '}
-                    {formatINR(roundUp.previewMonthlyAvg, { privacy })} a month (
-                    {formatINRShort(
-                      computeFutureValue(
-                        roundUp.previewMonthlyAvg * 12,
-                        retirementPlan.preRetirementReturn,
-                        yearsToRetirement
-                      ),
-                      privacy
-                    )}{' '}
-                    by {retireYear} from a year).
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="kpi-value lg">
-                    {formatINR(roundUp.current.boosted, { privacy })}
-                  </div>
-                  <div className="kpi-meta">
-                    {roundUp.current.count} round-ups this month · biggest{' '}
-                    {formatINR(roundUp.current.biggestSpare, { privacy })} ·{' '}
-                    {formatLifeHours(roundUp.current.boosted, hourlyRate)} of work
-                  </div>
-                  {roundUp.readyToSweep.length > 0 && (
-                    <div className="row-wrap" style={{ marginTop: 10 }}>
-                      <button
-                        className="btn btn-sm btn-primary"
-                        onClick={() =>
-                          handleSweepRoundUp(
-                            roundUp.readyToSweep[0].month,
-                            roundUp.readyToSweep[0].boosted
-                          )
-                        }
-                      >
-                        Sweep {formatINR(roundUp.readyToSweep[0].boosted, { privacy })} (
-                        {formatMonthShort(roundUp.readyToSweep[0].month)})
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
             </div>
-          </div>
+          )}
 
-          {/* Money calendar + Small leaks side by side */}
-          <div className="grid-2">
-            <div className={`card ${!showSmallLeaksCard ? 'span-2' : ''}`}>
-              <div className="card-header">
+          {settings.roundUpEnabled && roundUp.readyToSweep.length > 0 && (
+            <div className="card card-compact">
+              <div className="row-between" style={{ flexWrap: 'wrap' }}>
                 <div className="row-wrap">
-                  <CalendarClock size={19} className="text-accent" />
-                  <div>
-                    <div className="card-title">Money calendar</div>
-                    <div className="card-desc">
-                      Still due this month: {formatINR(calSummary.stillInThisMonth, { privacy })} in ·{' '}
-                      {formatINR(calSummary.stillOutThisMonth, { privacy })} out
-                    </div>
-                  </div>
+                  <Repeat size={17} className="text-info" />
+                  <span style={{ fontSize: 13.5 }}>
+                    <strong>Round Up ready:</strong>{' '}
+                    {formatINR(roundUp.readyToSweep[0].boosted, { privacy })} for{' '}
+                    {formatMonthShort(roundUp.readyToSweep[0].month)}
+                  </span>
                 </div>
-                <button className="btn btn-sm btn-ghost" onClick={() => setRoute('calendar')}>
-                  View all
+                <button
+                  className="btn btn-sm btn-primary"
+                  onClick={() =>
+                    handleSweepRoundUp(
+                      roundUp.readyToSweep[0].month,
+                      roundUp.readyToSweep[0].boosted
+                    )
+                  }
+                >
+                  Sweep
                 </button>
               </div>
-              {calViews.length === 0 ? (
-                <div className="empty-state" style={{ padding: '14px 0' }}>
-                  <span>Track salary, rent, EMIs, SIPs and annual bills in one place.</span>
-                  <button className="btn btn-sm" onClick={() => setRoute('calendar')}>
-                    Add your first item
-                  </button>
-                </div>
-              ) : dueSoonCal.length > 0 ? (
-                <div>
-                  {dueSoonCal.map((v) => (
-                    <div key={v.item.id} className="list-row">
-                      <div className="row-main">
-                        <div className="row-title">
-                          {v.item.kind === 'In' ? (
-                            <ArrowDownLeft size={14} className="text-ok" style={{ verticalAlign: -2 }} />
-                          ) : (
-                            <ArrowUpRight size={14} className="text-err" style={{ verticalAlign: -2 }} />
-                          )}{' '}
-                          {v.item.name}
-                        </div>
-                        <div className="row-sub">
-                          <span className={v.status === 'overdue' ? 'text-err' : 'text-warn'}>
-                            {v.countdownLabel}
-                          </span>{' '}
-                          · {formatINR(v.expected, { privacy })}
-                        </div>
-                      </div>
-                      {v.looksPaidTx ? (
-                        <button
-                          className="btn btn-sm"
-                          onClick={() => handleConfirmLooksPaid(v.item)}
-                        >
-                          <CheckCircle2 size={14} /> Confirm
-                        </button>
-                      ) : (
-                        <button className="btn btn-sm" onClick={() => setRoute('calendar')}>
-                          {v.item.kind === 'In' ? 'Received' : 'Mark paid'}
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-muted" style={{ fontSize: 13.5 }}>
-                  Nothing due in the next 7 days.
-                  {nextCal
-                    ? ` Next: ${nextCal.item.name} (${formatINR(nextCal.expected, { privacy })}) in ${nextCal.days} days.`
-                    : ''}
-                </p>
-              )}
             </div>
+          )}
 
-            {showSmallLeaksCard && (
-              <div className="card">
-                <div className="card-header">
-                  <div className="row-wrap">
-                    <Droplets size={19} className="text-err" />
-                    <div>
-                      <div className="card-title">Small leaks</div>
-                      <div className="card-desc">
-                        Spends ≤ ₹{settings.leaksThreshold} · {formatMonth(leaks.dashboardMonth.month)}
-                      </div>
-                    </div>
-                  </div>
-                  <button className="btn btn-sm btn-ghost" onClick={() => setRoute('small-leaks')}>
-                    See breakdown
-                  </button>
-                </div>
-                <div className="kpi-value lg">
-                  {formatINR(leaks.dashboardMonth.total, { privacy })}
-                  <span className="text-muted" style={{ fontSize: 14, fontWeight: 500 }}>
-                    {' '}({leaks.dashboardMonth.count} spends)
-                  </span>
-                </div>
-                {leaks.dashboardMonth.biggerThan && (
-                  <p style={{ fontSize: 13.5, marginTop: 6 }}>
-                    That&apos;s more than your whole{' '}
-                    <strong>{leaks.dashboardMonth.biggerThan.categoryName}</strong> (
-                    {formatINR(leaks.dashboardMonth.biggerThan.total, { privacy })}).
-                  </p>
-                )}
-                <div className="kpi-meta" style={{ marginTop: 8 }}>
-                  At this rate: <strong>{formatINRShort(leaks.yearlyCost, privacy)}</strong> a year ·{' '}
-                  {formatLifeHours(leaks.yearlyCost, hourlyRate)} of work · worth{' '}
-                  {formatINRShort(
-                    computeFutureValue(leaks.yearlyCost, retirementPlan.preRetirementReturn, yearsToRetirement),
-                    privacy
-                  )}{' '}
-                  by {retireYear}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Cash-flow forecast */}
-          <div className="card">
-            <div className="card-header">
-              <div>
-                <div className="card-title">Cash-flow forecast</div>
-                <div className="card-desc">Expected month-end position for {formatMonth(currentMonth)}</div>
-              </div>
-              <span
-                className={`badge ${
-                  forecast.level === 'ok'
-                    ? 'badge-ok'
-                    : forecast.level === 'tight'
-                      ? 'badge-warn'
-                      : 'badge-err'
-                }`}
-              >
-                {forecast.level === 'ok' ? 'On track' : forecast.level === 'tight' ? 'Tight month' : 'Projected short'}
-              </span>
-            </div>
+          {alertPromises.length > 0 && (
             <div
               className={`banner ${
-                forecast.level === 'ok'
-                  ? 'banner-ok'
-                  : forecast.level === 'tight'
-                    ? 'banner-warn'
-                    : 'banner-err'
+                alertPromises.some((p) => p.unpaidMonths.length > 0)
+                  ? 'banner-err'
+                  : 'banner-warn'
               }`}
-              role={forecast.level === 'ok' ? undefined : 'alert'}
-              style={{ marginBottom: 14 }}
+              style={{ flexDirection: 'column', alignItems: 'stretch' }}
             >
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>
-                  {forecast.level === 'ok'
-                    ? `On track to finish ${formatMonth(currentMonth)} with about ${formatINR(forecast.projectedBalance, { privacy })} to spare`
-                    : forecast.level === 'tight'
-                      ? `Tight month: about ${formatINR(forecast.projectedBalance, { privacy })} left at month end`
-                      : `You're on track to run short by ${formatINR(Math.abs(forecast.projectedBalance), { privacy })} this month`}
-                </div>
-                {forecast.safePerDay !== null && (
-                  <div style={{ fontSize: 13.5, marginTop: 3 }}>
-                    Safe to spend: about <strong>{formatINR(forecast.safePerDay, { privacy })}</strong> a day
-                    after recurring payments and your usual investing.
+              <div className="row-between">
+                <strong>Promises to future you</strong>
+                <button className="btn btn-sm" onClick={() => setRoute('promises')}>
+                  Manage
+                </button>
+              </div>
+              {alertPromises.map((pv) =>
+                pv.unpaidMonths.length > 0 ? (
+                  <div key={pv.promise.id} className="row-between" style={{ flexWrap: 'wrap' }}>
+                    <span>
+                      {pv.promise.watchedCategory}: broken in {pv.unpaidMonths.map(formatMonthShort).join(', ')}
+                    </span>
+                    <button
+                      className="btn btn-sm btn-primary"
+                      onClick={() => handlePayPromise(pv.promise, pv.unpaidMonths[0])}
+                    >
+                      Pay {formatINR(pv.promise.penalty, { privacy })}
+                    </button>
                   </div>
-                )}
+                ) : (
+                  <div key={pv.promise.id}>
+                    {pv.promise.watchedCategory}: {formatINR(pv.currentLeft, { privacy })} left
+                  </div>
+                )
+              )}
+            </div>
+          )}
+
+          {showCreepBanner && (
+            <div className="banner banner-warn">
+              <div className="row-wrap">
+                <AlertTriangle size={16} />
+                <span>
+                  Lifestyle creep: <strong>{creep.creeping[0].categoryName}</strong> adding{' '}
+                  {formatINR(creep.totalExtraPerMonth, { privacy })}/mo.
+                </span>
+              </div>
+              <div className="row-wrap">
+                <button className="btn btn-sm" onClick={() => setRoute('insights')}>
+                  See all
+                </button>
+                <button
+                  className="icon-btn surface"
+                  aria-label="Dismiss lifestyle creep alert"
+                  onClick={() => updateSettings({ creepDismissedMonth: currentMonth })}
+                >
+                  <X size={16} />
+                </button>
               </div>
             </div>
-            <div className="kpi-grid-3" style={{ marginBottom: 14 }}>
-              <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
-                <div className="kpi-label">Income</div>
-                <div style={{ fontWeight: 700, fontSize: 16 }} className="num">
-                  {formatINR(forecast.currentIncome, { privacy })} → {formatINR(forecast.expectedIncome, { privacy })}
-                </div>
+          )}
+
+          {showBackupBanner && (
+            <div className="banner banner-warn">
+              <div className="row-wrap">
+                <ShieldAlert size={16} />
+                <span>
+                  {daysSinceBackup === null
+                    ? 'No backup saved yet.'
+                    : `Last backup ${daysSinceBackup}d ago.`}
+                </span>
               </div>
-              <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
-                <div className="kpi-label">Spending</div>
-                <div style={{ fontWeight: 700, fontSize: 16 }} className="num">
-                  {formatINR(forecast.currentExpense, { privacy })} → {formatINR(forecast.expectedSpend, { privacy })}
-                </div>
-                <div className="kpi-meta">
-                  Recurring due: {formatINR(forecast.recurringStillDue, { privacy })}
-                </div>
-              </div>
-              <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
-                <div className="kpi-label">Investing</div>
-                <div style={{ fontWeight: 700, fontSize: 16 }} className="num">
-                  {formatINR(forecast.currentInvestment, { privacy })} → {formatINR(forecast.expectedInvest, { privacy })}
-                </div>
+              <div className="row-wrap">
+                <button
+                  className="btn btn-sm btn-primary"
+                  onClick={async () => {
+                    const fn = await exportJsonBackup();
+                    pushToast({ text: `Saved ${fn}`, tone: 'ok' });
+                  }}
+                >
+                  Back up
+                </button>
+                <button
+                  className="icon-btn surface"
+                  aria-label="Dismiss backup reminder"
+                  onClick={() => updateSettings({ backupBannerDismissedAt: Date.now() })}
+                >
+                  <X size={15} />
+                </button>
               </div>
             </div>
-            <div style={{ width: '100%', height: 210 }}>
-              <ResponsiveContainer>
-                <LineChart data={forecast.dailySeries}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="day" tick={{ fontSize: 11, fill: 'var(--muted)' }} />
-                  <YAxis
-                    tickFormatter={(v) => formatINRShort(Number(v), privacy)}
-                    tick={{ fontSize: 11, fill: 'var(--muted)' }}
-                    width={62}
-                  />
-                  <Tooltip
-                    formatter={(v) => formatINR(Number(v), { privacy })}
-                    labelFormatter={(d) => `Day ${d}`}
-                    contentStyle={{
-                      background: 'var(--surface)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 10,
-                    }}
-                  />
-                  <Line type="monotone" dataKey="actual" name="Actual" stroke="var(--accent)" strokeWidth={2.5} dot={false} connectNulls={false} />
-                  <Line type="monotone" dataKey="projected" name="Projected" stroke="var(--warn)" strokeWidth={2} strokeDasharray="5 5" dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+          )}
         </div>
       )}
-
-      {/* Two main charts */}
-      <div className="grid-2">
-        <div className="card">
-          <div className="card-header">
-            <div>
-              <div className="card-title">Income vs expenses</div>
-              <div className="card-desc">13-month rolling view</div>
-            </div>
-            <button className="btn btn-sm btn-ghost" onClick={() => setShowMonthlyTable((v) => !v)}>
-              <Table2 size={14} /> {showMonthlyTable ? 'Hide table' : 'Show figures'}
-            </button>
-          </div>
-          <div style={{ width: '100%', height: 240 }}>
-            <ResponsiveContainer>
-              <BarChart data={monthlyTotals.map((m) => ({ ...m, label: formatMonthShort(m.month) }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--muted)' }} />
-                <YAxis
-                  tickFormatter={(v) => formatINRShort(Number(v), privacy)}
-                  tick={{ fontSize: 11, fill: 'var(--muted)' }}
-                  width={58}
-                />
-                <Tooltip
-                  formatter={(v) => formatINR(Number(v), { privacy })}
-                  contentStyle={{
-                    background: 'var(--surface)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 10,
-                  }}
-                />
-                <Bar dataKey="income" name="Income" fill="#006E2D" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="expense" name="Expenses" fill="#BF0715" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="investment" name="Invested" fill="#0053DB" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          {showMonthlyTable && (
-            <div className="table-wrap" style={{ marginTop: 12 }}>
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Month</th>
-                    <th className="right">Income</th>
-                    <th className="right">Expenses</th>
-                    <th className="right">Invested</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...monthlyTotals].reverse().map((m) => (
-                    <tr key={m.month}>
-                      <td>{formatMonthShort(m.month)}</td>
-                      <td className="right num text-ok">{formatINR(m.income, { privacy })}</td>
-                      <td className="right num">{formatINR(m.expense, { privacy })}</td>
-                      <td className="right num text-info">{formatINR(m.investment, { privacy })}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-
-        <div className="card">
-          <div className="card-header">
-            <div>
-              <div className="card-title">Net worth</div>
-              <div className="card-desc">Last 13 snapshots</div>
-            </div>
-            <button className="btn btn-sm btn-ghost" onClick={() => setShowNwTable((v) => !v)}>
-              <Table2 size={14} /> {showNwTable ? 'Hide table' : 'Show figures'}
-            </button>
-          </div>
-          <div style={{ width: '100%', height: 240 }}>
-            <ResponsiveContainer>
-              <AreaChart
-                data={nwComputed.slice(-13).map((s) => ({
-                  label: formatDateShort(s.snapshot.date),
-                  netWorth: s.netWorth,
-                }))}
-              >
-                <defs>
-                  <linearGradient id="nwGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#006685" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="#006685" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--muted)' }} />
-                <YAxis
-                  tickFormatter={(v) => formatINRShort(Number(v), privacy)}
-                  tick={{ fontSize: 11, fill: 'var(--muted)' }}
-                  width={62}
-                />
-                <Tooltip
-                  formatter={(v) => formatINR(Number(v), { privacy })}
-                  contentStyle={{
-                    background: 'var(--surface)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 10,
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="netWorth"
-                  name="Net worth"
-                  stroke="#006685"
-                  strokeWidth={2.5}
-                  fill="url(#nwGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-          {showNwTable && (
-            <div className="table-wrap" style={{ marginTop: 12 }}>
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th className="right">Net worth</th>
-                    <th className="right">Change</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...nwComputed].slice(-13).reverse().map((s) => (
-                    <tr key={s.snapshot.id}>
-                      <td>{formatDateShort(s.snapshot.date)}</td>
-                      <td className="right num">{formatINR(s.netWorth, { privacy })}</td>
-                      <td
-                        className={`right num ${
-                          (s.change ?? 0) >= 0 ? 'text-ok' : 'text-err'
-                        }`}
-                      >
-                        {s.change !== null ? formatINR(s.change, { privacy, signed: true }) : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Top Spending + Alerts */}
-      <div className="grid-2">
-        <div className="card">
-          <div className="card-header">
-            <div className="card-title">Top spending · {formatMonthShort(selectedMonth)}</div>
-          </div>
-          {topCategories.length === 0 ? (
-            <p className="text-muted">No expenses logged for this month.</p>
-          ) : (
-            <div className="stack">
-              {topCategories.map((c) => {
-                const maxAmt = topCategories[0].amount || 1;
-                return (
-                  <div key={c.name} className="stack-sm">
-                    <div className="row-between" style={{ fontSize: 13.5 }}>
-                      <span>{c.name}</span>
-                      <strong className="num">{formatINR(c.amount, { privacy })}</strong>
-                    </div>
-                    <div className="meter-track">
-                      <div
-                        className="meter-fill"
-                        style={{ width: `${(c.amount / maxAmt) * 100}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="card">
-          <div className="card-header">
-            <div className="card-title">Spending alerts</div>
-          </div>
-          {alerts.length === 0 ? (
-            <p className="text-muted" style={{ fontSize: 13.5 }}>
-              No unusual category spikes this month.
-            </p>
-          ) : (
-            <div>
-              {alerts.map((a) => (
-                <div key={a.categoryName} className="list-row">
-                  <div className="row-main">
-                    <div className="row-title">{a.categoryName}</div>
-                    <div className="row-sub">
-                      {formatINR(a.amount, { privacy })}, usually{' '}
-                      {formatINR(a.usual, { privacy })}
-                      {a.ratio ? ` (${a.ratio.toFixed(1)}×)` : ' (new)'}
-                    </div>
-                  </div>
-                  <span className="badge badge-warn">
-                    +{formatINRShort(a.diff, privacy)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Recent entries */}
-      <div className="card">
-        <div className="card-header">
-          <div className="card-title">Recent entries · {formatMonthShort(selectedMonth)}</div>
-          <button className="btn btn-sm btn-ghost" onClick={() => setRoute('ledger')}>
-            Open ledger
-          </button>
-        </div>
-        {recentEntries.length === 0 ? (
-          <p className="text-muted">No entries in this month yet.</p>
-        ) : (
-          <div>
-            {recentEntries.map((tx) => (
-              <div key={tx.id} className="list-row">
-                <div className="row-main">
-                  <div className="row-title">{tx.description}</div>
-                  <div className="row-sub">
-                    {formatDateShort(tx.date)} · {tx.categoryName}
-                    {tx.type === 'Expense' && (
-                      <>
-                        {' · '}
-                        {formatLifeHours(tx.amount, hourlyRate)} of work ·{' '}
-                        {formatFutureValueTag(
-                          tx.amount,
-                          retirementPlan.preRetirementReturn,
-                          yearsToRetirement,
-                          Number(today.slice(0, 4)),
-                          privacy
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-                <strong
-                  className={`num ${
-                    tx.type === 'Income'
-                      ? 'text-ok'
-                      : tx.type === 'Investment'
-                        ? 'text-info'
-                        : ''
-                  }`}
-                >
-                  {tx.type === 'Income' ? '+' : ''}
-                  {formatINR(tx.amount, { privacy })}
-                </strong>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
     </div>
   );
 }

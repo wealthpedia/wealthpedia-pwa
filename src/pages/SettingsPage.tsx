@@ -1,11 +1,17 @@
 import { useRef, useState } from 'react';
 import {
+  Activity,
+  CalendarClock,
+  ChevronRight,
   Download,
   FileSpreadsheet,
+  Landmark,
   Lock,
   Plus,
   Sparkles,
+  Target,
   Trash2,
+  TrendingUp,
   Upload,
 } from 'lucide-react';
 import type { AppData } from './types';
@@ -29,6 +35,7 @@ import { useUIStore } from '../store/uiStore';
 export function SettingsPage({ data }: { data: AppData }) {
   const { settings, categories } = data;
   const pushToast = useUIStore((s) => s.pushToast);
+  const setRoute = useUIStore((s) => s.setRoute);
 
   const jsonRef = useRef<HTMLInputElement>(null);
   const excelRef = useRef<HTMLInputElement>(null);
@@ -77,12 +84,39 @@ export function SettingsPage({ data }: { data: AppData }) {
   };
 
   return (
-    <div className="stack" style={{ gap: 18 }}>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Settings</h1>
-          <p className="page-subtitle">Preferences, categories, backup/restore, Excel import, and privacy.</p>
-        </div>
+    <div className="stack" style={{ gap: 14 }}>
+      <div className="section-head-row" style={{ paddingTop: 2 }}>
+        <h1 className="section-head-title" style={{ fontSize: 20 }}>Settings</h1>
+        <span className="section-head-count">100% offline</span>
+      </div>
+
+      <div className="menu-group-card" role="navigation" aria-label="Wealth and planning">
+        {[
+          { id: 'calendar' as const, title: 'Money calendar', sub: 'Bills, salary, EMIs & SIPs', icon: CalendarClock },
+          { id: 'goals' as const, title: 'Savings goals', sub: 'Targets & milestones', icon: Target },
+          { id: 'net-worth' as const, title: 'Net worth', sub: 'Assets, liabilities & snapshots', icon: TrendingUp },
+          { id: 'retirement' as const, title: 'Retirement plan', sub: 'Corpus & SIP requirement', icon: Landmark },
+          { id: 'health-score' as const, title: 'Health score', sub: 'Financial fitness checkup', icon: Activity },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className="menu-group-row"
+              onClick={() => setRoute(item.id)}
+            >
+              <span className="menu-group-left">
+                <span className="menu-group-icon"><Icon size={17} /></span>
+                <span>
+                  <div className="menu-group-title">{item.title}</div>
+                  <div className="menu-group-sub">{item.sub}</div>
+                </span>
+              </span>
+              <ChevronRight size={17} className="text-muted" />
+            </button>
+          );
+        })}
       </div>
 
       {/* Appearance & Privacy */}

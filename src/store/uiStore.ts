@@ -22,6 +22,7 @@ export interface ToastMessage {
 
 interface UIState {
   route: RouteId;
+  lastTab: 'dashboard' | 'insights' | 'settings';
   selectedMonth: string;
   drawerOpen: boolean;
   entryModalOpen: boolean;
@@ -30,6 +31,7 @@ interface UIState {
   toasts: ToastMessage[];
   unlocked: boolean;
   setRoute: (route: RouteId) => void;
+  goBack: () => void;
   setSelectedMonth: (month: string) => void;
   setDrawerOpen: (open: boolean) => void;
   openAddEntry: (prefill?: EntryModalPrefill) => void;
@@ -40,8 +42,11 @@ interface UIState {
   setUnlocked: (unlocked: boolean) => void;
 }
 
+const MAIN_TABS = new Set<RouteId>(['dashboard', 'insights', 'settings']);
+
 export const useUIStore = create<UIState>((set) => ({
   route: 'dashboard',
+  lastTab: 'dashboard',
   selectedMonth: currentMonthISO(),
   drawerOpen: false,
   entryModalOpen: false,
@@ -49,7 +54,19 @@ export const useUIStore = create<UIState>((set) => ({
   skippedCheckInIds: [],
   toasts: [],
   unlocked: false,
-  setRoute: (route) => set({ route, drawerOpen: false }),
+  setRoute: (route) =>
+    set((s) => ({
+      route,
+      lastTab: MAIN_TABS.has(route)
+        ? (route as 'dashboard' | 'insights' | 'settings')
+        : s.lastTab,
+      drawerOpen: false,
+    })),
+  goBack: () =>
+    set((s) => ({
+      route: s.lastTab,
+      drawerOpen: false,
+    })),
   setSelectedMonth: (selectedMonth) => set({ selectedMonth }),
   setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   openAddEntry: (prefill) =>

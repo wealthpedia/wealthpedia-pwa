@@ -8,14 +8,46 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Table2 } from 'lucide-react';
+import {
+  Activity,
+  Award,
+  BookOpen,
+  CalendarClock,
+  Clock,
+  Droplets,
+  Flame,
+  Handshake,
+  Landmark,
+  Repeat,
+  Sun,
+  Table2,
+  Target,
+  TrendingUp,
+} from 'lucide-react';
 import type { AppData } from './types';
+import type { RouteId } from '../types';
 import { useUIStore } from '../store/uiStore';
 import { updateSettings } from '../db';
 import { addMonthsToMonth, formatINR, formatINRShort, formatMonth, formatMonthShort, round2 } from '../lib/format';
 import { computeMonthlyTotals } from '../lib/ledger';
 import { computeFutureValue, computeRegretInsights, formatLifeHours } from '../lib/worth';
 import { computeLifestyleCreep } from '../lib/creep';
+
+const ANALYTICS_HUB: { id: RouteId; title: string; sub: string; icon: typeof Award }[] = [
+  { id: 'monthly-score', title: 'Monthly score', sub: 'Habit breakdown', icon: Award },
+  { id: 'weekly-review', title: 'Weekly review', sub: '60-sec check-in', icon: Sun },
+  { id: 'streaks', title: 'Streaks', sub: 'Daily heatmap', icon: Flame },
+  { id: 'ledger', title: 'Ledger', sub: 'All entries', icon: BookOpen },
+  { id: 'small-leaks', title: 'Small leaks', sub: 'Micro spends', icon: Droplets },
+  { id: 'cooling-off', title: 'Cooling-off', sub: 'Parked buys', icon: Clock },
+  { id: 'calendar', title: 'Money calendar', sub: 'Bills & SIPs', icon: CalendarClock },
+  { id: 'goals', title: 'Savings goals', sub: 'Targets', icon: Target },
+  { id: 'promises', title: 'Promises', sub: 'Habit rules', icon: Handshake },
+  { id: 'round-up', title: 'Round Up', sub: 'Spare change', icon: Repeat },
+  { id: 'net-worth', title: 'Net worth', sub: 'Assets & debt', icon: TrendingUp },
+  { id: 'retirement', title: 'Retirement', sub: 'Corpus plan', icon: Landmark },
+  { id: 'health-score', title: 'Health score', sub: 'Overall fitness', icon: Activity },
+];
 
 export function InsightsPage({ data }: { data: AppData }) {
   const {
@@ -30,7 +62,8 @@ export function InsightsPage({ data }: { data: AppData }) {
     retireYear,
     retirementPlan,
   } = data;
-  const { selectedMonth, setSelectedMonth } = useUIStore();
+  const { selectedMonth } = useUIStore();
+  const setRoute = useUIStore((s) => s.setRoute);
   const privacy = settings.privacyMode;
   const [showRateTable, setShowRateTable] = useState(false);
 
@@ -114,23 +147,33 @@ export function InsightsPage({ data }: { data: AppData }) {
   const maxSeg = Math.max(1, ...segSplit.flatMap((x) => [x.current, x.previous]));
 
   return (
-    <div className="stack" style={{ gap: 18 }}>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Insights</h1>
-          <p className="page-subtitle">Regret analysis, lifestyle creep, savings rate, and spending mix.</p>
-        </div>
-        <select
-          className="select"
-          style={{ width: 'auto' }}
-          value={selectedMonth}
-          onChange={(e) => setSelectedMonth(e.target.value)}
-        >
-          {[...windowMonths].reverse().map((m) => (
-            <option key={m} value={m}>{formatMonth(m)}</option>
-          ))}
-        </select>
+    <div className="stack" style={{ gap: 14 }}>
+      <div className="section-head-row" style={{ paddingTop: 2 }}>
+        <h1 className="section-head-title" style={{ fontSize: 20 }}>Analytics</h1>
+        <span className="section-head-count">{formatMonth(selectedMonth)}</span>
       </div>
+
+      <section className="hub-grid" aria-label="All tools and views">
+        {ANALYTICS_HUB.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className="hub-tile"
+              onClick={() => setRoute(item.id)}
+            >
+              <span className="hub-tile-icon">
+                <Icon size={17} strokeWidth={2.1} />
+              </span>
+              <span style={{ minWidth: 0 }}>
+                <div className="hub-tile-title">{item.title}</div>
+                <div className="hub-tile-sub">{item.sub}</div>
+              </span>
+            </button>
+          );
+        })}
+      </section>
 
       {/* Regret Insights */}
       <section className="card stack">

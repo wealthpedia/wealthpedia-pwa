@@ -108,7 +108,7 @@ export function App() {
   };
 
   return (
-    <AppShell privacyMode={data.settings.privacyMode}>
+    <AppShell privacyMode={data.settings.privacyMode} windowMonths={data.windowMonths}>
       {renderPage()}
       <EntryModal
         categories={data.categories}
