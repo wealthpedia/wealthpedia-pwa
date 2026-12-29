@@ -460,8 +460,23 @@ export function EntryModal({
             </div>
           )}
 
+          {/* Description Input (directly after Amount) */}
+          <input
+            id="entry-desc"
+            className="record-input"
+            type="text"
+            maxLength={200}
+            aria-label="Description"
+            placeholder="Description"
+            value={description}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              setSavedBanner(null);
+            }}
+          />
+
           {/* Category Select + Small "Add category" link directly below */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
             <select
               id="entry-cat"
               className="record-select"
@@ -512,31 +527,18 @@ export function EntryModal({
             </div>
           </div>
 
-          {/* Description Input */}
-          <input
-            id="entry-desc"
-            className="record-input"
-            type="text"
-            maxLength={200}
-            aria-label="Description"
-            placeholder="Description"
-            value={description}
-            onChange={(e) => {
-              setDescription(e.target.value);
-              setSavedBanner(null);
-            }}
-          />
-
           {/* Date Picker Input */}
-          <input
-            id="entry-date"
-            className="record-input num"
-            type="date"
-            aria-label="Date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            required
-          />
+          <div style={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
+            <input
+              id="entry-date"
+              className="record-input num"
+              type="date"
+              aria-label="Date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+            />
+          </div>
 
           {/* Life hours & Future value insight */}
           {validAmount && (

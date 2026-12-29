@@ -1515,6 +1515,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  overflow: hidden;
 }
 [data-theme="dark"] .record-card {
   border-color: var(--border);
@@ -1576,10 +1578,12 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 .record-amount-wrap {
   position: relative;
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
 }
@@ -1593,7 +1597,11 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .record-input,
 .record-select {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   border-radius: 12px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
@@ -1602,6 +1610,19 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   font-size: 14px;
   color: var(--ink);
   min-height: 46px;
+}
+input[type="date"].record-input {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+  line-height: 20px;
+}
+input[type="date"].record-input::-webkit-date-and-time-value {
+  text-align: left;
+}
+input[type="date"].record-input::-webkit-calendar-picker-indicator {
+  margin-left: auto;
+  opacity: 0.7;
 }
 [data-theme="dark"] .record-input,
 [data-theme="dark"] .record-select {
