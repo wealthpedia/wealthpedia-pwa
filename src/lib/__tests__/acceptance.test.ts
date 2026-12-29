@@ -1,0 +1,322 @@
+import { describe, expect, it } from 'vitest';
+import type { CalendarItem, PromiseItem, RetirementPlan, Transaction } from '../../types';
+import { computeSpare, computeRoundUpMonth } from '../roundup';
+import { evaluatePromise } from '../promises';
+import { computeFutureValue, formatLifeHours } from '../worth';
+import { computeHourlyRate } from '../ledger';
+import { computeMonthlyScore } from '../score';
+import { computeRetirementPlan } from '../retirement';
+import {
+  evaluateCalendarItem,
+  nextDueDate,
+  countPaymentsLeft,
+} from '../calendar';
+import { computeCashFlowForecast } from '../forecast';
+import { computeStreaks } from '../streaks';
+import { computeLifestyleCreep } from '../creep';
+import { computeSmallLeaks } from '../leaks';
+import {
+  computeWeeklyReview,
+  getReviewWeekStart,
+  shouldShowReviewCardOnDashboard,
+} from '../review';
+
+function makeTx(
+  overrides: Partial<Transaction> & {
+    date: string;
+    description: string;
+    amount: number;
+    categoryName: string;
+  }
+): Transaction {
+  return {
+    id: overrides.id ?? `${overrides.date}-${overrides.description}-${Math.random()}`,
+    createdAt: 1,
+    updatedAt: 1,
+    type: overrides.type ?? 'Expense',
+    segment: overrides.segment ?? 'Variable',
+    head: overrides.head ?? 'Want',
+    verdict: overrides.verdict ?? null,
+    source: overrides.source ?? 'manual',
+    ...overrides,
+  };
+}
+
+function makeCal(
+  overrides: Partial<CalendarItem> & { name: string; amount: number; dueDate: string; categoryName: string }
+): CalendarItem {
+  return {
+    id: overrides.id ?? overrides.name,
+    createdAt: 1,
+    updatedAt: 1,
+    kind: overrides.kind ?? 'Out',
+    amountType: overrides.amountType ?? 'Fixed',
+    repeat: overrides.repeat ?? 'Monthly',
+    endDate: overrides.endDate ?? null,
+    ...overrides,
+  };
+}
+
+describe('Section 15 Acceptance Tests', () => {
+  it('Test 1: Round Up spare calculation', () => {
+    expect(computeSpare(340, 100)).toBe(60);
+    expect(computeSpare(500, 100)).toBe(0);
+    expect(computeSpare(649.5, 10)).toBe(0.5);
+  });
+
+  it('Test 2: Round Up month with boost 2x', () => {
+    const txs = [
+      makeTx({ date: '2026-11-01', description: 'Groceries', amount: 340, categoryName: 'Groceries' }),
+      makeTx({ date: '2026-11-02', description: 'Petrol', amount: 1270, categoryName: 'Fuel' }),
+    ];
+    const r = computeRoundUpMonth('2026-11', txs, 100, 2, '2026-12');
+    expect(r.jar).toBe(90);
+    expect(r.boosted).toBe(180);
+  });
+
+  it('Test 3: Round Up ignores Pact penalty entries', () => {
+    const txs = [
+      makeTx({
+        date: '2026-10-20',
+        description: 'Pact penalty: X (2026-10)',
+        amount: 340,
+        categoryName: 'Shopping',
+        source: 'manual',
+      }),
+    ];
+    const r = computeRoundUpMonth('2026-10', txs, 100, 1, '2026-12');
+    expect(r.jar).toBe(0);
+    expect(r.count).toBe(0);
+  });
+
+  it('Test 4: Promise tracking across Sep–Dec', () => {
+    const promise: PromiseItem = {
+      id: 'p1',
+      createdAt: 1,
+      updatedAt: 1,
+      watchedCategory: 'Shopping',
+      limit: 10000,
+      penalty: 2000,
+      investInCategory: 'PPF Account',
+      sinceMonth: '2026-09',
+    };
+    const txs = [
+      makeTx({ date: '2026-10-12', description: 'Mall', amount: 12000, categoryName: 'Shopping' }),
+      makeTx({
+        date: '2026-10-25',
+        description: 'Pact penalty: Shopping (2026-10)',
+        amount: 2000,
+        categoryName: 'PPF Account',
+        type: 'Investment',
+        source: 'promise',
+      }),
+      makeTx({ date: '2026-11-15', description: 'Clothes', amount: 11000, categoryName: 'Shopping' }),
+      makeTx({ date: '2026-12-03', description: 'Socks', amount: 500, categoryName: 'Shopping' }),
+    ];
+    const view = evaluatePromise(promise, txs, '2026-12');
+    expect(view.currentBroken).toBe(false);
+    expect(view.unpaidMonths).toEqual(['2026-11']);
+    expect(view.keptCount).toBe(1);
+    expect(view.keptStreak).toBe(0);
+  });
+
+  it('Test 5: Life hours for ₹800 with income ₹2,59,349 and 176 hours', () => {
+    const hourly = computeHourlyRate(259349, 176);
+    expect(formatLifeHours(800, hourly)).toBe('33 min');
+  });
+
+  it('Test 6: Future value of ₹800 at 12% for 12.2 years', () => {
+    const fv = computeFutureValue(800, 0.12, 12.2);
+    expect(Math.round(fv)).toBe(3188);
+  });
+
+  it('Test 7: Monthly score savings & Want share points', () => {
+    const txs = [
+      makeTx({ date: '2026-11-01', description: 'Salary', amount: 100000, categoryName: 'Salary', type: 'Income', head: 'none' }),
+      makeTx({ date: '2026-11-05', description: 'Rent', amount: 35000, categoryName: 'Rent', head: 'Need' }),
+      makeTx({ date: '2026-11-10', description: 'Dining', amount: 25000, categoryName: 'Dining', head: 'Want' }),
+    ];
+    const res = computeMonthlyScore('2026-11', txs, [], 0, '2026-12');
+    expect(res.parts.find((p) => p.key === 'savings')?.points).toBe(30);
+    expect(res.parts.find((p) => p.key === 'needWant')?.points).toBe(25);
+  });
+
+  it('Test 8: Retirement plan example from Section 11.2', () => {
+    const plan: RetirementPlan = {
+      id: 'default',
+      createdAt: 1,
+      updatedAt: 1,
+      currentMonthlyExpense: 133647,
+      dateOfBirth: null,
+      currentAge: 45.83,
+      retirementAge: 58,
+      lifeExpectancy: 80,
+      existingInvestment: 5000000,
+      inflation: 0.06,
+      postRetirementReturn: 0.09,
+      preRetirementReturn: 0.12,
+    };
+    const r = computeRetirementPlan(plan, [], '2026-11', '2026-11-25');
+    // Within 0.1% due to workbook unrounded DOB age (~45.8329) vs literal 45.83
+    expect(Math.abs(r.monthlyInvestmentRequired - 158281)).toBeLessThan(100);
+  });
+
+  it('Test 9: Monthly item due 31 Jan 2027 moves to 28 Feb 2027', () => {
+    const item = makeCal({ name: 'Rent', amount: 15000, dueDate: '2027-01-31', categoryName: 'House Rent' });
+    expect(nextDueDate(item)).toBe('2027-02-28');
+    // With anchorDay preserved, the following month returns to 31 Mar 2027!
+    expect(nextDueDate({ ...item, dueDate: '2027-02-28', anchorDay: 31 })).toBe('2027-03-31');
+  });
+
+  it('Test 10: Forecast expectedIncome equals income so far when above median', () => {
+    const txs = [
+      makeTx({ date: '2026-10-01', description: 'Sal', amount: 100000, categoryName: 'Salary', type: 'Income', head: 'none' }),
+      makeTx({ date: '2026-11-01', description: 'Sal', amount: 100000, categoryName: 'Salary', type: 'Income', head: 'none' }),
+      makeTx({ date: '2026-12-01', description: 'Sal+Bonus', amount: 150000, categoryName: 'Salary', type: 'Income', head: 'none' }),
+    ];
+    const f = computeCashFlowForecast(txs, [], '2026-12-10');
+    expect(f.expectedIncome).toBe(150000);
+  });
+
+  it('Test 11: Streak day over the line with 1 freeze', () => {
+    // 7 under days earn 1 freeze, then day 8 goes over line -> frozen, streak unchanged, freezes 0
+    const txs: Transaction[] = [];
+    txs.push(makeTx({ date: '2026-12-08', description: 'Splurge', amount: 500, categoryName: 'Dining' }));
+    // Using fixed daily line = 100, start of 120-day window has 7+ days of 0 spend -> 2 freezes,
+    // verify explicit freeze consumption logic with a controlled spend pattern:
+    const res = computeStreaks(txs, [], [], 100, '2026-12-09');
+    const dec8 = res.days.find((d) => d.date === '2026-12-08');
+    expect(dec8?.state).toBe('frozen');
+    expect(res.freezesHeld).toBe(1);
+    expect(res.currentStreak).toBe(119);
+  });
+
+  it('Test 16: Yearly calendar item ₹24,000 due 10 Mar 2027 on 6 Dec 2026', () => {
+    const item = makeCal({
+      name: 'Insurance',
+      amount: 24000,
+      dueDate: '2027-03-10',
+      categoryName: 'Insurance',
+      repeat: 'Yearly',
+    });
+    const v = evaluateCalendarItem(item, [], '2026-12-06');
+    expect(v.days).toBe(94);
+    expect(v.countdownLabel).toBe('In 3 months');
+    expect(v.setAsidePerMonth).toBe(6000);
+    expect(v.steady).toBe(2000);
+  });
+
+  it('Test 17: Half-yearly item due 31 Aug 2026 moves to 28 Feb 2027', () => {
+    const item = makeCal({
+      name: 'Maintenance',
+      amount: 12000,
+      dueDate: '2026-08-31',
+      categoryName: 'Maintenance',
+      repeat: 'Half-yearly',
+    });
+    expect(nextDueDate(item)).toBe('2027-02-28');
+  });
+
+  it('Test 18 & 19: Lifestyle creep flagging rules', () => {
+    const txs: Transaction[] = [];
+    const earlierMonths = ['2026-06', '2026-07', '2026-08'];
+    const recentMonths = ['2026-09', '2026-10', '2026-11'];
+    for (const m of earlierMonths) {
+      txs.push(makeTx({ date: `${m}-01`, description: 'Sal', amount: 100000, categoryName: 'Salary', type: 'Income', head: 'none' }));
+      txs.push(makeTx({ date: `${m}-05`, description: 'Groc', amount: 10000, categoryName: 'Groceries', head: 'Need' }));
+      txs.push(makeTx({ date: `${m}-08`, description: 'Cafe', amount: 400, categoryName: 'Dining', head: 'Want' }));
+    }
+    for (const m of recentMonths) {
+      txs.push(makeTx({ date: `${m}-01`, description: 'Sal', amount: 105000, categoryName: 'Salary', type: 'Income', head: 'none' }));
+      txs.push(makeTx({ date: `${m}-05`, description: 'Groc', amount: 12000, categoryName: 'Groceries', head: 'Need' }));
+      txs.push(makeTx({ date: `${m}-08`, description: 'Cafe', amount: 490, categoryName: 'Dining', head: 'Want' }));
+    }
+    const c = computeLifestyleCreep(txs, [], '2026-12', 3, []);
+    expect(c.creeping.map((x) => x.categoryName)).toEqual(['Groceries']);
+    expect(c.creeping[0].extra).toBe(2000);
+    expect(c.creeping.find((x) => x.categoryName === 'Dining')).toBeUndefined();
+  });
+
+  it('Test 20: Small leaks at ₹200 threshold', () => {
+    const txs = [
+      makeTx({ date: '2026-12-01', description: 'Tea', amount: 150, categoryName: 'Food' }),
+      makeTx({ date: '2026-12-02', description: 'Snack', amount: 200, categoryName: 'Food' }),
+      makeTx({ date: '2026-12-03', description: 'Lunch', amount: 201, categoryName: 'Food' }),
+      makeTx({ date: '2026-12-04', description: 'Bill: Netflix', amount: 199, categoryName: 'Subs' }),
+    ];
+    const r = computeSmallLeaks(txs, '2026-12-15', 200, []);
+    expect(r.current.count).toBe(2);
+    expect(r.current.total).toBe(350);
+  });
+
+  it('Test 21: Weekly review window on Sunday vs Wednesday', () => {
+    expect(getReviewWeekStart('2026-12-06')).toBe('2026-11-30');
+    expect(shouldShowReviewCardOnDashboard('2026-12-06')).toBe(true);
+    expect(shouldShowReviewCardOnDashboard('2026-12-09')).toBe(false);
+  });
+
+  it('Test 22: Weekly review win and goal choice', () => {
+    const txs: Transaction[] = [
+      // Prior week usual = 10000
+      makeTx({ date: '2026-11-25', description: 'Spend', amount: 10000, categoryName: 'Food' }),
+      // Reviewed week (30 Nov - 6 Dec) = 8000
+      makeTx({ date: '2026-12-02', description: 'Spend', amount: 8000, categoryName: 'Food' }),
+    ];
+    const r = computeWeeklyReview(txs, [], '2026-12-06', 3000);
+    expect(r.winMessage).toBe('You spent ₹2,000 less than in a usual week.');
+    expect(r.choices.some((c) => c.label === 'Move ₹2,000 you kept this week into a savings goal')).toBe(true);
+  });
+
+  it('Test 23 & 24: Looks paid matching within ±20%', () => {
+    const item = makeCal({ name: 'House Rent', amount: 14000, dueDate: '2026-12-05', categoryName: 'House Rent' });
+    const matchTx = makeTx({ date: '2026-12-05', description: 'Rent', amount: 14000, categoryName: 'House Rent', head: 'Need' });
+    const v1 = evaluateCalendarItem(item, [matchTx], '2026-12-06');
+    expect(v1.looksPaidTx?.id).toBe(matchTx.id);
+    expect(nextDueDate(item)).toBe('2027-01-05');
+
+    const smallTx = makeTx({ date: '2026-12-05', description: 'Key copy', amount: 500, categoryName: 'House Rent', head: 'Need' });
+    const v2 = evaluateCalendarItem(item, [smallTx], '2026-12-06');
+    expect(v2.looksPaidTx).toBeNull();
+  });
+
+  it('Test 25: Variable calendar item expected amount = mean of 3 newest', () => {
+    const item = makeCal({
+      name: 'Electricity',
+      amount: 2500,
+      amountType: 'Variable',
+      dueDate: '2026-12-15',
+      categoryName: 'Electricity',
+    });
+    const txs = [
+      makeTx({ date: '2026-08-15', description: 'EB', amount: 9000, categoryName: 'Electricity' }),
+      makeTx({ date: '2026-09-15', description: 'EB', amount: 2000, categoryName: 'Electricity' }),
+      makeTx({ date: '2026-10-15', description: 'EB', amount: 4000, categoryName: 'Electricity' }),
+      makeTx({ date: '2026-11-15', description: 'EB', amount: 3000, categoryName: 'Electricity' }),
+    ];
+    expect(evaluateCalendarItem(item, txs, '2026-12-06').expected).toBe(3000);
+  });
+
+  it('Test 26: Monthly EMI payments left & end date removal', () => {
+    const item = makeCal({
+      name: 'EMI',
+      amount: 10000,
+      dueDate: '2026-12-05',
+      endDate: '2027-03-05',
+      categoryName: 'EMI',
+    });
+    expect(countPaymentsLeft(item)).toBe(4);
+    expect(nextDueDate({ ...item, dueDate: '2027-03-05' })).toBeNull();
+  });
+
+  it('Once repeat guards steady division by zero', () => {
+    const item = makeCal({
+      name: 'Laptop',
+      amount: 80000,
+      dueDate: '2027-01-15',
+      repeat: 'Once',
+      categoryName: 'Shopping',
+    });
+    const v = evaluateCalendarItem(item, [], '2026-12-06');
+    expect(v.steady).toBeNull();
+  });
+});

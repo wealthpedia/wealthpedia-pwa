@@ -1,0 +1,294 @@
+import { useMemo, useState } from 'react';
+import { Pencil, Search, Trash2, X } from 'lucide-react';
+import type { AppData } from './types';
+import type { Transaction } from '../types';
+import { db } from '../db';
+import { useUIStore } from '../store/uiStore';
+import { formatDate, formatINR, formatINRShort, round2 } from '../lib/format';
+import { buildQuickAddTemplates } from '../lib/ledger';
+import { formatLifeHours } from '../lib/worth';
+
+const PAGE_SIZE = 100;
+
+export function LedgerPage({ data }: { data: AppData }) {
+  const { transactions, categories, settings, hourlyRate } = data;
+  const { openAddEntry, pushToast } = useUIStore();
+  const privacy = settings.privacyMode;
+
+  const [search, setSearch] = useState('');
+  const [filterType, setFilterType] = useState('');
+  const [filterCat, setFilterCat] = useState('');
+  const [filterHead, setFilterHead] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(0);
+
+  const templates = useMemo(() => buildQuickAddTemplates(transactions, 8), [transactions]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return transactions
+      .filter((tx) => {
+        if (q && !tx.description.toLowerCase().includes(q) && !tx.categoryName.toLowerCase().includes(q)) return false;
+        if (filterType && tx.type !== filterType) return false;
+        if (filterCat && tx.categoryName !== filterCat) return false;
+        if (filterHead && tx.head !== filterHead) return false;
+        if (dateFrom && tx.date < dateFrom) return false;
+        if (dateTo && tx.date > dateTo) return false;
+        return true;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  }, [transactions, search, filterType, filterCat, filterHead, dateFrom, dateTo]);
+
+  const totalsByType = useMemo(() => {
+    let inc = 0, exp = 0, inv = 0;
+    for (const tx of filtered) {
+      if (tx.type === 'Income') inc += tx.amount;
+      else if (tx.type === 'Expense') exp += tx.amount;
+      else if (tx.type === 'Investment') inv += tx.amount;
+    }
+    return { inc: round2(inc), exp: round2(exp), inv: round2(inv) };
+  }, [filtered]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const pageRows = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+
+  const clearFilters = () => {
+    setSearch('');
+    setFilterType('');
+    setFilterCat('');
+    setFilterHead('');
+    setDateFrom('');
+    setDateTo('');
+    setPage(0);
+  };
+
+  const handleDelete = async (tx: Transaction) => {
+    if (!confirm(`Delete "${tx.description}" (${formatINR(tx.amount, { privacy })})?`)) return;
+    await db.transactions.delete(tx.id);
+    pushToast({
+      text: `Deleted "${tx.description}"`,
+      tone: 'info',
+      durationMs: 10000,
+      undoAction: async () => {
+        await db.transactions.put(tx);
+      },
+    });
+  };
+
+  return (
+    <div className="stack" style={{ gap: 16 }}>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Ledger</h1>
+          <p className="page-subtitle">
+            {filtered.length.toLocaleString('en-IN')} entries match ·{' '}
+            <span className="text-ok">+{formatINRShort(totalsByType.inc, privacy)}</span> in ·{' '}
+            <span>{formatINRShort(totalsByType.exp, privacy)}</span> out ·{' '}
+            <span className="text-info">{formatINRShort(totalsByType.inv, privacy)}</span> invested
+          </p>
+        </div>
+        <button className="btn btn-primary" onClick={() => openAddEntry()}>Add entry</button>
+      </div>
+
+      {/* Filters */}
+      <div className="card stack">
+        <div className="form-grid form-grid-3">
+          <div className="field" style={{ position: 'relative' }}>
+            <label htmlFor="led-search">Search</label>
+            <div style={{ position: 'relative' }}>
+              <Search size={16} style={{ position: 'absolute', left: 12, top: 14, color: 'var(--muted)' }} />
+              <input
+                id="led-search"
+                className="input"
+                style={{ paddingLeft: 36 }}
+                placeholder="Description or category…"
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(0); }}
+              />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="led-type">Type</label>
+            <select id="led-type" className="select" value={filterType} onChange={(e) => { setFilterType(e.target.value); setPage(0); }}>
+              <option value="">All types</option>
+              <option value="Expense">Expense</option>
+              <option value="Income">Income</option>
+              <option value="Investment">Investment</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="led-cat">Category</label>
+            <select id="led-cat" className="select" value={filterCat} onChange={(e) => { setFilterCat(e.target.value); setPage(0); }}>
+              <option value="">All categories</option>
+              {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="led-head">Need / Want</label>
+            <select id="led-head" className="select" value={filterHead} onChange={(e) => { setFilterHead(e.target.value); setPage(0); }}>
+              <option value="">All heads</option>
+              <option value="Need">Need</option>
+              <option value="Want">Want</option>
+              <option value="Saving">Saving</option>
+              <option value="none">Unassigned</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="led-from">From</label>
+            <input id="led-from" className="input" type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(0); }} />
+          </div>
+          <div className="field">
+            <label htmlFor="led-to">To</label>
+            <input id="led-to" className="input" type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(0); }} />
+          </div>
+        </div>
+        {(search || filterType || filterCat || filterHead || dateFrom || dateTo) && (
+          <div>
+            <button className="btn btn-sm btn-ghost" onClick={clearFilters}>
+              <X size={14} /> Clear filters
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Quick add strip */}
+      {templates.length > 0 && (
+        <div className="chip-strip">
+          {templates.map((t) => (
+            <button
+              key={`${t.description}-${t.categoryName}`}
+              className="chip"
+              onClick={() =>
+                openAddEntry({
+                  description: t.description,
+                  categoryName: t.categoryName,
+                  amount: String(t.amount),
+                  selectAmount: true,
+                })
+              }
+            >
+              <span>+ {t.description}</span>
+              <span className="text-muted num">{formatINRShort(t.amount, privacy)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Table */}
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Category</th>
+                <th>Head</th>
+                <th>Type</th>
+                <th className="right">Amount</th>
+                <th className="right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageRows.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: 'var(--muted)' }}>
+                    No entries match your filters.
+                  </td>
+                </tr>
+              ) : (
+                pageRows.map((tx) => (
+                  <tr key={tx.id}>
+                    <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{formatDate(tx.date)}</td>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{tx.description}</div>
+                      <div className="text-muted" style={{ fontSize: 12 }}>
+                        {tx.type === 'Expense' && `${formatLifeHours(tx.amount, hourlyRate)} of work`}
+                        {tx.verdict && (
+                          <span
+                            className={`badge ${
+                              tx.verdict === 'Worth it'
+                                ? 'badge-ok'
+                                : tx.verdict === 'Meh'
+                                  ? 'badge-warn'
+                                  : 'badge-err'
+                            }`}
+                            style={{ marginLeft: 6 }}
+                          >
+                            Rated: {tx.verdict}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td>{tx.categoryName}</td>
+                    <td>{tx.head === 'none' ? '—' : tx.head}</td>
+                    <td>
+                      <span
+                        className={`badge ${
+                          tx.type === 'Income'
+                            ? 'badge-ok'
+                            : tx.type === 'Investment'
+                              ? 'badge-info'
+                              : ''
+                        }`}
+                      >
+                        {tx.type}
+                      </span>
+                    </td>
+                    <td
+                      className={`right num ${
+                        tx.type === 'Income'
+                          ? 'text-ok'
+                          : tx.type === 'Investment'
+                            ? 'text-info'
+                            : ''
+                      }`}
+                      style={{ fontWeight: 700 }}
+                    >
+                      {tx.type === 'Income' ? '+' : ''}
+                      {formatINR(tx.amount, { privacy, decimals: tx.amount % 1 !== 0 ? 2 : 0 })}
+                    </td>
+                    <td className="right">
+                      <button
+                        className="icon-btn surface"
+                        aria-label={`Edit ${tx.description}`}
+                        onClick={() => openAddEntry({ editingTx: tx })}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        className="icon-btn surface danger"
+                        aria-label={`Delete ${tx.description}`}
+                        onClick={() => handleDelete(tx)}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        {totalPages > 1 && (
+          <div className="row-between" style={{ padding: '12px 16px', borderTop: '1px solid var(--border)' }}>
+            <span className="text-muted" style={{ fontSize: 13 }}>
+              Page {safePage + 1} of {totalPages}
+            </span>
+            <div className="row-wrap">
+              <button className="btn btn-sm" disabled={safePage === 0} onClick={() => setPage((p) => p - 1)}>
+                Previous
+              </button>
+              <button className="btn btn-sm" disabled={safePage >= totalPages - 1} onClick={() => setPage((p) => p + 1)}>
+                Next
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
