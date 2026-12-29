@@ -155,15 +155,17 @@ export function AppShell({ privacyMode, windowMonths, children }: AppShellProps)
 
       <main className="page-shell">{children}</main>
 
-      <button
-        id="fab-add-entry"
-        className="fab-circle"
-        aria-label="Add entry"
-        title="Add entry"
-        onClick={() => openAddEntry()}
-      >
-        <Plus size={28} strokeWidth={2.4} />
-      </button>
+      {route !== 'auto-budget' && (
+        <button
+          id="fab-add-entry"
+          className="fab-circle"
+          aria-label="Add entry"
+          title="Add entry"
+          onClick={() => openAddEntry()}
+        >
+          <Plus size={28} strokeWidth={2.4} />
+        </button>
+      )}
 
       <nav className="bottom-nav" aria-label="Primary navigation">
         <div className="bottom-nav-inner">
