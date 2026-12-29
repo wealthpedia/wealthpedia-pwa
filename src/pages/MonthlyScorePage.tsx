@@ -12,7 +12,7 @@ import { Table2 } from 'lucide-react';
 import type { AppData } from './types';
 import { useUIStore } from '../store/uiStore';
 import { formatINR, formatMonth, formatMonthShort, mean } from '../lib/format';
-import { computeMoneyScore, MONEY_SCORE_FORMULA_VERSION } from '../lib/score';
+import { computeMoneyScore } from '../lib/score';
 import { ScoreRing } from '../components/ScoreRing';
 
 export function MonthlyScorePage({ data }: { data: AppData }) {
@@ -336,8 +336,7 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
           • <strong>Financial consistency (10 pts):</strong> Repeated positive savings (5) &amp;
           investing (5).<br />
           • Missing data is normalized over available pillars and labeled provisional — never
-          treated as zero or full marks.<br />
-          • Formula version: <code>{MONEY_SCORE_FORMULA_VERSION}</code>
+          treated as zero or full marks.
         </p>
       </div>
     </div>
