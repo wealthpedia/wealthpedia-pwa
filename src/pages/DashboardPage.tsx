@@ -26,6 +26,7 @@ import {
   formatINRShort,
   formatMonth,
   formatMonthShort,
+  getCurrencySymbol,
 } from '../lib/format';
 import { computeMonthlyTotals } from '../lib/ledger';
 import { computeMoneyScore } from '../lib/score';
@@ -55,7 +56,7 @@ function txKindClass(tx: Transaction): 'exp' | 'inc' | 'inv' {
 }
 
 function formatActivityAmount(tx: Transaction, privacy: boolean): string {
-  if (privacy) return '₹••••';
+  if (privacy) return `${getCurrencySymbol()}••••`;
   const base = formatINR(tx.amount, { decimals: tx.amount % 1 === 0 ? 2 : 2 });
   if (tx.type === 'Income') return `+${base}`;
   if (tx.type === 'Expense') return `-${base}`;

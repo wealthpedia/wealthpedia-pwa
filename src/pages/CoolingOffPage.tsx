@@ -4,7 +4,7 @@ import type { AppData } from './types';
 import type { JarItem } from '../types';
 import { addTransaction, db, updateSettings } from '../db';
 import { useUIStore } from '../store/uiStore';
-import { formatCountdown, formatINR, formatINRShort, uuid } from '../lib/format';
+import { formatCountdown, formatINR, formatINRShort, getCurrencySymbol, uuid } from '../lib/format';
 import { computeFutureValue, formatLifeHours } from '../lib/worth';
 import { defaultGoalInvestmentCategory } from '../lib/goals';
 
@@ -169,7 +169,7 @@ export function CoolingOffPage({ data }: { data: AppData }) {
             <input className="input" placeholder="e.g. Smart watch" value={item} onChange={(e) => setItem(e.target.value)} required />
           </div>
           <div className="field">
-            <label>Price (₹)</label>
+            <label>Price ({getCurrencySymbol()})</label>
             <input className="input num" type="number" step="0.01" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           </div>
           <div className="field">
@@ -295,7 +295,7 @@ export function CoolingOffPage({ data }: { data: AppData }) {
           </select>
         </div>
         <div className="field">
-          <label>Add-entry nudge limit (₹, 0 = off)</label>
+          <label>Add-entry nudge limit ({getCurrencySymbol()}, 0 = off)</label>
           <input
             className="input num"
             type="number"

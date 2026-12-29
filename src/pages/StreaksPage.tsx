@@ -9,6 +9,7 @@ import {
   formatDate,
   formatINR,
   formatMonth,
+  getCurrencySymbol,
   listMonthsBetween,
   parseISODate,
   uuid,
@@ -273,7 +274,7 @@ export function StreaksPage({ data }: { data: AppData }) {
             className="input num"
             type="number"
             min={1}
-            placeholder="Fixed amount ₹"
+            placeholder={`Fixed amount ${getCurrencySymbol()}`}
             style={{ width: 160, minHeight: 36 }}
             value={lineInput}
             onChange={(e) => setLineInput(e.target.value)}

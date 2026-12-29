@@ -9,7 +9,7 @@ import {
   getGoalsSummary,
   suggestEmergencyFundTarget,
 } from '../lib/goals';
-import { formatDate, formatINR, uuid } from '../lib/format';
+import { formatDate, formatINR, getCurrencySymbol, uuid } from '../lib/format';
 import { formatLifeHours } from '../lib/worth';
 import { useUIStore } from '../store/uiStore';
 
@@ -247,11 +247,11 @@ export function GoalsPage({ data }: { data: AppData }) {
               </div>
               <div className="form-grid form-grid-2">
                 <div className="field">
-                  <label>Target (₹)</label>
+                  <label>Target ({getCurrencySymbol()})</label>
                   <input className="input num" type="number" min="1" value={target} onChange={(e) => setTarget(e.target.value)} required />
                 </div>
                 <div className="field">
-                  <label>Saved so far (₹)</label>
+                  <label>Saved so far ({getCurrencySymbol()})</label>
                   <input className="input num" type="number" min="0" value={saved} onChange={(e) => setSaved(e.target.value)} />
                 </div>
               </div>
@@ -277,7 +277,7 @@ export function GoalsPage({ data }: { data: AppData }) {
             </div>
             <form className="stack" onSubmit={applyMoney}>
               <div className="field">
-                <label>Amount (₹, negative to withdraw)</label>
+                <label>Amount ({getCurrencySymbol()}, negative to withdraw)</label>
                 <input className="input num" type="number" step="0.01" value={deltaAmt} onChange={(e) => setDeltaAmt(e.target.value)} required autoFocus />
               </div>
               <label className="checkbox-row">

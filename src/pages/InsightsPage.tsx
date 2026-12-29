@@ -342,7 +342,7 @@ export function InsightsPage({ data }: { data: AppData }) {
             )}
 
             <p className="text-muted" style={{ fontSize: 12.5 }}>
-              Rule: flagged when recent ≥ ₹500/mo, extra ≥ ₹300/mo, and growth is ≥ 10 pp faster than income (or new).
+              Rule: flagged when recent ≥ {formatINR(500)}/mo, extra ≥ {formatINR(300)}/mo, and growth is ≥ 10 pp faster than income (or new).
               {creep.excludedBillCategories.length > 0
                 ? ` Left out as periodic bills: ${creep.excludedBillCategories.join(', ')}.`
                 : ''}

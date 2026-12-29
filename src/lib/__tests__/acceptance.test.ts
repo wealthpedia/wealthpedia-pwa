@@ -21,6 +21,13 @@ import {
   getReviewWeekStart,
   shouldShowReviewCardOnDashboard,
 } from '../review';
+import {
+  configureCurrencyForLocale,
+  formatINR,
+  formatINRShort,
+  getCurrencyCode,
+  getCurrencySymbol,
+} from '../format';
 
 function makeTx(
   overrides: Partial<Transaction> & {
@@ -379,5 +386,36 @@ describe('Section 15 Acceptance Tests', () => {
     expect(freelance.monthsUsed).toBe(2);
     expect(freelance.budget).toBe(25000);
     expect(freelance.isNewCategory).toBe(true);
+  });
+
+  it('adapts currency symbol, grouping, and compact units to device locale', () => {
+    configureCurrencyForLocale('en-US');
+    expect(getCurrencyCode()).toBe('USD');
+    expect(getCurrencySymbol()).toBe('$');
+    expect(formatINR(125000)).toBe('$125,000');
+    expect(formatINR(1000, { privacy: true })).toBe('$••••');
+    expect(formatINRShort(2500000)).toBe('$2.5 M');
+    expect(formatINRShort(1500000000)).toBe('$1.5 B');
+
+    configureCurrencyForLocale('en_GB');
+    expect(getCurrencyCode()).toBe('GBP');
+    expect(getCurrencySymbol()).toBe('£');
+    expect(formatINR(1250)).toBe('£1,250');
+
+    configureCurrencyForLocale('de-DE');
+    expect(getCurrencyCode()).toBe('EUR');
+    expect(getCurrencySymbol()).toBe('€');
+
+    configureCurrencyForLocale('ja-JP');
+    expect(getCurrencyCode()).toBe('JPY');
+    expect(['¥', '￥'].includes(getCurrencySymbol())).toBe(true);
+
+    // Reset to en-IN default so other tests remain deterministic
+    configureCurrencyForLocale('en-IN');
+    expect(getCurrencyCode()).toBe('INR');
+    expect(getCurrencySymbol()).toBe('₹');
+    expect(formatINR(125000)).toBe('₹1,25,000');
+    expect(formatINRShort(2500000)).toBe('₹25.0 L');
+    expect(formatINRShort(15000000)).toBe('₹1.5 Cr');
   });
 });

@@ -49,38 +49,130 @@ export function mean(values: number[]): number {
   return values.reduce((a, b) => a + b, 0) / values.length;
 }
 
+const REGION_TO_CURRENCY: Record<string, string> = {
+  IN: 'INR', US: 'USD', GB: 'GBP', UK: 'GBP',
+  AE: 'AED', SA: 'SAR', QA: 'QAR', KW: 'KWD', OM: 'OMR', BH: 'BHD',
+  SG: 'SGD', AU: 'AUD', CA: 'CAD', NZ: 'NZD', HK: 'HKD',
+  JP: 'JPY', KR: 'KRW', CN: 'CNY', TW: 'TWD', TH: 'THB', MY: 'MYR', ID: 'IDR', PH: 'PHP', VN: 'VND',
+  PK: 'PKR', BD: 'BDT', LK: 'LKR', NP: 'NPR',
+  CH: 'CHF', SE: 'SEK', NO: 'NOK', DK: 'DKK', PL: 'PLN', CZ: 'CZK', HU: 'HUF', RO: 'RON',
+  DE: 'EUR', FR: 'EUR', ES: 'EUR', IT: 'EUR', NL: 'EUR', BE: 'EUR', AT: 'EUR', PT: 'EUR', IE: 'EUR', FI: 'EUR', GR: 'EUR', LU: 'EUR',
+  ZA: 'ZAR', NG: 'NGN', KE: 'KES', EG: 'EGP', IL: 'ILS', TR: 'TRY', RU: 'RUB',
+  BR: 'BRL', MX: 'MXN', AR: 'ARS', CL: 'CLP', COP: 'COP',
+};
+
+let activeLocale = 'en-IN';
+let activeCurrencyCode = 'INR';
+let activeCurrencySymbol = '₹';
+
+function extractCurrencySymbol(locale: string, code: string): string {
+  try {
+    const parts = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: code,
+      currencyDisplay: 'narrowSymbol',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).formatToParts(0);
+    const sym = parts.find((p) => p.type === 'currency')?.value;
+    if (sym) return sym;
+  } catch {
+    // Fallback to standard symbol display below
+  }
+  try {
+    const parts = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: code,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).formatToParts(0);
+    return parts.find((p) => p.type === 'currency')?.value || code;
+  } catch {
+    return code === 'INR' ? '₹' : code;
+  }
+}
+
+export function configureCurrencyForLocale(localeTag?: string, currencyCodeOverride?: string): void {
+  const raw = (localeTag || 'en-IN').trim().replace(/_/g, '-');
+  const parts = raw.split('-').filter(Boolean);
+  const lang = parts[0]?.toLowerCase() || 'en';
+  const region = parts.length >= 2 ? parts[parts.length - 1].toUpperCase() : '';
+  const normalizedLocale = region ? `${lang}-${region}` : raw;
+  const resolvedCode = (currencyCodeOverride?.toUpperCase()) || REGION_TO_CURRENCY[region] || 'INR';
+
+  try {
+    // Validate locale + currency combination
+    new Intl.NumberFormat(normalizedLocale, { style: 'currency', currency: resolvedCode }).format(0);
+    activeLocale = normalizedLocale;
+    activeCurrencyCode = resolvedCode;
+    activeCurrencySymbol = extractCurrencySymbol(normalizedLocale, resolvedCode);
+  } catch {
+    activeLocale = 'en-IN';
+    activeCurrencyCode = 'INR';
+    activeCurrencySymbol = '₹';
+  }
+}
+
+if (typeof window !== 'undefined' && typeof navigator !== 'undefined') {
+  const deviceLocale = navigator.languages?.[0] || navigator.language;
+  if (deviceLocale) {
+    configureCurrencyForLocale(deviceLocale);
+  }
+}
+
+export function getCurrencyLocale(): string {
+  return activeLocale;
+}
+
+export function getCurrencyCode(): string {
+  return activeCurrencyCode;
+}
+
+export function getCurrencySymbol(): string {
+  return activeCurrencySymbol;
+}
+
 export function formatINR(
   value: number,
   options?: { decimals?: number; signed?: boolean; privacy?: boolean }
 ): string {
-  if (options?.privacy) return '₹••••';
+  if (options?.privacy) return `${activeCurrencySymbol}••••`;
   const decimals = options?.decimals ?? 0;
   const abs = Math.abs(value);
-  const formatted = abs.toLocaleString('en-IN', {
+  const formatted = abs.toLocaleString(activeLocale, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
-  if (value < 0) return `−₹${formatted}`;
-  if (options?.signed && value > 0) return `+₹${formatted}`;
-  return `₹${formatted}`;
+  if (value < 0) return `−${activeCurrencySymbol}${formatted}`;
+  if (options?.signed && value > 0) return `+${activeCurrencySymbol}${formatted}`;
+  return `${activeCurrencySymbol}${formatted}`;
 }
 
 export function formatINRShort(value: number, privacy = false): string {
-  if (privacy) return '₹••••';
+  if (privacy) return `${activeCurrencySymbol}••••`;
   const sign = value < 0 ? '−' : '';
   const abs = Math.abs(value);
-  if (abs >= 1e7) {
-    return `${sign}₹${(abs / 1e7).toFixed(abs >= 1e8 ? 1 : 1)} Cr`;
-  }
-  if (abs >= 1e5) {
-    return `${sign}₹${(abs / 1e5).toFixed(1)} L`;
+  if (activeCurrencyCode === 'INR') {
+    if (abs >= 1e7) {
+      return `${sign}${activeCurrencySymbol}${(abs / 1e7).toFixed(1)} Cr`;
+    }
+    if (abs >= 1e5) {
+      return `${sign}${activeCurrencySymbol}${(abs / 1e5).toFixed(1)} L`;
+    }
+  } else {
+    if (abs >= 1e9) {
+      return `${sign}${activeCurrencySymbol}${(abs / 1e9).toFixed(1)} B`;
+    }
+    if (abs >= 1e6) {
+      return `${sign}${activeCurrencySymbol}${(abs / 1e6).toFixed(1)} M`;
+    }
   }
   if (abs >= 1e3) {
     const k = abs / 1e3;
     const str = k >= 100 ? Math.round(k).toString() : k.toFixed(1).replace(/\.0$/, '');
-    return `${sign}₹${str}K`;
+    return `${sign}${activeCurrencySymbol}${str}K`;
   }
-  return `${sign}₹${Math.round(abs).toLocaleString('en-IN')}`;
+  return `${sign}${activeCurrencySymbol}${Math.round(abs).toLocaleString(activeLocale)}`;
 }
 
 export function formatPercent(value: number, decimals = 0): string {

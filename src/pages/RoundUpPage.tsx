@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { AppData } from './types';
 import { addTransaction, updateSettings } from '../db';
 import { computeRoundUpHistory } from '../lib/roundup';
-import { addMonthsToMonth, formatINR, formatINRShort, formatMonth } from '../lib/format';
+import { addMonthsToMonth, formatINR, formatINRShort, formatMonth, getCurrencySymbol } from '../lib/format';
 import { computeFutureValue, formatLifeHours } from '../lib/worth';
 import { useUIStore } from '../store/uiStore';
 
@@ -102,7 +102,7 @@ export function RoundUpPage({ data }: { data: AppData }) {
             value={settings.roundUpStep}
             onChange={(e) => updateSettings({ roundUpStep: Number(e.target.value) as 10 | 50 | 100 | 500 })}
           >
-            {[10, 50, 100, 500].map((s) => <option key={s} value={s}>₹{s}</option>)}
+            {[10, 50, 100, 500].map((s) => <option key={s} value={s}>{getCurrencySymbol()}{s}</option>)}
           </select>
         </div>
         <div className="field">

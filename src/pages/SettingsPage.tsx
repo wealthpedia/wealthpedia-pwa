@@ -28,7 +28,7 @@ import {
   validateBackupJson,
   type BackupPayload,
 } from '../lib/backup';
-import { uuid } from '../lib/format';
+import { getCurrencyCode, getCurrencyLocale, getCurrencySymbol, uuid } from '../lib/format';
 import { useUIStore } from '../store/uiStore';
 
 export function SettingsPage({ data }: { data: AppData }) {
@@ -144,13 +144,22 @@ export function SettingsPage({ data }: { data: AppData }) {
             />
           </div>
         </div>
+        <div className="field">
+          <label>Currency (device default)</label>
+          <input
+            className="input"
+            type="text"
+            readOnly
+            value={`${getCurrencyCode()} (${getCurrencySymbol()}) · Automatic from device`}
+          />
+        </div>
         <label className="checkbox-row">
           <input
             type="checkbox"
             checked={settings.privacyMode}
             onChange={(e) => updateSettings({ privacyMode: e.target.checked })}
           />
-          <span>Privacy mode (hide all rupee amounts as ₹••••)</span>
+          <span>Privacy mode (hide amounts as {getCurrencySymbol()}••••)</span>
         </label>
 
         <div className="divider" />
@@ -195,7 +204,7 @@ export function SettingsPage({ data }: { data: AppData }) {
           Last backup:{' '}
           <strong>
             {settings.lastBackupAt
-              ? new Date(settings.lastBackupAt).toLocaleDateString('en-IN', {
+              ? new Date(settings.lastBackupAt).toLocaleDateString(getCurrencyLocale(), {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',

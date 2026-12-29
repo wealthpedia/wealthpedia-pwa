@@ -17,7 +17,7 @@ import {
   nextDueDate,
   type CalendarItemView,
 } from '../lib/calendar';
-import { formatDate, formatINR, uuid } from '../lib/format';
+import { formatDate, formatINR, getCurrencySymbol, uuid } from '../lib/format';
 import { useUIStore } from '../store/uiStore';
 
 const QUICK_PICKS: {
@@ -399,7 +399,7 @@ export function CalendarPage({ data }: { data: AppData }) {
                   </select>
                 </div>
                 <div className="field">
-                  <label>Amount (₹)</label>
+                  <label>Amount ({getCurrencySymbol()})</label>
                   <input className="input num" type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
                 </div>
                 <div className="field">
@@ -456,7 +456,7 @@ export function CalendarPage({ data }: { data: AppData }) {
             <form className="stack" onSubmit={handleMarkPaid}>
               <div className="field">
                 <label>
-                  Amount (₹)
+                  Amount ({getCurrencySymbol()})
                   {paying.item.amountType === 'Variable'
                     ? ` · usually about ${formatINR(paying.expected, { privacy })}`
                     : ''}

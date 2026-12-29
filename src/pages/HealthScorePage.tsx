@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { AppData } from './types';
 import { db } from '../db';
 import { computeHealthScore } from '../lib/health';
+import { getCurrencySymbol } from '../lib/format';
 import { ScoreRing } from '../components/ScoreRing';
 
 export function HealthScorePage({ data }: { data: AppData }) {
@@ -55,7 +56,7 @@ export function HealthScorePage({ data }: { data: AppData }) {
         <div className="card-title">Your protection &amp; profile answers</div>
         <div className="form-grid form-grid-3">
           <div className="field">
-            <label>Emergency fund (₹)</label>
+            <label>Emergency fund ({getCurrencySymbol()})</label>
             <input
               className="input num"
               type="number"
@@ -65,7 +66,7 @@ export function HealthScorePage({ data }: { data: AppData }) {
             />
           </div>
           <div className="field">
-            <label>Life insurance cover (₹)</label>
+            <label>Life insurance cover ({getCurrencySymbol()})</label>
             <input
               className="input num"
               type="number"
@@ -75,7 +76,7 @@ export function HealthScorePage({ data }: { data: AppData }) {
             />
           </div>
           <div className="field">
-            <label>Health insurance cover (₹)</label>
+            <label>Health insurance cover ({getCurrencySymbol()})</label>
             <input
               className="input num"
               type="number"

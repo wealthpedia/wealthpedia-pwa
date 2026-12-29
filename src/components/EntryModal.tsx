@@ -3,7 +3,7 @@ import { Clock, Sparkles, X } from 'lucide-react';
 import type { AppSettings, Category, Transaction } from '../types';
 import { addTransaction, db } from '../db';
 import { useUIStore } from '../store/uiStore';
-import { formatINR, formatINRShort, todayISO, uuid } from '../lib/format';
+import { formatINR, formatINRShort, getCurrencySymbol, todayISO, uuid } from '../lib/format';
 import {
   buildQuickAddTemplates,
   suggestCategoryForDescription,
@@ -266,7 +266,7 @@ export function EntryModal({
               />
             </div>
             <div className="field">
-              <label htmlFor="entry-amount">Amount (₹)</label>
+              <label htmlFor="entry-amount">Amount ({getCurrencySymbol()})</label>
               <input
                 ref={amountRef}
                 id="entry-amount"

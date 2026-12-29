@@ -13,7 +13,7 @@ import { Zap } from 'lucide-react';
 import type { AppData } from './types';
 import { db, updateSettings } from '../db';
 import { computeSmallLeaks } from '../lib/leaks';
-import { formatINR, formatINRShort, formatMonth, formatMonthShort, uuid } from '../lib/format';
+import { formatINR, formatINRShort, formatMonth, formatMonthShort, getCurrencySymbol, uuid } from '../lib/format';
 import { computeFutureValue, formatLifeHours } from '../lib/worth';
 import { evaluateFast } from '../lib/streaks';
 import { useUIStore } from '../store/uiStore';
@@ -78,7 +78,7 @@ export function SmallLeaksPage({ data }: { data: AppData }) {
               className={`seg-btn ${settings.leaksThreshold === th ? 'active' : ''}`}
               onClick={() => updateSettings({ leaksThreshold: th })}
             >
-              ≤ ₹{th}
+              ≤ {getCurrencySymbol()}{th}
             </button>
           ))}
         </div>
@@ -169,7 +169,7 @@ export function SmallLeaksPage({ data }: { data: AppData }) {
         </div>
 
         {activeMonth.categories.length === 0 ? (
-          <p className="text-muted">No small leaks in this month at ≤ ₹{settings.leaksThreshold}.</p>
+          <p className="text-muted">No small leaks in this month at ≤ {getCurrencySymbol()}{settings.leaksThreshold}.</p>
         ) : (
           <div>
             {activeMonth.categories.map((c) => {

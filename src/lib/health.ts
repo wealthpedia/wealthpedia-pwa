@@ -1,5 +1,5 @@
 import type { HealthProfile, Transaction } from '../types';
-import { addMonthsToMonth, mean, round2 } from './format';
+import { addMonthsToMonth, formatINR, mean, round2 } from './format';
 import { computeMonthlyTotals } from './ledger';
 
 export interface HealthScoreItem {
@@ -112,7 +112,7 @@ export function computeHealthScore(
             ? 5
             : 0;
 
-  const fmt = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+  const fmt = (n: number) => formatINR(Math.round(n));
 
   const items: HealthScoreItem[] = [
     {

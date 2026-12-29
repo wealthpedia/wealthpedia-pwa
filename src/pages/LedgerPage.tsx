@@ -4,7 +4,7 @@ import type { AppData } from './types';
 import type { Transaction } from '../types';
 import { db } from '../db';
 import { useUIStore } from '../store/uiStore';
-import { formatDate, formatINR, formatINRShort, round2 } from '../lib/format';
+import { formatDate, formatINR, formatINRShort, getCurrencyLocale, round2 } from '../lib/format';
 import { buildQuickAddTemplates } from '../lib/ledger';
 import { formatLifeHours } from '../lib/worth';
 
@@ -80,7 +80,7 @@ export function LedgerPage({ data }: { data: AppData }) {
         <div>
           <h1 className="page-title">Ledger</h1>
           <p className="page-subtitle">
-            {filtered.length.toLocaleString('en-IN')} entries match ·{' '}
+            {filtered.length.toLocaleString(getCurrencyLocale())} entries match ·{' '}
             <span className="text-ok">+{formatINRShort(totalsByType.inc, privacy)}</span> in ·{' '}
             <span>{formatINRShort(totalsByType.exp, privacy)}</span> out ·{' '}
             <span className="text-info">{formatINRShort(totalsByType.inv, privacy)}</span> invested

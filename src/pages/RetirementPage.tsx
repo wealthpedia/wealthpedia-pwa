@@ -11,7 +11,7 @@ import {
 import type { AppData } from './types';
 import { db } from '../db';
 import { computeRetirementPlan } from '../lib/retirement';
-import { formatINR, formatINRShort } from '../lib/format';
+import { formatINR, formatINRShort, getCurrencySymbol } from '../lib/format';
 
 export function RetirementPage({ data }: { data: AppData }) {
   const { retirementPlan, transactions, currentMonth, today, settings } = data;
@@ -123,7 +123,7 @@ export function RetirementPage({ data }: { data: AppData }) {
             />
           </div>
           <div className="field">
-            <label>Existing investment (₹)</label>
+            <label>Existing investment ({getCurrencySymbol()})</label>
             <input
               className="input num"
               type="number"

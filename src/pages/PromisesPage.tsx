@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react';
 import type { AppData } from './types';
 import { addTransaction, db } from '../db';
 import { evaluatePromise, getPromisePenaltyPrefix } from '../lib/promises';
-import { formatINR, formatINRShort, formatMonthShort, uuid } from '../lib/format';
+import { formatINR, formatINRShort, formatMonthShort, getCurrencySymbol, uuid } from '../lib/format';
 import { computeFutureValue } from '../lib/worth';
 import { useUIStore } from '../store/uiStore';
 
@@ -118,11 +118,11 @@ export function PromisesPage({ data }: { data: AppData }) {
             </select>
           </div>
           <div className="field">
-            <label>Monthly limit (₹)</label>
+            <label>Monthly limit ({getCurrencySymbol()})</label>
             <input className="input num" type="number" min="1" value={limit} onChange={(e) => setLimit(e.target.value)} required />
           </div>
           <div className="field">
-            <label>Penalty amount (₹)</label>
+            <label>Penalty amount ({getCurrencySymbol()})</label>
             <input className="input num" type="number" min="1" value={penalty} onChange={(e) => setPenalty(e.target.value)} required />
           </div>
         </div>
