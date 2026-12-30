@@ -6,12 +6,10 @@ import type {
   FastItem,
   Goal,
   HealthProfile,
-  JarItem,
   PromiseItem,
   RetirementPlan,
   StreakCheckIn,
   Transaction,
-  WeeklyReview,
 } from '../types';
 import { todayISO, uuid } from '../lib/format';
 import { planAutoPostFixedItems } from '../lib/calendar';
@@ -23,11 +21,9 @@ export class WealthpediaDB extends Dexie {
   healthProfile!: Table<HealthProfile, string>;
   goals!: Table<Goal, string>;
   promises!: Table<PromiseItem, string>;
-  jarItems!: Table<JarItem, string>;
   streakCheckIns!: Table<StreakCheckIn, string>;
   fasts!: Table<FastItem, string>;
   calendarItems!: Table<CalendarItem, string>;
-  weeklyReviews!: Table<WeeklyReview, string>;
   settings!: Table<AppSettings, string>;
 
   constructor() {
@@ -45,6 +41,11 @@ export class WealthpediaDB extends Dexie {
       calendarItems: 'id, &name, dueDate, kind, categoryName',
       weeklyReviews: 'id, &weekStart',
       settings: 'id',
+    });
+    // Drop deprecated cooling-off jar and weekly reviews stores for existing users.
+    this.version(2).stores({
+      jarItems: null,
+      weeklyReviews: null,
     });
   }
 }
@@ -64,8 +65,6 @@ export function makeDefaultSettings(): AppSettings {
     roundUpBoost: 1,
     roundUpCategory: 'PPF Account',
     roundUpSinceMonth: null,
-    coolingOffDefaultHours: 72,
-    coolingOffNudgeLimit: 3000,
     theme: 'system',
     appLockEnabled: false,
     appLockPinHash: null,
@@ -193,11 +192,9 @@ export async function clearAllData(): Promise<void> {
       db.transactions,
       db.goals,
       db.promises,
-      db.jarItems,
       db.streakCheckIns,
       db.fasts,
       db.calendarItems,
-      db.weeklyReviews,
     ],
     async () => {
       await Promise.all([
@@ -205,11 +202,9 @@ export async function clearAllData(): Promise<void> {
         db.transactions.clear(),
         db.goals.clear(),
         db.promises.clear(),
-        db.jarItems.clear(),
         db.streakCheckIns.clear(),
         db.fasts.clear(),
         db.calendarItems.clear(),
-        db.weeklyReviews.clear(),
       ]);
     }
   );

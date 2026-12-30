@@ -8,7 +8,6 @@ export type TransactionSource =
   | 'goal'
   | 'promise'
   | 'roundup'
-  | 'jar'
   | 'import';
 
 export type RepeatType =
@@ -20,7 +19,6 @@ export type RepeatType =
   | 'Once';
 
 export type CalendarKind = 'In' | 'Out';
-export type JarDecision = 'waiting' | 'bought' | 'rescued';
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 export interface BaseRecord {
@@ -83,16 +81,6 @@ export interface PromiseItem extends BaseRecord {
   sinceMonth: string; // YYYY-MM
 }
 
-export interface JarItem extends BaseRecord {
-  item: string;
-  amount: number;
-  categoryName: string;
-  parkedAt: number; // epoch ms
-  waitHours: number;
-  decision: JarDecision;
-  rescuedTo: string;
-}
-
 export interface StreakCheckIn extends BaseRecord {
   date: string; // YYYY-MM-DD unique
 }
@@ -115,13 +103,6 @@ export interface CalendarItem extends BaseRecord {
   categoryName: string;
 }
 
-export interface WeeklyReview extends BaseRecord {
-  weekStart: string; // Monday YYYY-MM-DD unique
-  reviewedAt: number;
-  decision: string | null;
-  kept: 'yes' | 'no' | null;
-}
-
 export interface AppSettings extends BaseRecord {
   id: 'default';
   workHoursPerMonth: number;
@@ -131,8 +112,6 @@ export interface AppSettings extends BaseRecord {
   roundUpBoost: 1 | 2 | 3;
   roundUpCategory: string;
   roundUpSinceMonth: string | null;
-  coolingOffDefaultHours: 12 | 24 | 48 | 72 | 120 | 168;
-  coolingOffNudgeLimit: number;
   theme: ThemePreference;
   appLockEnabled: boolean;
   appLockPinHash: string | null;
@@ -151,12 +130,10 @@ export type RouteId =
   | 'dashboard'
   | 'calendar'
   | 'insights'
-  | 'weekly-review'
   | 'monthly-score'
   | 'streaks'
   | 'ledger'
   | 'small-leaks'
-  | 'cooling-off'
   | 'goals'
   | 'promises'
   | 'round-up'

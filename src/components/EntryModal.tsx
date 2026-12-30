@@ -4,7 +4,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  Clock,
   Plus,
   Repeat,
   Search,
@@ -20,7 +19,6 @@ import {
   formatMonth,
   getCurrencySymbol,
   todayISO,
-  uuid,
 } from '../lib/format';
 import {
   buildQuickAddTemplates,
@@ -179,12 +177,6 @@ export function EntryModal({
   const validAmount = Number.isFinite(numAmount) && numAmount > 0;
   const effectiveCatName = categoryName || suggestedCat || '';
   const chosenCat = categories.find((c) => c.name === effectiveCatName);
-  const showParkNudge =
-    !editing &&
-    settings.coolingOffNudgeLimit > 0 &&
-    validAmount &&
-    chosenCat?.type === 'Expense' &&
-    numAmount >= settings.coolingOffNudgeLimit;
 
   const handleSave = async (keepOpen: boolean) => {
     setError(null);
@@ -249,28 +241,6 @@ export function EntryModal({
     } finally {
       setSaving(false);
     }
-  };
-
-  const handlePark = async () => {
-    if (!validAmount || !chosenCat) return;
-    const now = Date.now();
-    await db.jarItems.add({
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      item: description.trim() || chosenCat.name,
-      amount: Math.round(numAmount * 100) / 100,
-      categoryName: chosenCat.name,
-      parkedAt: now,
-      waitHours: settings.coolingOffDefaultHours,
-      decision: 'waiting',
-      rescuedTo: '',
-    });
-    pushToast({
-      text: `Parked for ${settings.coolingOffDefaultHours} hrs in Cooling-off jar.`,
-      tone: 'info',
-    });
-    closeEntryModal();
   };
 
   return (
@@ -589,23 +559,6 @@ export function EntryModal({
               required
             />
           </div>
-
-          {/* Cooling-off nudge */}
-          {showParkNudge && (
-            <div className="banner banner-warn">
-              <span style={{ fontSize: 12.5 }}>
-                <strong>{formatINR(numAmount, { privacy: settings.privacyMode })}</strong> expense.
-                Haven&apos;t bought it yet? Sleep on it.
-              </span>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={handlePark}
-              >
-                <Clock size={14} /> Park {settings.coolingOffDefaultHours}h
-              </button>
-            </div>
-          )}
 
           {error && (
             <div className="banner banner-err" role="alert">

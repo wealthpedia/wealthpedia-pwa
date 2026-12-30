@@ -186,11 +186,9 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     healthProfile,
     goals,
     promises,
-    jarItems,
     streakCheckIns,
     fasts,
     calendarItems,
-    weeklyReviews,
     settings,
   ] = await Promise.all([
     db.categories.toArray(),
@@ -199,11 +197,9 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     db.healthProfile.toArray(),
     db.goals.toArray(),
     db.promises.toArray(),
-    db.jarItems.toArray(),
     db.streakCheckIns.toArray(),
     db.fasts.toArray(),
     db.calendarItems.toArray(),
-    db.weeklyReviews.toArray(),
     db.settings.toArray(),
   ]);
 
@@ -217,11 +213,9 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
       healthProfile: normalizeForExport('healthProfile', healthProfile as unknown as Record<string, unknown>[]),
       goals: goals as unknown as Record<string, unknown>[],
       promises: normalizeForExport('promises', promises as unknown as Record<string, unknown>[]),
-      jarItems: jarItems as unknown as Record<string, unknown>[],
       streakCheckIns: streakCheckIns as unknown as Record<string, unknown>[],
       fasts: fasts as unknown as Record<string, unknown>[],
       calendarItems: calendarItems as unknown as Record<string, unknown>[],
-      weeklyReviews: weeklyReviews as unknown as Record<string, unknown>[],
       settings: normalizeForExport('settings', settings as unknown as Record<string, unknown>[]),
     },
   };
@@ -320,11 +314,9 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       db.healthProfile,
       db.goals,
       db.promises,
-      db.jarItems,
       db.streakCheckIns,
       db.fasts,
       db.calendarItems,
-      db.weeklyReviews,
       db.settings,
     ],
     async () => {
@@ -335,11 +327,9 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
         db.healthProfile.clear(),
         db.goals.clear(),
         db.promises.clear(),
-        db.jarItems.clear(),
         db.streakCheckIns.clear(),
         db.fasts.clear(),
         db.calendarItems.clear(),
-        db.weeklyReviews.clear(),
         db.settings.clear(),
       ]);
       if (t.categories?.length) await db.categories.bulkPut(t.categories as never[]);
@@ -348,11 +338,9 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       if (t.healthProfile?.length) await db.healthProfile.bulkPut(t.healthProfile as never[]);
       if (t.goals?.length) await db.goals.bulkPut(t.goals as never[]);
       if (t.promises?.length) await db.promises.bulkPut(t.promises as never[]);
-      if (t.jarItems?.length) await db.jarItems.bulkPut(t.jarItems as never[]);
       if (t.streakCheckIns?.length) await db.streakCheckIns.bulkPut(t.streakCheckIns as never[]);
       if (t.fasts?.length) await db.fasts.bulkPut(t.fasts as never[]);
       if (t.calendarItems?.length) await db.calendarItems.bulkPut(t.calendarItems as never[]);
-      if (t.weeklyReviews?.length) await db.weeklyReviews.bulkPut(t.weeklyReviews as never[]);
       if (t.settings?.length) await db.settings.bulkPut(t.settings as never[]);
     }
   );

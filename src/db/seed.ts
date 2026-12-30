@@ -3,10 +3,8 @@ import type {
   CalendarItem,
   Category,
   Goal,
-  JarItem,
   PromiseItem,
   Transaction,
-  WeeklyReview,
 } from '../types';
 import {
   addDays,
@@ -14,7 +12,6 @@ import {
   addMonthsToMonth,
   daysInMonth,
   listMonthsBetween,
-  mondayOfWeek,
   todayISO,
   uuid,
 } from '../lib/format';
@@ -356,67 +353,6 @@ export async function loadDemoData(): Promise<void> {
     },
   ];
 
-  const jarItems: JarItem[] = [
-    {
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      item: 'Mechanical keyboard',
-      amount: 7999,
-      categoryName: 'Shopping',
-      parkedAt: now - 78 * 3600 * 1000, // ready!
-      waitHours: 72,
-      decision: 'waiting',
-      rescuedTo: '',
-    },
-    {
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      item: 'Noise-cancelling headphones',
-      amount: 14990,
-      categoryName: 'Shopping',
-      parkedAt: now - 16 * 3600 * 1000, // waiting
-      waitHours: 72,
-      decision: 'waiting',
-      rescuedTo: '',
-    },
-    {
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      item: 'Designer sneakers',
-      amount: 6499,
-      categoryName: 'Shopping',
-      parkedAt: now - 18 * 86400 * 1000,
-      waitHours: 72,
-      decision: 'rescued',
-      rescuedTo: 'PPF Account',
-    },
-  ];
-
-  const prevMonday = addDays(mondayOfWeek(today), -7);
-  const weeklyReviews: WeeklyReview[] = [
-    {
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      weekStart: addDays(prevMonday, -7),
-      reviewedAt: now - 9 * 86400 * 1000,
-      decision: 'Park the next Want over ₹3,000 in the Cooling-off jar first',
-      kept: 'yes',
-    },
-    {
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      weekStart: prevMonday,
-      reviewedAt: now - 2 * 86400 * 1000,
-      decision: 'Nothing to change: this week was fine',
-      kept: null,
-    },
-  ];
-
   await db.transaction(
     'rw',
     [
@@ -425,8 +361,6 @@ export async function loadDemoData(): Promise<void> {
       db.calendarItems,
       db.goals,
       db.promises,
-      db.jarItems,
-      db.weeklyReviews,
       db.streakCheckIns,
       db.fasts,
       db.settings,
@@ -440,8 +374,6 @@ export async function loadDemoData(): Promise<void> {
         db.calendarItems.clear(),
         db.goals.clear(),
         db.promises.clear(),
-        db.jarItems.clear(),
-        db.weeklyReviews.clear(),
         db.streakCheckIns.clear(),
         db.fasts.clear(),
       ]);
@@ -450,8 +382,6 @@ export async function loadDemoData(): Promise<void> {
       await db.calendarItems.bulkAdd(calendarItems);
       await db.goals.bulkAdd(goals);
       await db.promises.bulkAdd(promises);
-      await db.jarItems.bulkAdd(jarItems);
-      await db.weeklyReviews.bulkAdd(weeklyReviews);
 
       const ret = makeDefaultRetirementPlan();
       ret.existingInvestment = 7200000;

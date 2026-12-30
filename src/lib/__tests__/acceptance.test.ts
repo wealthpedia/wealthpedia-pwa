@@ -18,11 +18,6 @@ import { computeStreaks } from '../streaks';
 import { computeLifestyleCreep } from '../creep';
 import { computeSmallLeaks } from '../leaks';
 import {
-  computeWeeklyReview,
-  getReviewWeekStart,
-  shouldShowReviewCardOnDashboard,
-} from '../review';
-import {
   configureCurrencyForLocale,
   formatINR,
   formatINRShort,
@@ -279,24 +274,6 @@ describe('Section 15 Acceptance Tests', () => {
     const r = computeSmallLeaks(txs, '2026-12-15', 200, []);
     expect(r.current.count).toBe(2);
     expect(r.current.total).toBe(350);
-  });
-
-  it('Test 21: Weekly review window on Sunday vs Wednesday', () => {
-    expect(getReviewWeekStart('2026-12-06')).toBe('2026-11-30');
-    expect(shouldShowReviewCardOnDashboard('2026-12-06')).toBe(true);
-    expect(shouldShowReviewCardOnDashboard('2026-12-09')).toBe(false);
-  });
-
-  it('Test 22: Weekly review win and goal choice', () => {
-    const txs: Transaction[] = [
-      // Prior week usual = 10000
-      makeTx({ date: '2026-11-25', description: 'Spend', amount: 10000, categoryName: 'Food' }),
-      // Reviewed week (30 Nov - 6 Dec) = 8000
-      makeTx({ date: '2026-12-02', description: 'Spend', amount: 8000, categoryName: 'Food' }),
-    ];
-    const r = computeWeeklyReview(txs, [], '2026-12-06', 3000);
-    expect(r.winMessage).toBe('You spent ₹2,000 less than in a usual week.');
-    expect(r.choices.some((c) => c.label === 'Move ₹2,000 you kept this week into a savings goal')).toBe(true);
   });
 
   it('Test 23 & 24: Looks paid matching within ±20%', () => {

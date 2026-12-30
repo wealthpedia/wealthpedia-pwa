@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   Banknote,
   ChevronRight,
-  Clock,
   Pencil,
   PiggyBank,
   Repeat,
@@ -22,7 +21,6 @@ import { useUIStore } from '../store/uiStore';
 import { addTransaction, db, ensureRefundCategory, updateSettings } from '../db';
 import {
   addMonthsToMonth,
-  formatCountdown,
   formatDate,
   formatDateShort,
   formatINR,
@@ -45,7 +43,6 @@ import { getPendingCheckInItems } from '../lib/worth';
 import { computeRoundUpHistory } from '../lib/roundup';
 import { computeLifestyleCreep } from '../lib/creep';
 import { evaluatePromise, getPromisePenaltyPrefix } from '../lib/promises';
-import { computeWeeklyReview } from '../lib/review';
 import { exportJsonBackup } from '../lib/backup';
 
 function bandBadgeClass(band: string): string {
@@ -78,9 +75,7 @@ export function DashboardPage({ data }: { data: AppData }) {
     categories,
     transactions,
     calendarItems,
-    jarItems,
     promises,
-    weeklyReviews,
     settings,
   } = data;
 
@@ -221,22 +216,6 @@ export function DashboardPage({ data }: { data: AppData }) {
   );
   const alertPromises = promiseViews.filter(
     (v) => v.unpaidMonths.length > 0 || v.currentRatio >= 0.8
-  );
-
-  const review = useMemo(
-    () =>
-      computeWeeklyReview(
-        transactions,
-        weeklyReviews,
-        today,
-        settings.coolingOffNudgeLimit
-      ),
-    [transactions, weeklyReviews, today, settings.coolingOffNudgeLimit]
-  );
-
-  const parkedJar = jarItems.filter((j) => j.decision === 'waiting');
-  const readyJar = parkedJar.filter(
-    (j) => Date.now() >= j.parkedAt + j.waitHours * 3600000
   );
 
   const daysSinceBackup = settings.lastBackupAt
@@ -655,55 +634,30 @@ export function DashboardPage({ data }: { data: AppData }) {
         </div>
       </section>
 
-      {/* Lifestyle creep & Cooling-off jar (above Recent activity) */}
-      {isCurrentMonth && (showCreepBanner || parkedJar.length > 0) && (
+      {/* Lifestyle creep alert (above Recent activity) */}
+      {isCurrentMonth && showCreepBanner && (
         <div className="stack" style={{ gap: 10 }}>
-          {showCreepBanner && (
-            <div className="banner banner-warn">
-              <div className="row-wrap">
-                <AlertTriangle size={16} />
-                <span>
-                  Lifestyle creep: <strong>{creep.creeping[0].categoryName}</strong> adding{' '}
-                  {formatINR(creep.totalExtraPerMonth, { privacy })}/mo.
-                </span>
-              </div>
-              <div className="row-wrap">
-                <button className="btn btn-sm" onClick={() => setRoute('insights')}>
-                  See all
-                </button>
-                <button
-                  className="icon-btn surface"
-                  aria-label="Dismiss lifestyle creep alert"
-                  onClick={() => updateSettings({ creepDismissedMonth: currentMonth })}
-                >
-                  <X size={16} />
-                </button>
-              </div>
+          <div className="banner banner-warn">
+            <div className="row-wrap">
+              <AlertTriangle size={16} />
+              <span>
+                Lifestyle creep: <strong>{creep.creeping[0].categoryName}</strong> adding{' '}
+                {formatINR(creep.totalExtraPerMonth, { privacy })}/mo.
+              </span>
             </div>
-          )}
-
-          {parkedJar.length > 0 && (
-            <div className="card card-compact">
-              <div className="row-between" style={{ flexWrap: 'wrap' }}>
-                <div className="row-wrap">
-                  <Clock size={17} className="text-info" />
-                  <div>
-                    <div className="card-title" style={{ fontSize: 14 }}>
-                      Cooling-off jar: {parkedJar.length} parked
-                    </div>
-                    <div className="card-desc">
-                      {readyJar[0]
-                        ? `"${readyJar[0].item}" (${formatINR(readyJar[0].amount, { privacy })}) ready to decide`
-                        : `${parkedJar[0].item} · ${formatCountdown(parkedJar[0].parkedAt + parkedJar[0].waitHours * 3600000 - Date.now())}`}
-                    </div>
-                  </div>
-                </div>
-                <button className="btn btn-sm" onClick={() => setRoute('cooling-off')}>
-                  Open
-                </button>
-              </div>
+            <div className="row-wrap">
+              <button className="btn btn-sm" onClick={() => setRoute('insights')}>
+                See all
+              </button>
+              <button
+                className="icon-btn surface"
+                aria-label="Dismiss lifestyle creep alert"
+                onClick={() => updateSettings({ creepDismissedMonth: currentMonth })}
+              >
+                <X size={16} />
+              </button>
             </div>
-          )}
+          </div>
         </div>
       )}
 
@@ -866,26 +820,6 @@ export function DashboardPage({ data }: { data: AppData }) {
       {/* Actionable Reminders (below the fold) */}
       {isCurrentMonth && (
         <div className="stack" style={{ gap: 10, marginTop: 4 }}>
-          {review.showDashboardCard && (
-            <div className="card card-compact" style={{ borderColor: 'var(--accent)' }}>
-              <div className="row-between" style={{ flexWrap: 'wrap' }}>
-                <div>
-                  <div className="card-title">60-second weekly review ready</div>
-                  <div className="card-desc">
-                    {formatDateShort(review.weekStart)} – {formatDateShort(review.weekEnd)}
-                    {review.reviewStreak > 0 ? ` · ${review.reviewStreak} weeks in a row` : ''}
-                  </div>
-                </div>
-                <button
-                  className="btn btn-primary btn-sm"
-                  onClick={() => setRoute('weekly-review')}
-                >
-                  Start review
-                </button>
-              </div>
-            </div>
-          )}
-
           {settings.roundUpEnabled && roundUp.readyToSweep.length > 0 && (
             <div className="card card-compact">
               <div className="row-between" style={{ flexWrap: 'wrap' }}>

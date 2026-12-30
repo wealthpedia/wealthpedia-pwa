@@ -10,14 +10,13 @@ export interface MonthlyTotal {
 }
 
 export function isSavingsMove(tx: Transaction): boolean {
-  if (tx.source === 'goal' || tx.source === 'roundup' || tx.source === 'promise' || tx.source === 'jar') {
+  if (tx.source === 'goal' || tx.source === 'roundup' || tx.source === 'promise') {
     return true;
   }
   const desc = tx.description.trim();
   return (
     desc.startsWith('Goal:') ||
     desc.startsWith('Round-up (') ||
-    desc.startsWith('Rescued:') ||
     desc.startsWith('Pact penalty:')
   );
 }

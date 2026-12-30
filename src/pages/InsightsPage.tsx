@@ -15,7 +15,6 @@ import {
   CalendarClock,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Droplets,
   Flame,
   Handshake,
@@ -23,7 +22,6 @@ import {
   PieChart,
   ReceiptText,
   Repeat,
-  Sun,
   Table2,
   Target,
 } from 'lucide-react';
@@ -63,11 +61,9 @@ const PIE_CIRC = 2 * Math.PI * 26;
 const ANALYTICS_HUB: { id: RouteId; title: string; sub: string; icon: typeof Award }[] = [
   { id: 'auto-budget', title: 'Budget', sub: '6-mo avg targets', icon: PieChart },
   { id: 'monthly-score', title: 'Money score', sub: 'Momentum · 5 pillars', icon: Award },
-  { id: 'weekly-review', title: 'Weekly review', sub: '60-sec check-in', icon: Sun },
   { id: 'streaks', title: 'Streaks', sub: 'Daily heatmap', icon: Flame },
   { id: 'ledger', title: 'Ledger', sub: 'All entries', icon: BookOpen },
   { id: 'small-leaks', title: 'Small leaks', sub: 'Micro spends', icon: Droplets },
-  { id: 'cooling-off', title: 'Cooling-off', sub: 'Parked buys', icon: Clock },
   { id: 'calendar', title: 'Money calendar', sub: 'Bills & SIPs', icon: CalendarClock },
   { id: 'goals', title: 'Savings goals', sub: 'Targets', icon: Target },
   { id: 'promises', title: 'Promises', sub: 'Habit rules', icon: Handshake },

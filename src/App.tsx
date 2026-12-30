@@ -9,12 +9,10 @@ import { AppLockScreen } from './components/AppLockScreen';
 import { DashboardPage } from './pages/DashboardPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { InsightsPage } from './pages/InsightsPage';
-import { WeeklyReviewPage } from './pages/WeeklyReviewPage';
 import { MonthlyScorePage } from './pages/MonthlyScorePage';
 import { StreaksPage } from './pages/StreaksPage';
 import { LedgerPage } from './pages/LedgerPage';
 import { SmallLeaksPage } from './pages/SmallLeaksPage';
-import { CoolingOffPage } from './pages/CoolingOffPage';
 import { GoalsPage } from './pages/GoalsPage';
 import { PromisesPage } from './pages/PromisesPage';
 import { RoundUpPage } from './pages/RoundUpPage';
@@ -108,8 +106,6 @@ export function App() {
         return <CalendarPage data={data} />;
       case 'insights':
         return <InsightsPage data={data} />;
-      case 'weekly-review':
-        return <WeeklyReviewPage data={data} />;
       case 'monthly-score':
         return <MonthlyScorePage data={data} />;
       case 'streaks':
@@ -118,8 +114,6 @@ export function App() {
         return <LedgerPage data={data} />;
       case 'small-leaks':
         return <SmallLeaksPage data={data} />;
-      case 'cooling-off':
-        return <CoolingOffPage data={data} />;
       case 'goals':
         return <GoalsPage data={data} />;
       case 'promises':

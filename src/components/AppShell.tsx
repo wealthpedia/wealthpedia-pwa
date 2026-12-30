@@ -15,12 +15,10 @@ import { formatMonthShort } from '../lib/format';
 
 const ROUTE_TITLES: Partial<Record<RouteId, string>> = {
   calendar: 'Money calendar',
-  'weekly-review': 'Weekly review',
   'monthly-score': 'Money score',
   streaks: 'Streaks',
   ledger: 'Ledger',
   'small-leaks': 'Small leaks',
-  'cooling-off': 'Cooling-off jar',
   goals: 'Savings goals',
   promises: 'Promises',
   'round-up': 'Round Up',
