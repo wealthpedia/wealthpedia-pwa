@@ -237,10 +237,8 @@ export async function exportJsonBackup(passphrase?: string): Promise<string> {
   const plain = JSON.stringify(payload, null, 2);
   const isEnc = Boolean(passphrase && passphrase.length > 0);
   const output = isEnc ? await encryptBackupJson(plain, passphrase!) : plain;
-  const filename = isEnc
-    ? `wealthpedia-backup-${todayISO()}.enc.json`
-    : `wealthpedia-backup-${todayISO()}.json`;
-  const file = new File([output], filename, { type: 'application/json' });
+  const filename = `wealthpedia-backup-${todayISO()}.wpbak`;
+  const file = new File([output], filename, { type: 'application/octet-stream' });
 
   await updateSettings({ lastBackupAt: Date.now(), backupBannerDismissedAt: null });
 
@@ -385,6 +383,17 @@ export async function exportAllTablesExcel(): Promise<string> {
     XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
   }
   const filename = `wealthpedia-export-${todayISO()}.xlsx`;
-  XLSX.writeFile(wb, filename);
+  const data = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const file = new File([data], filename, { type: mime });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Wealthpedia Excel Export' });
+      return filename;
+    } catch {
+      // Fallback to direct download if cancelled or unsupported
+    }
+  }
+  downloadBlob(file, filename);
   return filename;
 }

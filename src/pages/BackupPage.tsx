@@ -2,12 +2,9 @@ import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
-  Cloud,
   CloudUpload,
-  FolderOpen,
-  HardDriveDownload,
   Lock,
-  Smartphone,
+  ShieldCheck,
   Table2,
 } from 'lucide-react';
 import type { AppData } from './types';
@@ -15,22 +12,28 @@ import { exportAllTablesExcel, exportJsonBackup } from '../lib/backup';
 import { getCurrencyLocale } from '../lib/format';
 import { useUIStore } from '../store/uiStore';
 
-type DestId = 'icloud' | 'gdrive' | 'dropbox' | 'onedrive' | 'device' | 'excel';
+type FormatId = 'wpbak' | 'excel';
 
-interface DestOption {
-  id: DestId;
+interface FormatOption {
+  id: FormatId;
   label: string;
   sub: string;
-  icon: typeof Cloud;
+  icon: typeof Lock;
 }
 
-const DESTINATIONS: DestOption[] = [
-  { id: 'icloud', label: 'iCloud', sub: 'iCloud Drive · Encrypted sync', icon: Cloud },
-  { id: 'gdrive', label: 'Google Drive', sub: 'Sync encrypted file to Drive', icon: HardDriveDownload },
-  { id: 'dropbox', label: 'Dropbox', sub: 'Save to Dropbox Apps folder', icon: FolderOpen },
-  { id: 'onedrive', label: 'OneDrive', sub: 'Sync encrypted file to OneDrive', icon: Cloud },
-  { id: 'device', label: 'Device storage', sub: 'Save encrypted file locally', icon: Smartphone },
-  { id: 'excel', label: 'Export to Excel', sub: 'Download .xlsx spreadsheet', icon: Table2 },
+const FORMATS: FormatOption[] = [
+  {
+    id: 'wpbak',
+    label: 'Encrypted backup (.wpbak)',
+    sub: 'AES-256 protected · Save to iCloud Drive, Files, or Drive',
+    icon: ShieldCheck,
+  },
+  {
+    id: 'excel',
+    label: 'Excel workbook (.xlsx)',
+    sub: 'Readable spreadsheet · View or share anywhere',
+    icon: Table2,
+  },
 ];
 
 export function BackupPage({ data }: { data: AppData }) {
@@ -38,7 +41,7 @@ export function BackupPage({ data }: { data: AppData }) {
   const setRoute = useUIStore((s) => s.setRoute);
   const pushToast = useUIStore((s) => s.pushToast);
 
-  const [selected, setSelected] = useState<DestId>('icloud');
+  const [selected, setSelected] = useState<FormatId>('wpbak');
   const [busy, setBusy] = useState(false);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
   const [justBackedUp, setJustBackedUp] = useState(false);
@@ -65,39 +68,33 @@ export function BackupPage({ data }: { data: AppData }) {
         })}`
       : 'Last backup: Never';
 
-  const selectedOption = DESTINATIONS.find((d) => d.id === selected) ?? DESTINATIONS[0];
-
   const handleStart = async () => {
     if (busy) return;
     setBusy(true);
     try {
       if (selected === 'excel') {
-        await exportAllTablesExcel();
-        setDoneMsg(`Exported to Excel (.xlsx) · ${approxKb} KB.`);
+        const fn = await exportAllTablesExcel();
+        setDoneMsg(`Ready: ${fn} · Choose Save to Files → iCloud Drive in the Share sheet.`);
         setJustBackedUp(true);
-        pushToast({ text: 'Exported Excel backup.', tone: 'ok' });
+        pushToast({ text: 'Excel workbook exported.', tone: 'ok' });
       } else {
         const pass = window.prompt(
-          `Enter a passphrase (min 6 chars) to encrypt your backup (AES-256-GCM) for ${selectedOption.label}.\nLeave blank and press OK for a plain JSON backup.`
+          'Enter a passphrase (min 6 chars) to encrypt your .wpbak backup (AES-256-GCM).\nCompatible with the Wealthpedia Android/iOS app.'
         );
         if (pass === null) {
           setBusy(false);
           return;
         }
         const trimmed = pass.trim();
-        if (trimmed.length > 0 && trimmed.length < 6) {
+        if (trimmed.length < 6) {
           pushToast({ text: 'Passphrase must be at least 6 characters.', tone: 'warn' });
           setBusy(false);
           return;
         }
-        await exportJsonBackup(trimmed.length >= 6 ? trimmed : undefined);
+        const fn = await exportJsonBackup(trimmed);
         setJustBackedUp(true);
-        setDoneMsg(
-          selected === 'device'
-            ? `File saved to device · ${approxKb} KB.`
-            : `Backup saved for ${selectedOption.label} · ${approxKb} KB.`
-        );
-        pushToast({ text: `Backup ready for ${selectedOption.label}.`, tone: 'ok' });
+        setDoneMsg(`Ready: ${fn} (${approxKb} KB) · Choose Save to Files → iCloud Drive in the Share sheet.`);
+        pushToast({ text: 'Encrypted .wpbak backup created.', tone: 'ok' });
       }
     } catch {
       pushToast({ text: 'Could not create backup. Please try again.', tone: 'err' });
@@ -153,11 +150,11 @@ export function BackupPage({ data }: { data: AppData }) {
         </div>
       </section>
 
-      {/* Destination */}
+      {/* Format */}
       <div className="stack-sm" style={{ gap: 8 }}>
-        <div className="set-section-label" style={{ margin: '0 2px' }}>Destination</div>
-        <div className="set-card" role="radiogroup" aria-label="Backup destination">
-          {DESTINATIONS.map((opt) => {
+        <div className="set-section-label" style={{ margin: '0 2px' }}>Backup format</div>
+        <div className="set-card" role="radiogroup" aria-label="Backup format">
+          {FORMATS.map((opt) => {
             const Icon = opt.icon;
             const active = selected === opt.id;
             return (
@@ -197,11 +194,15 @@ export function BackupPage({ data }: { data: AppData }) {
             <Lock size={20} />
           </span>
           <div>
-            <div className="set-row-title">End-to-end encryption</div>
-            <div className="set-row-sub">AES-256 enabled for all files</div>
+            <div className="set-row-title">Save anywhere via Share Sheet</div>
+            <div className="set-row-sub">
+              Pick <strong>Save to Files → iCloud Drive</strong> or Google Drive when prompted
+            </div>
           </div>
         </div>
-        <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ok)' }}>Active</span>
+        <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ok)', flexShrink: 0 }}>
+          AES-256
+        </span>
       </section>
 
       {/* Inline confirmation banner */}
@@ -227,7 +228,7 @@ export function BackupPage({ data }: { data: AppData }) {
           disabled={busy}
           onClick={handleStart}
         >
-          {busy ? 'Backing up…' : 'Start backup'}
+          {busy ? 'Creating…' : 'Create & save'}
         </button>
       </footer>
     </div>

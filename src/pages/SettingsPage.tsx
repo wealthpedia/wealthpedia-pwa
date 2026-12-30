@@ -305,14 +305,14 @@ export function SettingsPage({ data }: { data: AppData }) {
       <div className="set-card">
         <div className="set-row">
           <div>
-            <div className="set-row-title">Automatic backup</div>
-            <div className="set-row-sub">Daily cloud sync at 2:00 AM</div>
+            <div className="set-row-title">Automatic backup reminder</div>
+            <div className="set-row-sub">Remind you to save a fresh copy</div>
           </div>
           <button
             type="button"
             role="switch"
             className="set-switch"
-            aria-label="Automatic backup"
+            aria-label="Automatic backup reminder"
             aria-checked={Boolean(settings.autoBackupEnabled)}
             onClick={() =>
               updateSettings({
@@ -351,7 +351,7 @@ export function SettingsPage({ data }: { data: AppData }) {
         <input
           ref={jsonRef}
           type="file"
-          accept=".json"
+          accept=".wpbak,.json"
           style={{ display: 'none' }}
           onChange={async (e) => {
             const f = e.target.files?.[0];
@@ -384,7 +384,7 @@ export function SettingsPage({ data }: { data: AppData }) {
             <span className="set-row-icon"><CloudDownload size={20} /></span>
             <span>
               <div className="set-row-title">Restore from backup</div>
-              <div className="set-row-sub">Recover from latest cloud snapshot</div>
+              <div className="set-row-sub">Select a .wpbak or legacy .json file</div>
             </span>
           </span>
           <ChevronRight size={18} className="text-muted" />
