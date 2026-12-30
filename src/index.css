@@ -646,8 +646,40 @@ h1, h2, h3, h4, p {
 .activity-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.activity-action-icons {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+  margin-left: auto;
+}
+.verdict-capsule {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.verdict-worth {
+  color: var(--ok);
+  background: var(--ok-bg);
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+}
+.verdict-meh {
+  color: var(--warn);
+  background: var(--warn-bg);
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+}
+.verdict-regret {
+  color: var(--err);
+  background: var(--err-bg);
+  border-color: color-mix(in srgb, var(--err) 35%, transparent);
 }
 .activity-act-btn {
   appearance: none;

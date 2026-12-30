@@ -749,7 +749,6 @@ export function DashboardPage({ data }: { data: AppData }) {
                       <div className="activity-desc">{tx.description}</div>
                       <div className="activity-meta">
                         {tx.categoryName} · {formatDateShort(tx.date)}
-                        {tx.verdict ? ` · ${tx.verdict}` : ''}
                       </div>
                     </div>
 
@@ -761,35 +760,50 @@ export function DashboardPage({ data }: { data: AppData }) {
                   <div className="activity-divider" />
 
                   <div className="activity-actions">
-                    <button
-                      type="button"
-                      className="activity-act-btn"
-                      aria-label={`Edit ${tx.description}`}
-                      title="Edit entry"
-                      onClick={() => openAddEntry({ editingTx: tx })}
-                    >
-                      <Pencil size={16} strokeWidth={1.9} />
-                    </button>
-                    <button
-                      type="button"
-                      className="activity-act-btn danger"
-                      aria-label={`Delete ${tx.description}`}
-                      title="Delete entry"
-                      onClick={() => handleDeleteTx(tx)}
-                    >
-                      <Trash2 size={16} strokeWidth={1.9} />
-                    </button>
-                    {kind === 'exp' && (
+                    {tx.verdict && (
+                      <span
+                        className={`verdict-capsule ${
+                          tx.verdict === 'Worth it'
+                            ? 'verdict-worth'
+                            : tx.verdict === 'Meh'
+                              ? 'verdict-meh'
+                              : 'verdict-regret'
+                        }`}
+                      >
+                        {tx.verdict}
+                      </span>
+                    )}
+                    <div className="activity-action-icons">
                       <button
                         type="button"
                         className="activity-act-btn"
-                        aria-label={tx.verdict ? `Clear verdict on ${tx.description}` : `Mark ${tx.description} Worth it`}
-                        title={tx.verdict ? `Undo verdict (${tx.verdict})` : 'Quick mark Worth it'}
-                        onClick={() => handleToggleVerdict(tx)}
+                        aria-label={`Edit ${tx.description}`}
+                        title="Edit entry"
+                        onClick={() => openAddEntry({ editingTx: tx })}
                       >
-                        <Undo2 size={16} strokeWidth={1.9} />
+                        <Pencil size={16} strokeWidth={1.9} />
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        className="activity-act-btn danger"
+                        aria-label={`Delete ${tx.description}`}
+                        title="Delete entry"
+                        onClick={() => handleDeleteTx(tx)}
+                      >
+                        <Trash2 size={16} strokeWidth={1.9} />
+                      </button>
+                      {kind === 'exp' && (
+                        <button
+                          type="button"
+                          className="activity-act-btn"
+                          aria-label={tx.verdict ? `Clear verdict on ${tx.description}` : `Mark ${tx.description} Worth it`}
+                          title={tx.verdict ? `Undo verdict (${tx.verdict})` : 'Quick mark Worth it'}
+                          onClick={() => handleToggleVerdict(tx)}
+                        >
+                          <Undo2 size={16} strokeWidth={1.9} />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </article>
               );
