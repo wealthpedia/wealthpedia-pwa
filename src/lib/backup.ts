@@ -221,7 +221,7 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
   };
 }
 
-function downloadBlob(blob: Blob, filename: string): void {
+export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -232,28 +232,58 @@ function downloadBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function exportJsonBackup(passphrase?: string): Promise<string> {
+export async function prepareBackupFile(passphrase?: string): Promise<{ file: File; filename: string; isEnc: boolean }> {
   const payload = await buildBackupPayload();
   const plain = JSON.stringify(payload, null, 2);
   const isEnc = Boolean(passphrase && passphrase.length > 0);
   const output = isEnc ? await encryptBackupJson(plain, passphrase!) : plain;
   const filename = `wealthpedia-backup-${todayISO()}.wpbak`;
   const file = new File([output], filename, { type: 'application/octet-stream' });
+  return { file, filename, isEnc };
+}
 
-  await updateSettings({ lastBackupAt: Date.now(), backupBannerDismissedAt: null });
+export async function prepareExcelFile(): Promise<{ file: File; filename: string }> {
+  const XLSX = await import('xlsx');
+  const payload = await buildBackupPayload();
+  const wb = XLSX.utils.book_new();
+  for (const [name, rows] of Object.entries(payload.tables)) {
+    const ws = XLSX.utils.json_to_sheet(rows.length ? (rows as object[]) : [{}]);
+    XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
+  }
+  const filename = `wealthpedia-export-${todayISO()}.xlsx`;
+  const data = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const file = new File([data], filename, { type: mime });
+  return { file, filename };
+}
 
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({
-        files: [file],
-        title: isEnc ? 'Wealthpedia Encrypted Backup' : 'Wealthpedia Backup',
-      });
-      return filename;
-    } catch {
-      // Fallback to direct download if cancelled or unsupported
+export async function shareFileOrDownload(file: File, title: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    const canShareFiles =
+      typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] });
+    if (canShareFiles) {
+      try {
+        await navigator.share({ files: [file], title });
+        return 'shared';
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return 'cancelled';
+        }
+        // Fall through to direct download on unsupported/error
+      }
     }
   }
-  downloadBlob(file, filename);
+  downloadBlob(file, file.name);
+  return 'downloaded';
+}
+
+export async function exportJsonBackup(passphrase?: string): Promise<string> {
+  const { file, filename, isEnc } = await prepareBackupFile(passphrase);
+  await shareFileOrDownload(
+    file,
+    isEnc ? 'Wealthpedia Encrypted Backup' : 'Wealthpedia Backup'
+  );
+  await updateSettings({ lastBackupAt: Date.now(), backupBannerDismissedAt: null });
   return filename;
 }
 
@@ -375,25 +405,7 @@ export async function exportLedgerCsv(): Promise<string> {
 }
 
 export async function exportAllTablesExcel(): Promise<string> {
-  const XLSX = await import('xlsx');
-  const payload = await buildBackupPayload();
-  const wb = XLSX.utils.book_new();
-  for (const [name, rows] of Object.entries(payload.tables)) {
-    const ws = XLSX.utils.json_to_sheet(rows.length ? (rows as object[]) : [{}]);
-    XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
-  }
-  const filename = `wealthpedia-export-${todayISO()}.xlsx`;
-  const data = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
-  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-  const file = new File([data], filename, { type: mime });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'Wealthpedia Excel Export' });
-      return filename;
-    } catch {
-      // Fallback to direct download if cancelled or unsupported
-    }
-  }
-  downloadBlob(file, filename);
+  const { file, filename } = await prepareExcelFile();
+  await shareFileOrDownload(file, 'Wealthpedia Excel Export');
   return filename;
 }

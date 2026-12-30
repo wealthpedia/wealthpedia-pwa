@@ -3,12 +3,20 @@ import {
   ArrowLeft,
   CheckCircle2,
   CloudUpload,
+  Download,
   Lock,
+  Share2,
   ShieldCheck,
   Table2,
 } from 'lucide-react';
 import type { AppData } from './types';
-import { exportAllTablesExcel, exportJsonBackup } from '../lib/backup';
+import { updateSettings } from '../db';
+import {
+  downloadBlob,
+  prepareBackupFile,
+  prepareExcelFile,
+  shareFileOrDownload,
+} from '../lib/backup';
 import { getCurrencyLocale } from '../lib/format';
 import { useUIStore } from '../store/uiStore';
 
@@ -42,7 +50,9 @@ export function BackupPage({ data }: { data: AppData }) {
   const pushToast = useUIStore((s) => s.pushToast);
 
   const [selected, setSelected] = useState<FormatId>('wpbak');
+  const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
+  const [readyFile, setReadyFile] = useState<{ file: File; title: string; kb: number } | null>(null);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
   const [justBackedUp, setJustBackedUp] = useState(false);
 
@@ -68,39 +78,59 @@ export function BackupPage({ data }: { data: AppData }) {
         })}`
       : 'Last backup: Never';
 
-  const handleStart = async () => {
+  const handlePrepare = async () => {
     if (busy) return;
+    if (selected === 'wpbak' && passphrase.trim().length < 6) {
+      pushToast({ text: 'Enter a passphrase of at least 6 characters.', tone: 'warn' });
+      return;
+    }
     setBusy(true);
+    setDoneMsg(null);
+    setReadyFile(null);
     try {
       if (selected === 'excel') {
-        const fn = await exportAllTablesExcel();
-        setDoneMsg(`Ready: ${fn} · Choose Save to Files → iCloud Drive in the Share sheet.`);
-        setJustBackedUp(true);
-        pushToast({ text: 'Excel workbook exported.', tone: 'ok' });
+        const { file } = await prepareExcelFile();
+        const kb = Math.max(1, Math.round(file.size / 1024));
+        setReadyFile({ file, title: 'Wealthpedia Excel Export', kb });
       } else {
-        const pass = window.prompt(
-          'Enter a passphrase (min 6 chars) to encrypt your .wpbak backup (AES-256-GCM).\nCompatible with the Wealthpedia Android/iOS app.'
-        );
-        if (pass === null) {
-          setBusy(false);
-          return;
-        }
-        const trimmed = pass.trim();
-        if (trimmed.length < 6) {
-          pushToast({ text: 'Passphrase must be at least 6 characters.', tone: 'warn' });
-          setBusy(false);
-          return;
-        }
-        const fn = await exportJsonBackup(trimmed);
-        setJustBackedUp(true);
-        setDoneMsg(`Ready: ${fn} (${approxKb} KB) · Choose Save to Files → iCloud Drive in the Share sheet.`);
-        pushToast({ text: 'Encrypted .wpbak backup created.', tone: 'ok' });
+        const { file } = await prepareBackupFile(passphrase.trim());
+        const kb = Math.max(1, Math.round(file.size / 1024));
+        setReadyFile({ file, title: 'Wealthpedia Encrypted Backup', kb });
       }
     } catch {
-      pushToast({ text: 'Could not create backup. Please try again.', tone: 'err' });
+      pushToast({ text: 'Could not prepare backup. Please try again.', tone: 'err' });
     } finally {
       setBusy(false);
     }
+  };
+
+  // Called with ZERO awaits before navigator.share so iOS Safari keeps the user gesture!
+  const handleShare = async () => {
+    if (!readyFile) return;
+    const { file, title, kb } = readyFile;
+    const result = await shareFileOrDownload(file, title);
+    if (result === 'cancelled') return;
+    await updateSettings({ lastBackupAt: Date.now(), backupBannerDismissedAt: null });
+    setJustBackedUp(true);
+    setDoneMsg(
+      result === 'shared'
+        ? `Saved ${file.name} (${kb} KB).`
+        : `Downloaded ${file.name} (${kb} KB) to your Downloads folder.`
+    );
+    pushToast({
+      text: result === 'shared' ? 'Backup shared / saved.' : `Downloaded ${file.name}`,
+      tone: 'ok',
+    });
+  };
+
+  const handleDirectDownload = async () => {
+    if (!readyFile) return;
+    const { file, kb } = readyFile;
+    downloadBlob(file, file.name);
+    await updateSettings({ lastBackupAt: Date.now(), backupBannerDismissedAt: null });
+    setJustBackedUp(true);
+    setDoneMsg(`Downloaded ${file.name} (${kb} KB) to your Downloads folder.`);
+    pushToast({ text: `Downloaded ${file.name}`, tone: 'ok' });
   };
 
   return (
@@ -164,7 +194,11 @@ export function BackupPage({ data }: { data: AppData }) {
                 role="radio"
                 aria-checked={active}
                 className="set-row-btn"
-                onClick={() => setSelected(opt.id)}
+                onClick={() => {
+                  setSelected(opt.id);
+                  setReadyFile(null);
+                  setDoneMsg(null);
+                }}
               >
                 <span className="set-row-left">
                   <span
@@ -187,23 +221,69 @@ export function BackupPage({ data }: { data: AppData }) {
         </div>
       </div>
 
-      {/* Encryption Info */}
-      <section className="card row-between" aria-label="Security" style={{ borderRadius: 16 }}>
-        <div className="set-row-left">
-          <span className="set-row-icon">
-            <Lock size={20} />
-          </span>
-          <div>
-            <div className="set-row-title">Save anywhere via Share Sheet</div>
-            <div className="set-row-sub">
-              Pick <strong>Save to Files → iCloud Drive</strong> or Google Drive when prompted
+      {/* Inline passphrase field (replaces window.prompt so mobile gestures work cleanly) */}
+      {selected === 'wpbak' && (
+        <section className="card stack-sm" style={{ borderRadius: 16 }}>
+          <div className="row-between">
+            <div className="row-wrap" style={{ gap: 8 }}>
+              <Lock size={16} style={{ color: 'var(--accent-strong)' }} />
+              <label htmlFor="bak-pass" style={{ fontSize: 14, fontWeight: 700 }}>
+                Encryption passphrase
+              </label>
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ok)' }}>AES-256</span>
+          </div>
+          <input
+            id="bak-pass"
+            className="input"
+            type="password"
+            placeholder="Minimum 6 characters"
+            value={passphrase}
+            onChange={(e) => {
+              setPassphrase(e.target.value);
+              setReadyFile(null);
+              setDoneMsg(null);
+            }}
+          />
+          <p className="text-muted" style={{ fontSize: 12, margin: 0 }}>
+            Remember this passphrase — you&apos;ll need it to restore your `.wpbak` file.
+          </p>
+        </section>
+      )}
+
+      {/* Prepared File Ready Banner with fresh-tap Share & Download buttons */}
+      {readyFile && (
+        <section className="card stack-sm" style={{ borderRadius: 16, borderColor: 'var(--ok)' }}>
+          <div className="row-between">
+            <div>
+              <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--ok)' }}>
+                ✓ Backup ready to save
+              </div>
+              <div className="text-muted" style={{ fontSize: 12.5 }}>
+                {readyFile.file.name} · {readyFile.kb} KB
+              </div>
             </div>
           </div>
-        </div>
-        <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ok)', flexShrink: 0 }}>
-          AES-256
-        </span>
-      </section>
+          <div className="bak-actions">
+            <button
+              type="button"
+              className="record-btn record-btn-save"
+              style={{ gap: 6 }}
+              onClick={handleShare}
+            >
+              <Share2 size={15} /> Save to Files
+            </button>
+            <button
+              type="button"
+              className="record-btn record-btn-cancel"
+              style={{ gap: 6 }}
+              onClick={handleDirectDownload}
+            >
+              <Download size={15} /> Download
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Inline confirmation banner */}
       {doneMsg && (
@@ -225,10 +305,10 @@ export function BackupPage({ data }: { data: AppData }) {
         <button
           type="button"
           className="record-btn record-btn-save"
-          disabled={busy}
-          onClick={handleStart}
+          disabled={busy || (selected === 'wpbak' && passphrase.trim().length < 6)}
+          onClick={handlePrepare}
         >
-          {busy ? 'Creating…' : 'Create & save'}
+          {busy ? 'Preparing…' : readyFile ? 'Re-create backup' : 'Prepare backup'}
         </button>
       </footer>
     </div>
