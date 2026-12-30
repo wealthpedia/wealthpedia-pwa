@@ -46,26 +46,11 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
     <div className="stack" style={{ gap: 18 }}>
       <div className="page-header">
         <div>
-          <div className="row-wrap" style={{ gap: 8 }}>
-            <h1 className="page-title">Money score</h1>
-            <span className="badge badge-info">Momentum · v1</span>
-          </div>
+          <h1 className="page-title">Money score</h1>
           <p className="page-subtitle">
             0–100 transaction-driven score across 5 behavioral pillars (no manual budgets).
           </p>
         </div>
-        <select
-          className="select"
-          style={{ width: 'auto' }}
-          value={selectedMonth}
-          onChange={(e) => setSelectedMonth(e.target.value)}
-        >
-          {[...windowMonths].reverse().map((m) => (
-            <option key={m} value={m}>
-              {formatMonth(m)}
-            </option>
-          ))}
-        </select>
       </div>
 
       <div className="card stack-sm">
@@ -76,7 +61,20 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
             strokeWidth={10}
             label="Money score (Momentum)"
           />
-          <div className="stack-sm">
+          <div className="stack-sm" style={{ flex: 1, minWidth: 160 }}>
+            <select
+              className="select"
+              style={{ width: 'auto', alignSelf: 'flex-start', minHeight: 34, padding: '4px 10px', fontSize: 13 }}
+              aria-label="Select month"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+            >
+              {[...windowMonths].reverse().map((m) => (
+                <option key={m} value={m}>
+                  {formatMonth(m)}
+                </option>
+              ))}
+            </select>
             <div className="row-wrap">
               <span style={{ fontSize: 22, fontWeight: 700 }}>
                 {current.insufficientData ? 'Building your Money Score' : current.band}
