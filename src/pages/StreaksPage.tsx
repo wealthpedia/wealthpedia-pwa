@@ -130,14 +130,10 @@ export function StreaksPage({ data }: { data: AppData }) {
         </div>
       </div>
 
-      <div className="kpi-grid-3">
+      <div className="an-split-grid">
         <div className="card card-compact">
           <div className="kpi-label">Money kept (streak)</div>
           <div className="kpi-value text-ok">{formatINR(streaks.moneyKept, { privacy })}</div>
-        </div>
-        <div className="card card-compact">
-          <div className="kpi-label">Logging streak</div>
-          <div className="kpi-value">{streaks.loggingStreak} days</div>
         </div>
         <div className="card card-compact">
           <div className="kpi-label">Personal best</div>
@@ -289,9 +285,20 @@ export function StreaksPage({ data }: { data: AppData }) {
             Set fixed line
           </button>
         </div>
-        <p className="text-muted" style={{ fontSize: 12.5 }}>
-          How it works: automatic line uses the median of your last 3 months of day-to-day spending,
-          adjusted each day for what remains in the month (clamped between 0.5× and 1.5× your usual day).
+      </div>
+
+      <div className="card card-compact stack-sm">
+        <div className="card-title" style={{ fontSize: 14 }}>How Streaks works</div>
+        <p className="text-muted" style={{ fontSize: 12.5, lineHeight: 1.55 }}>
+          • Stay at or below your daily spending line to keep your streak going. Tap{' '}
+          <strong>Nothing spent today</strong> on zero-spend days to check in.<br />
+          • <strong>Automatic line</strong> uses the median of your last 3 months of day-to-day
+          spending, adjusted daily for what remains in the month (clamped between 0.5× and 1.5×
+          your usual day), or set a fixed daily limit above.<br />
+          • Every 7 consecutive under-line days earn 1 <strong>freeze</strong> (max 2 held), which
+          automatically covers an over-line day on the heatmap.<br />
+          • Start a <strong>Category fast</strong> (7, 15, or 30 days) to pause spending in a
+          variable category and track estimated money kept.
         </p>
       </div>
     </div>
