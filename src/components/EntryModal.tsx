@@ -7,7 +7,7 @@ import {
   Repeat,
   Sparkles,
 } from 'lucide-react';
-import type { AppSettings, Category, CategoryType, RepeatType, Transaction } from '../types';
+import type { AppSettings, Category, RepeatType, Transaction } from '../types';
 import { addTransaction, db } from '../db';
 import { useUIStore } from '../store/uiStore';
 import {
@@ -25,6 +25,7 @@ import {
   buildQuickAddTemplates,
   suggestCategoryForDescription,
 } from '../lib/ledger';
+import { AddCategoryPage } from './AddCategoryPage';
 
 interface EntryModalProps {
   categories: Category[];
@@ -62,11 +63,8 @@ export function EntryModal({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Inline "Add category" mini-dialog state
+  // Full-screen "Add category" page state
   const [addCatOpen, setAddCatOpen] = useState(false);
-  const [newCatName, setNewCatName] = useState('');
-  const [newCatType, setNewCatType] = useState<CategoryType>('Expense');
-  const [newCatError, setNewCatError] = useState<string | null>(null);
 
   const amountRef = useRef<HTMLInputElement>(null);
 
@@ -98,8 +96,6 @@ export function EntryModal({
     setRepeatOpen(false);
     setRepeatInterval('Off');
     setAddCatOpen(false);
-    setNewCatName('');
-    setNewCatError(null);
     if (editing) {
       setDate(editing.date);
       setDescription(editing.description);
@@ -279,34 +275,6 @@ export function EntryModal({
       tone: 'info',
     });
     closeEntryModal();
-  };
-
-  const handleCreateCategory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newCatName.trim();
-    if (!trimmed) {
-      setNewCatError('Enter a category name.');
-      return;
-    }
-    if (categories.some((c) => c.name.toLowerCase() === trimmed.toLowerCase())) {
-      setNewCatError('Category already exists.');
-      return;
-    }
-    const now = Date.now();
-    await db.categories.add({
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      name: trimmed,
-      type: newCatType,
-      archived: false,
-    });
-    setCategoryName(trimmed);
-    setSuggestedCat(null);
-    setAddCatOpen(false);
-    setNewCatName('');
-    setNewCatError(null);
-    pushToast({ text: `Added category "${trimmed}"`, tone: 'ok' });
   };
 
   return (
@@ -490,16 +458,7 @@ export function EntryModal({
               <button
                 type="button"
                 className="record-add-cat-link"
-                onClick={() => {
-                  setNewCatName('');
-                  setNewCatType(
-                    chosenCat?.type === 'Income' || chosenCat?.type === 'Investment'
-                        ? chosenCat.type
-                        : 'Expense'
-                  );
-                  setNewCatError(null);
-                  setAddCatOpen(true);
-                }}
+                onClick={() => setAddCatOpen(true)}
               >
                 <Plus size={14} strokeWidth={2.5} />
                 <span>Add category</span>
@@ -595,67 +554,17 @@ export function EntryModal({
         </footer>
       </div>
 
-      {/* Inline Add Category Dialog */}
+      {/* Full-screen Add Category Page */}
       {addCatOpen && (
-        <div
-          className="modal-backdrop"
-          style={{ zIndex: 110 }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAddCatOpen(false);
+        <AddCategoryPage
+          categories={categories}
+          initialType={chosenCat?.type ?? 'Expense'}
+          onClose={() => setAddCatOpen(false)}
+          onSaved={(cat) => {
+            setCategoryName(cat.name);
+            setSuggestedCat(null);
           }}
-        >
-          <div className="modal" role="dialog" aria-modal="true" style={{ maxWidth: 360 }}>
-            <div className="modal-header">
-              <h2 className="modal-title">Add category</h2>
-            </div>
-            <form className="stack" onSubmit={handleCreateCategory}>
-              <div className="field">
-                <label htmlFor="new-cat-name">Category name</label>
-                <input
-                  id="new-cat-name"
-                  className="record-input"
-                  type="text"
-                  maxLength={60}
-                  placeholder="e.g. Coffee, Bonus, Stocks"
-                  value={newCatName}
-                  onChange={(e) => setNewCatName(e.target.value)}
-                  autoFocus
-                  required
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="new-cat-type">Type</label>
-                <select
-                  id="new-cat-type"
-                  className="record-select"
-                  value={newCatType}
-                  onChange={(e) => setNewCatType(e.target.value as CategoryType)}
-                >
-                  <option value="Expense">Expense</option>
-                  <option value="Income">Income</option>
-                  <option value="Investment">Investment</option>
-                </select>
-              </div>
-              {newCatError && (
-                <div className="banner banner-err" role="alert">
-                  {newCatError}
-                </div>
-              )}
-              <div className="record-actions two-col">
-                <button
-                  type="button"
-                  className="record-btn record-btn-cancel"
-                  onClick={() => setAddCatOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="record-btn record-btn-save">
-                  Add
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        />
       )}
     </div>
   );

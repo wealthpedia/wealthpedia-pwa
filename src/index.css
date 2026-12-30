@@ -2033,4 +2033,69 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
+/* Add Category Page (add_category.html) */
+.addcat-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+[data-theme="dark"] .addcat-card {
+  border-color: var(--border);
+}
+.addcat-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.addcat-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.addcat-type-pill {
+  padding: 10px 8px;
+  font-size: 13px;
+}
+.addcat-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.addcat-icon-pick {
+  appearance: none;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 120ms ease-out;
+}
+[data-theme="dark"] .addcat-icon-pick {
+  border-color: var(--border);
+}
+.addcat-icon-pick:hover {
+  color: var(--ink);
+  background: var(--surface-3);
+}
+.addcat-icon-pick.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.addcat-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 2px;
+}
+
+
 
