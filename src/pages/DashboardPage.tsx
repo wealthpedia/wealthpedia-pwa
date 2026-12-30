@@ -629,7 +629,7 @@ export function DashboardPage({ data }: { data: AppData }) {
                 cx="32"
                 cy="32"
                 r="27"
-                stroke="var(--info)"
+                stroke="var(--accent)"
                 strokeLinecap="round"
                 pathLength={100}
                 strokeDasharray={`${s} 100`}

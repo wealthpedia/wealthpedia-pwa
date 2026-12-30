@@ -3546,7 +3546,7 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
 }
 .dash-score-chevron {
   flex: none;
-  color: var(--info);
+  color: var(--accent);
   display: inline-flex;
   align-items: center;
 }
