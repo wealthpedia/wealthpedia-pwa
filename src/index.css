@@ -1721,6 +1721,142 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
   outline: none;
   box-shadow: 0 0 0 1px var(--accent);
 }
+.record-cat-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.record-cat-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.record-cat-lead {
+  position: absolute;
+  left: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--muted);
+}
+.record-cat-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+.record-input.has-cat-lead {
+  padding-left: 34px;
+}
+.record-input.has-cat-trail {
+  padding-right: 40px;
+}
+.record-cat-trail {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.record-cat-icon-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.record-cat-icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.record-cat-chev {
+  transition: transform 140ms ease-out;
+}
+.record-cat-chev.open {
+  transform: rotate(180deg);
+}
+.record-cat-list {
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+[data-theme="dark"] .record-cat-list {
+  border-color: var(--border);
+}
+.record-cat-group-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  padding: 7px 10px 3px;
+}
+.record-cat-option {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+.record-cat-option-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.record-cat-option-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.record-cat-option:hover,
+.record-cat-option:focus-visible {
+  background: var(--surface);
+  outline: none;
+}
+.record-cat-option.selected {
+  background: var(--surface);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+[data-theme="dark"] .record-cat-option.selected {
+  color: var(--accent);
+}
+.record-cat-empty {
+  padding: 14px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
 .record-repeat-btn {
   width: 46px;
   height: 46px;

@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Plus,
   Repeat,
+  Search,
   Sparkles,
+  X,
 } from 'lucide-react';
 import type { AppSettings, Category, Transaction } from '../types';
 import { addTransaction, db } from '../db';
@@ -55,17 +59,24 @@ export function EntryModal({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  // Searchable category picker state
+  const [catOpen, setCatOpen] = useState(false);
+  const [catQuery, setCatQuery] = useState('');
+
   // Full-screen "Add category" page state
   const [addCatOpen, setAddCatOpen] = useState(false);
 
   const amountRef = useRef<HTMLInputElement>(null);
+  const catWrapRef = useRef<HTMLDivElement>(null);
+  const catInputRef = useRef<HTMLInputElement>(null);
 
   const activeCategories = useMemo(
     () => categories.filter((c) => !c.archived || c.name === categoryName),
     [categories, categoryName]
   );
 
-  const grouped = useMemo(() => {
+  const filteredGrouped = useMemo(() => {
+    const q = catQuery.trim().toLowerCase();
     const groups: Record<string, Category[]> = {
       Expense: [],
       Income: [],
@@ -73,10 +84,19 @@ export function EntryModal({
       Other: [],
     };
     for (const c of activeCategories) {
+      if (q && !c.name.toLowerCase().includes(q) && !c.type.toLowerCase().includes(q)) {
+        continue;
+      }
       groups[c.type].push(c);
     }
     return groups;
-  }, [activeCategories]);
+  }, [activeCategories, catQuery]);
+
+  const hasMatchingCategories =
+    filteredGrouped.Expense.length > 0 ||
+    filteredGrouped.Income.length > 0 ||
+    filteredGrouped.Investment.length > 0 ||
+    filteredGrouped.Other.length > 0;
 
   const templates = useMemo(() => buildQuickAddTemplates(transactions, 6), [transactions]);
 
@@ -86,6 +106,8 @@ export function EntryModal({
     setSavedBanner(null);
     setSelectedBubbleKey(null);
     setAddCatOpen(false);
+    setCatOpen(false);
+    setCatQuery('');
     if (editing) {
       setDate(editing.date);
       setDescription(editing.description);
@@ -121,16 +143,35 @@ export function EntryModal({
   }, [description, categoryName, editing, entryModalOpen, transactions]);
 
   useEffect(() => {
+    if (!catOpen) return;
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      if (catWrapRef.current && !catWrapRef.current.contains(e.target as Node)) {
+        setCatOpen(false);
+        setCatQuery('');
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('touchstart', onOutside);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('touchstart', onOutside);
+    };
+  }, [catOpen]);
+
+  useEffect(() => {
     if (!entryModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (addCatOpen) setAddCatOpen(false);
-        else closeEntryModal();
+        else if (catOpen) {
+          setCatOpen(false);
+          setCatQuery('');
+        } else closeEntryModal();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [entryModalOpen, addCatOpen, closeEntryModal]);
+  }, [entryModalOpen, addCatOpen, catOpen, closeEntryModal]);
 
   if (!entryModalOpen) return null;
 
@@ -194,6 +235,8 @@ export function EntryModal({
           setDescription('');
           setSuggestedCat(null);
           setSelectedBubbleKey(null);
+          setCatOpen(false);
+          setCatQuery('');
           amountRef.current?.focus();
         } else {
           pushToast({
@@ -275,6 +318,8 @@ export function EntryModal({
                       setAmount(String(t.amount));
                       setCategoryName(t.categoryName);
                       setDescription(t.description);
+                      setCatOpen(false);
+                      setCatQuery('');
                       setSavedBanner(null);
                       setError(null);
                     }}
@@ -359,35 +404,157 @@ export function EntryModal({
             }}
           />
 
-          {/* Category Select + Small "Add category" link directly below */}
+          {/* Searchable Category Picker + Small "Add category" link directly below */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-            <select
-              id="entry-cat"
-              className="record-select"
-              aria-label="Category"
-              value={categoryName || suggestedCat || ''}
-              onChange={(e) => setCategoryName(e.target.value)}
-              required
-            >
-              <option value="">Category</option>
-              {(['Expense', 'Income', 'Investment', 'Other'] as const).map((type) =>
-                grouped[type].length > 0 ? (
-                  <optgroup key={type} label={type}>
-                    {grouped[type].map((c) => (
-                      <option key={c.id} value={c.name}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null
+            <div className="record-cat-wrap" ref={catWrapRef}>
+              <div className="record-cat-input-wrap">
+                <span className="record-cat-lead" aria-hidden="true">
+                  {catOpen ? (
+                    <Search size={15} />
+                  ) : chosenCat ? (
+                    <span
+                      className="record-cat-dot"
+                      style={{ background: bubbleDotColor(chosenCat.type) }}
+                    />
+                  ) : (
+                    <Search size={15} />
+                  )}
+                </span>
+                <input
+                  ref={catInputRef}
+                  id="entry-cat"
+                  type="text"
+                  role="combobox"
+                  aria-expanded={catOpen}
+                  aria-autocomplete="list"
+                  aria-controls="entry-cat-listbox"
+                  aria-label="Category"
+                  autoComplete="off"
+                  className="record-input has-cat-lead has-cat-trail"
+                  placeholder={
+                    catOpen
+                      ? effectiveCatName
+                        ? `Search (${effectiveCatName})…`
+                        : 'Search category…'
+                      : 'Category'
+                  }
+                  value={catOpen ? catQuery : effectiveCatName}
+                  onFocus={() => {
+                    setCatOpen(true);
+                    setCatQuery('');
+                  }}
+                  onClick={() => {
+                    if (!catOpen) {
+                      setCatOpen(true);
+                      setCatQuery('');
+                    }
+                  }}
+                  onChange={(e) => {
+                    setCatQuery(e.target.value);
+                    if (!catOpen) setCatOpen(true);
+                    setError(null);
+                  }}
+                />
+                <span className="record-cat-trail">
+                  {catOpen && catQuery.length > 0 && (
+                    <button
+                      type="button"
+                      className="record-cat-icon-btn"
+                      aria-label="Clear category search"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setCatQuery('');
+                        catInputRef.current?.focus();
+                      }}
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="record-cat-icon-btn"
+                    aria-label={catOpen ? 'Close category list' : 'Open category list'}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      if (catOpen) {
+                        setCatOpen(false);
+                        setCatQuery('');
+                      } else {
+                        setCatOpen(true);
+                        setCatQuery('');
+                        catInputRef.current?.focus();
+                      }
+                    }}
+                  >
+                    <ChevronDown
+                      size={16}
+                      className={`record-cat-chev ${catOpen ? 'open' : ''}`}
+                    />
+                  </button>
+                </span>
+              </div>
+
+              {catOpen && (
+                <div
+                  id="entry-cat-listbox"
+                  role="listbox"
+                  aria-label="Categories"
+                  className="record-cat-list"
+                >
+                  {hasMatchingCategories ? (
+                    (['Expense', 'Income', 'Investment', 'Other'] as const).map((type) =>
+                      filteredGrouped[type].length > 0 ? (
+                        <div key={type} role="group" aria-label={type}>
+                          <div className="record-cat-group-label">{type}</div>
+                          {filteredGrouped[type].map((c) => {
+                            const selected = c.name === effectiveCatName;
+                            return (
+                              <button
+                                key={c.id}
+                                type="button"
+                                role="option"
+                                aria-selected={selected}
+                                className={`record-cat-option ${selected ? 'selected' : ''}`}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  setCategoryName(c.name);
+                                  setSuggestedCat(null);
+                                  setCatQuery('');
+                                  setCatOpen(false);
+                                  setError(null);
+                                }}
+                              >
+                                <span className="record-cat-option-left">
+                                  <span
+                                    className="record-cat-dot"
+                                    style={{ background: bubbleDotColor(c.type) }}
+                                    aria-hidden="true"
+                                  />
+                                  <span className="record-cat-option-name">{c.name}</span>
+                                </span>
+                                {selected && <Check size={15} strokeWidth={2.5} />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null
+                    )
+                  ) : (
+                    <div className="record-cat-empty">No matching categories</div>
+                  )}
+                </div>
               )}
-            </select>
+            </div>
 
             <div className="record-add-cat-row">
               <button
                 type="button"
                 className="record-add-cat-link"
-                onClick={() => setAddCatOpen(true)}
+                onClick={() => {
+                  setCatOpen(false);
+                  setCatQuery('');
+                  setAddCatOpen(true);
+                }}
               >
                 <Plus size={14} strokeWidth={2.5} />
                 <span>Add category</span>
@@ -398,7 +565,11 @@ export function EntryModal({
                   type="button"
                   className="badge badge-accent"
                   style={{ border: 'none', cursor: 'pointer' }}
-                  onClick={() => setCategoryName(suggestedCat)}
+                  onClick={() => {
+                    setCategoryName(suggestedCat);
+                    setCatOpen(false);
+                    setCatQuery('');
+                  }}
                 >
                   <Sparkles size={11} /> {suggestedCat}
                 </button>
@@ -492,6 +663,9 @@ export function EntryModal({
           onSaved={(cat) => {
             setCategoryName(cat.name);
             setSuggestedCat(null);
+            setCatOpen(false);
+            setCatQuery('');
+            setError(null);
           }}
         />
       )}
