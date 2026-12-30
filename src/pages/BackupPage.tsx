@@ -7,23 +7,40 @@ import {
   Lock,
   Share2,
   ShieldCheck,
+  Table2,
 } from 'lucide-react';
 import type { AppData } from './types';
 import { updateSettings } from '../db';
 import {
   downloadBlob,
   prepareBackupFile,
+  prepareExcelFile,
   shareFileOrDownload,
 } from '../lib/backup';
 import { getCurrencyLocale } from '../lib/format';
 import { useUIStore } from '../store/uiStore';
 
-const FORMATS = [
+type FormatId = 'wpbak' | 'excel';
+
+interface FormatOption {
+  id: FormatId;
+  label: string;
+  sub: string;
+  icon: typeof Lock;
+}
+
+const FORMATS: FormatOption[] = [
   {
-    id: 'wpbak' as const,
+    id: 'wpbak',
     label: 'Encrypted backup (.wpbak)',
     sub: 'AES-256 protected · Save to iCloud Drive, Files, or Drive',
     icon: ShieldCheck,
+  },
+  {
+    id: 'excel',
+    label: 'Excel workbook (.xlsx)',
+    sub: 'Readable spreadsheet · View or share anywhere',
+    icon: Table2,
   },
 ];
 
@@ -32,6 +49,7 @@ export function BackupPage({ data }: { data: AppData }) {
   const setRoute = useUIStore((s) => s.setRoute);
   const pushToast = useUIStore((s) => s.pushToast);
 
+  const [selected, setSelected] = useState<FormatId>('wpbak');
   const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
   const [readyFile, setReadyFile] = useState<{ file: File; title: string; kb: number } | null>(null);
@@ -62,7 +80,7 @@ export function BackupPage({ data }: { data: AppData }) {
 
   const handlePrepare = async () => {
     if (busy) return;
-    if (passphrase.trim().length < 6) {
+    if (selected === 'wpbak' && passphrase.trim().length < 6) {
       pushToast({ text: 'Enter a passphrase of at least 6 characters.', tone: 'warn' });
       return;
     }
@@ -70,9 +88,15 @@ export function BackupPage({ data }: { data: AppData }) {
     setDoneMsg(null);
     setReadyFile(null);
     try {
-      const { file } = await prepareBackupFile(passphrase.trim());
-      const kb = Math.max(1, Math.round(file.size / 1024));
-      setReadyFile({ file, title: 'Wealthpedia Encrypted Backup', kb });
+      if (selected === 'excel') {
+        const { file } = await prepareExcelFile();
+        const kb = Math.max(1, Math.round(file.size / 1024));
+        setReadyFile({ file, title: 'Wealthpedia Excel Export', kb });
+      } else {
+        const { file } = await prepareBackupFile(passphrase.trim());
+        const kb = Math.max(1, Math.round(file.size / 1024));
+        setReadyFile({ file, title: 'Wealthpedia Encrypted Backup', kb });
+      }
     } catch {
       pushToast({ text: 'Could not prepare backup. Please try again.', tone: 'err' });
     } finally {
@@ -162,17 +186,24 @@ export function BackupPage({ data }: { data: AppData }) {
         <div className="set-card" role="radiogroup" aria-label="Backup format">
           {FORMATS.map((opt) => {
             const Icon = opt.icon;
+            const active = selected === opt.id;
             return (
-              <div
+              <button
                 key={opt.id}
+                type="button"
                 role="radio"
-                aria-checked="true"
+                aria-checked={active}
                 className="set-row-btn"
+                onClick={() => {
+                  setSelected(opt.id);
+                  setReadyFile(null);
+                  setDoneMsg(null);
+                }}
               >
                 <span className="set-row-left">
                   <span
                     className="set-row-icon"
-                    style={{ color: 'var(--accent-strong)' }}
+                    style={{ color: active ? 'var(--accent-strong)' : 'var(--muted)' }}
                   >
                     <Icon size={20} />
                   </span>
@@ -181,42 +212,44 @@ export function BackupPage({ data }: { data: AppData }) {
                     <div className="set-row-sub">{opt.sub}</div>
                   </span>
                 </span>
-                <span className="bak-radio active" aria-hidden="true">
-                  <span className="bak-radio-dot" />
+                <span className={`bak-radio ${active ? 'active' : ''}`} aria-hidden="true">
+                  {active && <span className="bak-radio-dot" />}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
       </div>
 
       {/* Inline passphrase field (replaces window.prompt so mobile gestures work cleanly) */}
-      <section className="card stack-sm" style={{ borderRadius: 16 }}>
-        <div className="row-between">
-          <div className="row-wrap" style={{ gap: 8 }}>
-            <Lock size={16} style={{ color: 'var(--accent-strong)' }} />
-            <label htmlFor="bak-pass" style={{ fontSize: 14, fontWeight: 700 }}>
-              Encryption passphrase
-            </label>
+      {selected === 'wpbak' && (
+        <section className="card stack-sm" style={{ borderRadius: 16 }}>
+          <div className="row-between">
+            <div className="row-wrap" style={{ gap: 8 }}>
+              <Lock size={16} style={{ color: 'var(--accent-strong)' }} />
+              <label htmlFor="bak-pass" style={{ fontSize: 14, fontWeight: 700 }}>
+                Encryption passphrase
+              </label>
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ok)' }}>AES-256</span>
           </div>
-          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ok)' }}>AES-256</span>
-        </div>
-        <input
-          id="bak-pass"
-          className="input"
-          type="password"
-          placeholder="Minimum 6 characters"
-          value={passphrase}
-          onChange={(e) => {
-            setPassphrase(e.target.value);
-            setReadyFile(null);
-            setDoneMsg(null);
-          }}
-        />
-        <p className="text-muted" style={{ fontSize: 12, margin: 0 }}>
-          Remember this passphrase — you&apos;ll need it to restore your `.wpbak` file.
-        </p>
-      </section>
+          <input
+            id="bak-pass"
+            className="input"
+            type="password"
+            placeholder="Minimum 6 characters"
+            value={passphrase}
+            onChange={(e) => {
+              setPassphrase(e.target.value);
+              setReadyFile(null);
+              setDoneMsg(null);
+            }}
+          />
+          <p className="text-muted" style={{ fontSize: 12, margin: 0 }}>
+            Remember this passphrase — you&apos;ll need it to restore your `.wpbak` file.
+          </p>
+        </section>
+      )}
 
       {/* Prepared File Ready Banner with fresh-tap Share & Download buttons */}
       {readyFile && (
@@ -224,7 +257,7 @@ export function BackupPage({ data }: { data: AppData }) {
           <div className="row-between">
             <div>
               <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--ok)' }}>
-                ✓ Backup ready to save
+                ✓ {selected === 'excel' ? 'Excel workbook ready' : 'Backup ready to save'}
               </div>
               <div className="text-muted" style={{ fontSize: 12.5 }}>
                 {readyFile.file.name} · {readyFile.kb} KB
@@ -272,7 +305,7 @@ export function BackupPage({ data }: { data: AppData }) {
         <button
           type="button"
           className="record-btn record-btn-save"
-          disabled={busy || passphrase.trim().length < 6}
+          disabled={busy || (selected === 'wpbak' && passphrase.trim().length < 6)}
           onClick={handlePrepare}
         >
           {busy ? 'Preparing…' : readyFile ? 'Re-create backup' : 'Prepare backup'}

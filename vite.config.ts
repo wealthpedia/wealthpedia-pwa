@@ -44,6 +44,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/recharts')) return 'charts';
+          if (id.includes('node_modules/xlsx')) return 'xlsx';
           if (id.includes('node_modules/dexie')) return 'db';
           return undefined;
         },

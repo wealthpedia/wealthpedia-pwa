@@ -242,6 +242,21 @@ export async function prepareBackupFile(passphrase?: string): Promise<{ file: Fi
   return { file, filename, isEnc };
 }
 
+export async function prepareExcelFile(): Promise<{ file: File; filename: string }> {
+  const XLSX = await import('xlsx');
+  const payload = await buildBackupPayload();
+  const wb = XLSX.utils.book_new();
+  for (const [name, rows] of Object.entries(payload.tables)) {
+    const ws = XLSX.utils.json_to_sheet(rows.length ? (rows as object[]) : [{}]);
+    XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
+  }
+  const filename = `wealthpedia-export-${todayISO()}.xlsx`;
+  const data = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const file = new File([data], filename, { type: mime });
+  return { file, filename };
+}
+
 export async function shareFileOrDownload(file: File, title: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     const canShareFiles =
