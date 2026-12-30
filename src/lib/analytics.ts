@@ -151,7 +151,11 @@ export function computeAnalyticsSnapshot(
   let stmtTitle: string;
   let periodSuffix: string;
 
-  if (range === '1y') {
+  if (range === '6m') {
+    stmtMonths = listMonthsBetween(addMonthsToMonth(selectedMonth, -5), selectedMonth);
+    stmtTitle = 'Last 6 months';
+    periodSuffix = '(6 mo)';
+  } else if (range === '1y') {
     stmtMonths = listMonthsBetween(addMonthsToMonth(selectedMonth, -11), selectedMonth);
     stmtTitle = 'Last 12 months';
     periodSuffix = 'this year';
