@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Archive,
   ArrowLeft,
   ChevronDown,
   ChevronUp,
@@ -29,7 +30,7 @@ function typeClass(type: CategoryType): 'exp' | 'inc' | 'inv' {
 }
 
 export function CategoriesPage({ data }: { data: AppData }) {
-  const { categories } = data;
+  const { categories, transactions, calendarItems, promises } = data;
   const { goBack, pushToast } = useUIStore();
 
   const [editorOpen, setEditorOpen] = useState(false);
@@ -45,20 +46,54 @@ export function CategoriesPage({ data }: { data: AppData }) {
     [categories]
   );
 
+  const usageByCategory = useMemo(() => {
+    const counts = new Map<string, number>();
+    const bump = (name: string) => {
+      if (!name) return;
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    };
+    for (const tx of transactions) bump(tx.categoryName);
+    for (const it of calendarItems) bump(it.categoryName);
+    for (const pr of promises) {
+      bump(pr.watchedCategory);
+      bump(pr.investInCategory);
+    }
+    return counts;
+  }, [transactions, calendarItems, promises]);
+
   const openEditor = (cat: Category | null) => {
     setEditing(cat);
     setEditorOpen(true);
   };
 
-  const handleDelete = async (cat: Category) => {
-    const snap = { ...cat };
-    await db.categories.delete(cat.id);
+  const handleArchive = async (cat: Category) => {
+    await db.categories.update(cat.id, { archived: true, updatedAt: Date.now() });
     if (editing?.id === cat.id) {
       setEditorOpen(false);
       setEditing(null);
     }
     pushToast({
-      text: `Deleted "${cat.name}"`,
+      text: `Archived "${cat.name}"`,
+      tone: 'info',
+      undoAction: async () => {
+        await db.categories.update(cat.id, { archived: false, updatedAt: Date.now() });
+      },
+    });
+  };
+
+  const handleDeletePermanent = async (cat: Category) => {
+    const used = usageByCategory.get(cat.name) ?? 0;
+    if (used > 0) {
+      pushToast({
+        text: `Cannot delete "${cat.name}" — used by ${used} past ${used === 1 ? 'record' : 'records'}. Kept archived.`,
+        tone: 'warn',
+      });
+      return;
+    }
+    const snap = { ...cat };
+    await db.categories.delete(cat.id);
+    pushToast({
+      text: `Deleted unused category "${cat.name}"`,
       tone: 'info',
       undoAction: async () => {
         await db.categories.put(snap);
@@ -138,11 +173,11 @@ export function CategoriesPage({ data }: { data: AppData }) {
                     <button
                       type="button"
                       className="cat-icon-action delete"
-                      aria-label={`Delete ${cat.name}`}
-                      title="Delete"
-                      onClick={() => handleDelete(cat)}
+                      aria-label={`Archive ${cat.name}`}
+                      title="Archive (keeps past entries intact)"
+                      onClick={() => handleArchive(cat)}
                     >
-                      <Trash2 size={17} />
+                      <Archive size={17} />
                     </button>
                   </div>
                 </div>
@@ -168,6 +203,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
               {archivedCategories.map((cat) => {
                 const Icon = resolveCategoryIcon(cat.id, cat.name, cat.type);
                 const kind = typeClass(cat.type);
+                const used = usageByCategory.get(cat.name) ?? 0;
                 return (
                   <div key={cat.id} className="cat-row">
                     <div className="cat-row-left">
@@ -180,6 +216,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
                         </div>
                         <div className={`cat-row-type cat-type-${kind}`}>
                           {normalizeCatType(cat.type)}
+                          {used > 0 ? ` · ${used} ${used === 1 ? 'record' : 'records'}` : ''}
                         </div>
                       </div>
                     </div>
@@ -193,15 +230,17 @@ export function CategoriesPage({ data }: { data: AppData }) {
                       >
                         <Undo2 size={16} />
                       </button>
-                      <button
-                        type="button"
-                        className="cat-icon-action delete"
-                        aria-label={`Delete ${cat.name}`}
-                        title="Delete"
-                        onClick={() => handleDelete(cat)}
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      {used === 0 && (
+                        <button
+                          type="button"
+                          className="cat-icon-action delete"
+                          aria-label={`Delete ${cat.name}`}
+                          title="Delete permanently (unused)"
+                          onClick={() => handleDeletePermanent(cat)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
