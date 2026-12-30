@@ -8,15 +8,15 @@ import {
   Landmark,
   Lock,
   PieChart,
-  Plus,
   Sparkles,
+  Tag,
   Target,
   Trash2,
   Upload,
 } from 'lucide-react';
 import type { AppData } from './types';
-import type { CategoryType, ThemePreference } from '../types';
-import { clearAllData, db, hashPin, updateSettings } from '../db';
+import type { ThemePreference } from '../types';
+import { clearAllData, hashPin, updateSettings } from '../db';
 import { loadDemoData } from '../db/seed';
 import {
   decryptBackupJson,
@@ -28,7 +28,7 @@ import {
   validateBackupJson,
   type BackupPayload,
 } from '../lib/backup';
-import { getCurrencyCode, getCurrencyLocale, getCurrencySymbol, uuid } from '../lib/format';
+import { getCurrencyCode, getCurrencyLocale, getCurrencySymbol } from '../lib/format';
 import { useUIStore } from '../store/uiStore';
 
 export function SettingsPage({ data }: { data: AppData }) {
@@ -38,32 +38,10 @@ export function SettingsPage({ data }: { data: AppData }) {
 
   const jsonRef = useRef<HTMLInputElement>(null);
 
-  const [newCatName, setNewCatName] = useState('');
-  const [newCatType, setNewCatType] = useState<CategoryType>('Expense');
-
   const [pinInput, setPinInput] = useState('');
   const [backupPreview, setBackupPreview] = useState<{ payload: BackupPayload; counts: Record<string, number> } | null>(null);
 
-  const addCategory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCatName.trim()) return;
-    const exists = categories.some((c) => c.name.toLowerCase() === newCatName.trim().toLowerCase());
-    if (exists) {
-      pushToast({ text: 'Category already exists.', tone: 'warn' });
-      return;
-    }
-    const now = Date.now();
-    await db.categories.add({
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      name: newCatName.trim(),
-      type: newCatType,
-      archived: false,
-    });
-    setNewCatName('');
-    pushToast({ text: `Added category "${newCatName.trim()}".`, tone: 'ok' });
-  };
+  const activeCatCount = categories.filter((c) => !c.archived).length;
 
   const handleSetPin = async () => {
     if (pinInput.length < 4 || pinInput.length > 6) {
@@ -85,6 +63,7 @@ export function SettingsPage({ data }: { data: AppData }) {
 
       <div className="menu-group-card" role="navigation" aria-label="Wealth and planning">
         {[
+          { id: 'categories' as const, title: 'Categories', sub: `${activeCatCount} active`, icon: Tag },
           { id: 'calendar' as const, title: 'Money calendar', sub: 'Bills, salary, EMIs & SIPs', icon: CalendarClock },
           { id: 'goals' as const, title: 'Savings goals', sub: 'Targets & milestones', icon: Target },
           { id: 'auto-budget' as const, title: 'Budget', sub: 'Past 6 months average targets', icon: PieChart },
@@ -298,45 +277,6 @@ export function SettingsPage({ data }: { data: AppData }) {
             </div>
           </div>
         )}
-      </div>
-
-      {/* Categories */}
-      <div className="card stack">
-        <div className="card-title">Categories ({categories.length})</div>
-        <form className="form-grid form-grid-2" onSubmit={addCategory}>
-          <input className="input" placeholder="New category name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} required />
-          <div className="row-wrap" style={{ flexWrap: 'nowrap' }}>
-            <select className="select" value={newCatType} onChange={(e) => setNewCatType(e.target.value as CategoryType)}>
-              <option value="Expense">Expense</option>
-              <option value="Income">Income</option>
-              <option value="Investment">Investment</option>
-            </select>
-            <button type="submit" className="btn btn-primary"><Plus size={16} /> Add</button>
-          </div>
-        </form>
-        <div className="table-wrap" style={{ maxHeight: 340, overflowY: 'auto' }}>
-          <table className="table">
-            <thead>
-              <tr><th>Name</th><th>Type</th><th className="right">Status</th></tr>
-            </thead>
-            <tbody>
-              {categories.map((c) => (
-                <tr key={c.id} style={{ opacity: c.archived ? 0.55 : 1 }}>
-                  <td><strong>{c.name}</strong></td>
-                  <td>{c.type}</td>
-                  <td className="right">
-                    <button
-                      className="btn btn-sm btn-ghost"
-                      onClick={() => db.categories.update(c.id, { archived: !c.archived, updatedAt: Date.now() })}
-                    >
-                      {c.archived ? 'Unarchive' : 'Archive'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </div>
 
       {/* Data Reset */}

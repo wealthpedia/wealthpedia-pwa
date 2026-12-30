@@ -21,6 +21,7 @@ import { RoundUpPage } from './pages/RoundUpPage';
 import { AutoBudgetPage } from './pages/AutoBudgetPage';
 import { RetirementPage } from './pages/RetirementPage';
 import { HealthScorePage } from './pages/HealthScorePage';
+import { CategoriesPage } from './pages/CategoriesPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 export function App() {
@@ -100,6 +101,8 @@ export function App() {
         return <RetirementPage data={data} />;
       case 'health-score':
         return <HealthScorePage data={data} />;
+      case 'categories':
+        return <CategoriesPage data={data} />;
       case 'settings':
         return <SettingsPage data={data} />;
       default:

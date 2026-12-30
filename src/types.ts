@@ -163,4 +163,5 @@ export type RouteId =
   | 'auto-budget'
   | 'retirement'
   | 'health-score'
+  | 'categories'
   | 'settings';

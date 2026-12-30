@@ -30,6 +30,7 @@ const ROUTE_TITLES: Partial<Record<RouteId, string>> = {
   'auto-budget': 'Budget',
   retirement: 'Retirement plan',
   'health-score': 'Health score',
+  categories: 'Categories',
 };
 
 const MAIN_TABS: { id: 'dashboard' | 'insights' | 'settings'; label: string; icon: typeof LayoutGrid }[] = [
@@ -70,6 +71,49 @@ export function AppShell({ privacyMode, windowMonths, children }: AppShellProps)
       setSelectedMonth(windowMonths[nextIdx]);
     }
   };
+
+  if (route === 'categories') {
+    return (
+      <div className="app-root">
+        <main className="cat-page-shell">{children}</main>
+        {toasts.length > 0 && (
+          <div className="toast-stack" role="status" aria-live="polite">
+            {toasts.map((t) => (
+              <div key={t.id} className="toast">
+                <span>{t.text}</span>
+                <div className="row-wrap" style={{ gap: 6 }}>
+                  {t.undoAction && (
+                    <button
+                      className="btn btn-sm"
+                      style={{
+                        background: 'rgba(255,255,255,0.14)',
+                        color: '#fff',
+                        borderColor: 'rgba(255,255,255,0.2)',
+                      }}
+                      onClick={async () => {
+                        await t.undoAction?.();
+                        dismissToast(t.id);
+                      }}
+                    >
+                      <Undo2 size={14} /> Undo
+                    </button>
+                  )}
+                  <button
+                    className="icon-btn"
+                    style={{ width: 32, height: 32, color: '#fff' }}
+                    aria-label="Dismiss message"
+                    onClick={() => dismissToast(t.id)}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="app-root">
