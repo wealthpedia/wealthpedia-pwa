@@ -190,7 +190,7 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
         <div className="card stack-sm">
           <div className="row-between">
             <div>
-              <div className="card-title">Auto category benchmarks</div>
+              <div className="card-title">Category benchmarks</div>
               <div className="card-desc">
                 Prorated from the previous 3 completed months (no manual limits).
               </div>
