@@ -1,10 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
+  ArrowLeft,
   CheckCircle2,
   Pencil,
-  Plus,
   Trash2,
   X,
 } from 'lucide-react';
@@ -13,36 +11,28 @@ import type { CalendarItem, CalendarKind, RepeatType, SegmentType } from '../typ
 import { addTransaction, db } from '../db';
 import {
   evaluateCalendarItem,
-  getCalendarSummaryForMonth,
   nextDueDate,
   type CalendarItemView,
 } from '../lib/calendar';
+import { resolveCategoryIcon } from '../lib/categoryIcons';
 import { formatDate, formatINR, getCurrencySymbol, uuid } from '../lib/format';
 import { useUIStore } from '../store/uiStore';
 
-const QUICK_PICKS: {
-  name: string;
-  kind: CalendarKind;
-  repeat: RepeatType;
-  amountType: SegmentType;
-}[] = [
-  { name: 'Salary', kind: 'In', repeat: 'Monthly', amountType: 'Fixed' },
-  { name: 'House Rent', kind: 'Out', repeat: 'Monthly', amountType: 'Fixed' },
-  { name: 'Loan EMI', kind: 'Out', repeat: 'Monthly', amountType: 'Fixed' },
-  { name: 'SIP', kind: 'Out', repeat: 'Monthly', amountType: 'Fixed' },
-  { name: 'Electricity', kind: 'Out', repeat: 'Monthly', amountType: 'Variable' },
-  { name: 'Health Insurance', kind: 'Out', repeat: 'Yearly', amountType: 'Fixed' },
-  { name: 'Vehicle Insurance', kind: 'Out', repeat: 'Yearly', amountType: 'Fixed' },
-  { name: 'School Fees', kind: 'Out', repeat: 'Quarterly', amountType: 'Fixed' },
-  { name: 'Diwali', kind: 'Out', repeat: 'Yearly', amountType: 'Fixed' },
+const REPEAT_OPTIONS: RepeatType[] = [
+  'Monthly',
+  'Weekly',
+  'Quarterly',
+  'Half-yearly',
+  'Yearly',
+  'Once',
 ];
 
 export function CalendarPage({ data }: { data: AppData }) {
-  const { calendarItems, transactions, categories, today, currentMonth, settings } = data;
+  const { calendarItems, transactions, categories, today, settings } = data;
   const privacy = settings.privacyMode;
-  const pushToast = useUIStore((s) => s.pushToast);
+  const { setRoute, goBack, pushToast } = useUIStore();
+  const topRef = useRef<HTMLDivElement>(null);
 
-  const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CalendarItem | null>(null);
   const [paying, setPaying] = useState<CalendarItemView | null>(null);
   const [payAmount, setPayAmount] = useState('');
@@ -50,15 +40,24 @@ export function CalendarPage({ data }: { data: AppData }) {
   const [payLogLedger, setPayLogLedger] = useState(true);
   const [confirmLogAll, setConfirmLogAll] = useState(false);
 
-  // Form fields
-  const [name, setName] = useState('');
+  // Inline form fields
   const [kind, setKind] = useState<CalendarKind>('Out');
+  const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
-  const [amountType, setAmountType] = useState<SegmentType>('Fixed');
   const [dueDate, setDueDate] = useState(today);
   const [repeat, setRepeat] = useState<RepeatType>('Monthly');
-  const [endDate, setEndDate] = useState('');
   const [categoryName, setCategoryName] = useState('');
+  const [amountType, setAmountType] = useState<SegmentType>('Fixed');
+  const [endDate, setEndDate] = useState('');
+  const [formError, setFormError] = useState('');
+  const [bannerText, setBannerText] = useState('');
+  const bannerTimer = useRef<number | null>(null);
+
+  const showBanner = (text: string) => {
+    setBannerText(text);
+    if (bannerTimer.current) window.clearTimeout(bannerTimer.current);
+    bannerTimer.current = window.setTimeout(() => setBannerText(''), 3000);
+  };
 
   const views = useMemo(
     () =>
@@ -68,62 +67,104 @@ export function CalendarPage({ data }: { data: AppData }) {
     [calendarItems, transactions, today]
   );
 
-  const summary = useMemo(
-    () => getCalendarSummaryForMonth(views, currentMonth),
-    [views, currentMonth]
-  );
-
-  const overdue = views.filter((v) => v.days < 0);
-  const restOfMonth = views.filter(
-    (v) => v.days >= 0 && v.item.dueDate.slice(0, 7) === currentMonth
-  );
-  const comingUp = views.filter((v) => v.item.dueDate.slice(0, 7) > currentMonth);
-
   const batchLoggable = views.filter(
     (v) => v.days <= 0 && v.item.amountType === 'Fixed' && !v.looksPaidTx
   );
 
-  const openNew = (preset?: (typeof QUICK_PICKS)[number]) => {
+  const catByName = useMemo(
+    () => new Map(categories.map((c) => [c.name, c])),
+    [categories]
+  );
+
+  const eligibleCats = useMemo(
+    () =>
+      categories.filter(
+        (c) =>
+          !c.archived &&
+          (kind === 'In'
+            ? c.type === 'Income'
+            : c.type === 'Expense' || c.type === 'Investment')
+      ),
+    [categories, kind]
+  );
+
+  const resetForm = () => {
     setEditing(null);
-    setName(preset?.name ?? '');
-    setKind(preset?.kind ?? 'Out');
+    setKind('Out');
+    setName('');
     setAmount('');
-    setAmountType(preset?.amountType ?? 'Fixed');
     setDueDate(today);
-    setRepeat(preset?.repeat ?? 'Monthly');
+    setRepeat('Monthly');
+    setCategoryName('');
+    setAmountType('Fixed');
     setEndDate('');
-    const matchedCat = preset
-      ? categories.find((c) =>
-          c.name.toLowerCase().includes(preset.name.toLowerCase().split(' ')[0])
-        )
-      : undefined;
-    setCategoryName(matchedCat?.name ?? '');
-    setFormOpen(true);
+    setFormError('');
+  };
+
+  const switchDirection = (nextKind: CalendarKind) => {
+    setKind(nextKind);
+    setFormError('');
+    if (categoryName) {
+      const cat = catByName.get(categoryName);
+      const valid =
+        cat &&
+        (nextKind === 'In'
+          ? cat.type === 'Income'
+          : cat.type === 'Expense' || cat.type === 'Investment');
+      if (!valid) setCategoryName('');
+    }
   };
 
   const openEdit = (item: CalendarItem) => {
     setEditing(item);
-    setName(item.name);
     setKind(item.kind);
+    setName(item.name);
     setAmount(String(item.amount));
-    setAmountType(item.amountType);
     setDueDate(item.dueDate);
     setRepeat(item.repeat);
-    setEndDate(item.endDate ?? '');
     setCategoryName(item.categoryName);
-    setFormOpen(true);
+    setAmountType(item.amountType);
+    setEndDate(item.endDate ?? '');
+    setFormError('');
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const saveItem = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmed = name.trim();
     const numAmt = Number(amount);
-    if (!name.trim() || !categoryName || !(numAmt > 0) || !dueDate) return;
+    if (!trimmed) {
+      setFormError('Enter a name for this scheduled item.');
+      return;
+    }
+    if (!(numAmt > 0)) {
+      setFormError('Enter a valid amount greater than 0.');
+      return;
+    }
+    if (!dueDate) {
+      setFormError('Choose the next due date.');
+      return;
+    }
+    if (!categoryName) {
+      setFormError('Choose a ledger category.');
+      return;
+    }
+    const duplicate = calendarItems.some(
+      (it) =>
+        it.id !== editing?.id &&
+        it.name.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (duplicate) {
+      setFormError('Each item needs a different name.');
+      return;
+    }
+
     const now = Date.now();
     const record: CalendarItem = {
       id: editing?.id ?? uuid(),
       createdAt: editing?.createdAt ?? now,
       updatedAt: now,
-      name: name.trim(),
+      name: trimmed,
       kind,
       amount: Math.round(numAmt * 100) / 100,
       amountType,
@@ -134,15 +175,37 @@ export function CalendarPage({ data }: { data: AppData }) {
       categoryName,
     };
     await db.calendarItems.put(record);
-    pushToast({ text: `Saved "${record.name}"`, tone: 'ok' });
-    setFormOpen(false);
+    showBanner(
+      editing
+        ? `Updated "${record.name}"`
+        : `Added "${record.name}" to Money Calendar`
+    );
+    resetForm();
+  };
+
+  const handleDelete = async (item: CalendarItem) => {
+    const snap = { ...item };
+    await db.calendarItems.delete(item.id);
+    if (editing?.id === item.id) resetForm();
+    pushToast({
+      text: `Deleted "${item.name}"`,
+      tone: 'info',
+      undoAction: async () => {
+        await db.calendarItems.put(snap);
+      },
+    });
   };
 
   const confirmLooksPaid = async (item: CalendarItem) => {
     const next = nextDueDate(item);
     if (!next) await db.calendarItems.delete(item.id);
-    else await db.calendarItems.update(item.id, { dueDate: next, updatedAt: Date.now() });
-    pushToast({ text: `Confirmed "${item.name}".`, tone: 'ok' });
+    else {
+      await db.calendarItems.update(item.id, {
+        dueDate: next,
+        updatedAt: Date.now(),
+      });
+    }
+    showBanner(`Confirmed "${item.name}"`);
   };
 
   const openPayModal = (v: CalendarItemView) => {
@@ -185,10 +248,9 @@ export function CalendarPage({ data }: { data: AppData }) {
         await db.calendarItems.update(paying.item.id, update);
       }
     });
-    pushToast({
-      text: `${paying.item.kind === 'In' ? 'Received' : 'Paid'} ${paying.item.name} (${formatINR(amt, { privacy })})`,
-      tone: 'ok',
-    });
+    showBanner(
+      `${paying.item.kind === 'In' ? 'Received' : 'Paid'} ${paying.item.name} (${formatINR(amt, { privacy })})`
+    );
     setPaying(null);
   };
 
@@ -205,258 +267,384 @@ export function CalendarPage({ data }: { data: AppData }) {
         });
         const next = nextDueDate(v.item);
         if (!next) await db.calendarItems.delete(v.item.id);
-        else await db.calendarItems.update(v.item.id, { dueDate: next, updatedAt: Date.now() });
+        else {
+          await db.calendarItems.update(v.item.id, {
+            dueDate: next,
+            updatedAt: Date.now(),
+          });
+        }
       }
     });
-    pushToast({ text: `Logged ${batchLoggable.length} due items.`, tone: 'ok' });
+    showBanner(`Logged ${batchLoggable.length} due items.`);
     setConfirmLogAll(false);
   };
 
-  const eligibleCats = categories.filter((c) =>
-    !c.archived && (kind === 'In' ? c.type === 'Income' : c.type === 'Expense' || c.type === 'Investment')
-  );
-
-  const renderSection = (title: string, list: CalendarItemView[]) => {
-    if (list.length === 0) return null;
-    const sumIn = list.filter((v) => v.item.kind === 'In').reduce((s, v) => s + v.expected, 0);
-    const sumOut = list.filter((v) => v.item.kind === 'Out').reduce((s, v) => s + v.expected, 0);
-    return (
-      <div className="card">
-        <div className="card-header">
-          <div className="card-title">{title}</div>
-          <div className="text-muted num" style={{ fontSize: 13 }}>
-            {sumIn > 0 ? `+${formatINR(sumIn, { privacy })} in` : ''}
-            {sumIn > 0 && sumOut > 0 ? ' · ' : ''}
-            {sumOut > 0 ? `${formatINR(sumOut, { privacy })} out` : ''}
-          </div>
-        </div>
-        {list.map((v) => (
-          <div key={v.item.id} className="list-row" style={{ flexWrap: 'wrap' }}>
-            <div className="row-main" style={{ minWidth: 220 }}>
-              <div className="row-title">
-                {v.item.kind === 'In' ? (
-                  <ArrowDownLeft size={15} className="text-ok" style={{ verticalAlign: -2 }} />
-                ) : (
-                  <ArrowUpRight size={15} className="text-err" style={{ verticalAlign: -2 }} />
-                )}{' '}
-                {v.item.name}{' '}
-                <span className="badge" style={{ marginLeft: 4 }}>
-                  {v.item.repeat}
-                </span>
-                {v.item.amountType === 'Variable' && (
-                  <span className="badge badge-info" style={{ marginLeft: 4 }}>variable</span>
-                )}
-              </div>
-              <div className="row-sub">
-                <strong className="num">
-                  {v.item.amountType === 'Variable' ? 'about ' : ''}
-                  {formatINR(v.expected, { privacy })}
-                </strong>{' '}
-                ·{' '}
-                <span
-                  className={
-                    v.status === 'overdue' ? 'text-err' : v.status === 'soon' ? 'text-warn' : ''
-                  }
-                >
-                  {v.countdownLabel}
-                </span>{' '}
-                ({formatDate(v.item.dueDate)}) · {v.item.categoryName}
-                {v.paymentsLeft !== null ? ` · ${v.paymentsLeft} payments left` : ''}
-              </div>
-              {v.looksPaidTx && (
-                <div className="text-ok" style={{ fontSize: 12.5, marginTop: 3 }}>
-                  Looks paid on {formatDate(v.looksPaidTx.date)} ({formatINR(v.looksPaidTx.amount, { privacy })}).
-                </div>
-              )}
-              {v.item.kind === 'Out' && v.isLongCycle && v.days > 30 && (
-                <div className="text-info" style={{ fontSize: 12.5, marginTop: 3 }}>
-                  Set aside {formatINR(v.setAsidePerMonth, { privacy })}/month to have it ready
-                  {v.steady !== null && v.setAsidePerMonth > v.steady + 1
-                    ? ` (steady pace: ${formatINR(v.steady, { privacy })}/mo)`
-                    : ''}
-                </div>
-              )}
-            </div>
-            <div className="row-wrap">
-              {v.looksPaidTx ? (
-                <button className="btn btn-sm btn-primary" onClick={() => confirmLooksPaid(v.item)}>
-                  <CheckCircle2 size={14} /> Confirm
-                </button>
-              ) : (
-                <button className="btn btn-sm btn-primary" onClick={() => openPayModal(v)}>
-                  {v.item.kind === 'In' ? 'Received' : 'Mark paid'}
-                </button>
-              )}
-              <button
-                className="icon-btn surface"
-                aria-label={`Edit ${v.item.name}`}
-                onClick={() => openEdit(v.item)}
-              >
-                <Pencil size={15} />
-              </button>
-              <button
-                className="icon-btn surface danger"
-                aria-label={`Delete ${v.item.name}`}
-                onClick={async () => {
-                  if (confirm(`Delete "${v.item.name}"? Ledger entries will not be touched.`)) {
-                    await db.calendarItems.delete(v.item.id);
-                  }
-                }}
-              >
-                <Trash2 size={15} />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  };
+  const currencySymbol = getCurrencySymbol();
 
   return (
-    <div className="stack" style={{ gap: 18 }}>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Money calendar</h1>
-          <p className="page-subtitle">
-            Recurring income, rent, EMIs, SIPs, utilities, and big periodic bills in one place.
-          </p>
+    <div ref={topRef} className="cat-page-inner">
+      {/* Top Brand Bar */}
+      <div className="cat-brand-bar">
+        <button
+          type="button"
+          className="wordmark-btn"
+          aria-label="Wealthpedia home"
+          onClick={() => setRoute('dashboard')}
+        >
+          <img
+            src="./wealthpedia-wordmark.png"
+            alt="Wealthpedia"
+            className="wordmark-img"
+          />
+        </button>
+      </div>
+
+      {/* Contextual Task Flow Header */}
+      <div className="mc-header">
+        <div className="mc-header-left">
+          <button
+            type="button"
+            className="record-back-btn"
+            aria-label="Back"
+            onClick={goBack}
+          >
+            <ArrowLeft size={20} />
+          </button>
+          <h1 className="cat-title">Money Calendar</h1>
         </div>
-        <div className="header-actions">
+        <span className="mc-active-count">{views.length} active</span>
+      </div>
+
+      {/* Add / Edit Form Card */}
+      <section aria-label={editing ? 'Edit scheduled item' : 'Add scheduled item'}>
+        <form
+          className={`mc-form-card ${editing ? 'is-editing' : ''}`}
+          onSubmit={saveItem}
+          noValidate
+        >
+          {/* Money Direction */}
+          <div className="mc-dir-toggle" role="radiogroup" aria-label="Money direction">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={kind === 'Out'}
+              className={`mc-dir-btn ${kind === 'Out' ? 'active' : ''}`}
+              onClick={() => switchDirection('Out')}
+            >
+              Going out
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={kind === 'In'}
+              className={`mc-dir-btn ${kind === 'In' ? 'active' : ''}`}
+              onClick={() => switchDirection('In')}
+            >
+              Coming in
+            </button>
+          </div>
+
+          {/* Name */}
+          <div className="mc-field">
+            <input
+              type="text"
+              className="mc-input"
+              aria-label="Name"
+              placeholder="Name (e.g. House Rent - Daman)"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (formError) setFormError('');
+              }}
+              required
+            />
+            <p className="mc-helper">
+              Each item needs a different name. It&apos;s also the Ledger description.
+            </p>
+          </div>
+
+          {/* Amount & Next date */}
+          <div className="mc-grid-2">
+            <div className="mc-field">
+              <label className="mc-label" htmlFor="mc-amount-input">Amount</label>
+              <div className="mc-amt-wrap">
+                <span className="mc-amt-prefix" aria-hidden="true">{currencySymbol}</span>
+                <input
+                  id="mc-amount-input"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  inputMode="decimal"
+                  className="mc-input num"
+                  placeholder="0.00"
+                  value={amount}
+                  onChange={(e) => {
+                    setAmount(e.target.value);
+                    if (formError) setFormError('');
+                  }}
+                  required
+                />
+              </div>
+            </div>
+            <div className="mc-field">
+              <label className="mc-label" htmlFor="mc-next-date-input">Next date</label>
+              <input
+                id="mc-next-date-input"
+                type="date"
+                className="mc-input num"
+                value={dueDate}
+                onChange={(e) => {
+                  setDueDate(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                required
+              />
+            </div>
+          </div>
+
+          {/* Repeats & Ledger category */}
+          <div className="mc-grid-2">
+            <div className="mc-field">
+              <label className="mc-label" htmlFor="mc-repeats-select">Repeats</label>
+              <select
+                id="mc-repeats-select"
+                className="mc-select"
+                value={repeat}
+                onChange={(e) => setRepeat(e.target.value as RepeatType)}
+              >
+                {REPEAT_OPTIONS.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="mc-field">
+              <label className="mc-label" htmlFor="mc-category-select">Ledger category</label>
+              <select
+                id="mc-category-select"
+                className="mc-select"
+                value={categoryName}
+                onChange={(e) => {
+                  setCategoryName(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                required
+              >
+                <option value="">Choose category…</option>
+                {eligibleCats.map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Amount type & Ends on (optional) */}
+          <div className="mc-grid-2">
+            <div className="mc-field">
+              <label className="mc-label" htmlFor="mc-amount-type-select">Amount type</label>
+              <select
+                id="mc-amount-type-select"
+                className="mc-select"
+                value={amountType}
+                onChange={(e) => setAmountType(e.target.value as SegmentType)}
+              >
+                <option value="Fixed">Fixed (same every time)</option>
+                <option value="Variable">Variable (estimated)</option>
+              </select>
+            </div>
+            <div className="mc-field">
+              <label className="mc-label" htmlFor="mc-ends-on-input">Ends on (optional)</label>
+              <div className="mc-end-clear">
+                <input
+                  id="mc-ends-on-input"
+                  type="date"
+                  className="mc-input num"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+                {endDate && (
+                  <button
+                    type="button"
+                    className="mc-end-clear-btn"
+                    aria-label="Clear end date"
+                    onClick={() => setEndDate('')}
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {formError && <p className="mc-error" role="alert">{formError}</p>}
+
+          {/* Form Actions */}
+          <div className="mc-form-actions">
+            <button type="button" className="mc-btn-cancel" onClick={resetForm}>
+              Cancel
+            </button>
+            <button type="submit" className="mc-btn-add">
+              {editing ? 'Save' : 'Add'}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* Inline Feedback Banner */}
+      {bannerText && (
+        <div className="mc-toast-banner" role="status">
+          <CheckCircle2 size={18} />
+          <span>{bannerText}</span>
+        </div>
+      )}
+
+      {/* Scheduled Items List */}
+      <section aria-label="Scheduled items" className="stack-sm">
+        <div className="mc-section-head">
+          <h2 className="mc-section-label">Scheduled items</h2>
           {batchLoggable.length > 0 && (
-            <button className="btn" onClick={() => setConfirmLogAll(true)}>
+            <button
+              type="button"
+              className="mc-log-all-btn"
+              onClick={() => setConfirmLogAll(true)}
+            >
               Log all due ({batchLoggable.length})
             </button>
           )}
-          <button className="btn btn-primary" onClick={() => openNew()}>
-            <Plus size={16} /> Add item
-          </button>
         </div>
-      </div>
 
-      <div className="kpi-grid-4">
-        <div className="card card-compact">
-          <div className="kpi-label">Still coming in</div>
-          <div className="kpi-value text-ok">{formatINR(summary.stillInThisMonth, { privacy })}</div>
-        </div>
-        <div className="card card-compact">
-          <div className="kpi-label">Still going out</div>
-          <div className="kpi-value">{formatINR(summary.stillOutThisMonth, { privacy })}</div>
-        </div>
-        <div className="card card-compact">
-          <div className="kpi-label">Net rest of month</div>
-          <div className={`kpi-value ${summary.netThisMonth >= 0 ? 'text-ok' : 'text-err'}`}>
-            {formatINR(summary.netThisMonth, { privacy, signed: true })}
-          </div>
-        </div>
-        <div className="card card-compact">
-          <div className="kpi-label">Set aside this month</div>
-          <div className="kpi-value text-info">{formatINR(summary.setAsideThisMonth, { privacy })}</div>
-          <div className="kpi-meta">for big bills &gt; 30 days away</div>
-        </div>
-      </div>
-
-      <div className="card card-compact">
-        <div className="kpi-label" style={{ marginBottom: 8 }}>Quick picks</div>
-        <div className="chip-strip">
-          {QUICK_PICKS.map((p) => (
-            <button key={p.name} className="chip" onClick={() => openNew(p)}>
-              <Plus size={13} /> {p.name}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {views.length === 0 ? (
-        <div className="card empty-state">
-          <p>No Money calendar items yet. Use a quick pick above to add salary, rent, or bills.</p>
-        </div>
-      ) : (
-        <>
-          {renderSection('Overdue', overdue)}
-          {renderSection('Rest of this month', restOfMonth)}
-          {renderSection('Coming up', comingUp)}
-        </>
-      )}
-
-      {formOpen && (
-        <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && setFormOpen(false)}>
-          <div className="modal" role="dialog" aria-modal="true">
-            <div className="modal-header">
-              <h2 className="modal-title">{editing ? 'Edit item' : 'Add calendar item'}</h2>
-              <button className="icon-btn surface" onClick={() => setFormOpen(false)}><X size={20} /></button>
+        <div className="mc-list-card">
+          {views.length === 0 ? (
+            <div className="cat-empty">
+              No scheduled items yet. Add salary, rent, bills, or investments above.
             </div>
-            <form className="stack" onSubmit={saveItem}>
-              <div className="form-grid form-grid-2">
-                <div className="field">
-                  <label>Name (ledger description)</label>
-                  <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
+          ) : (
+            views.map((v) => {
+              const cat = catByName.get(v.item.categoryName);
+              const isIncome = v.item.kind === 'In';
+              const isInvestment = !isIncome && cat?.type === 'Investment';
+              const tone = isIncome ? 'inc' : isInvestment ? 'inv' : 'exp';
+              const Icon = resolveCategoryIcon(
+                cat?.id ?? '',
+                v.item.categoryName || v.item.name,
+                cat?.type ?? (isIncome ? 'Income' : 'Expense')
+              );
+              const signedAmt = formatINR(isIncome ? v.expected : -v.expected, {
+                privacy,
+                signed: true,
+              });
+              const meta = `${v.item.repeat} · ${v.item.amountType} · ${formatDate(v.item.dueDate)}`;
+
+              return (
+                <div key={v.item.id} className="mc-row">
+                  <div className="mc-row-top">
+                    <div className="mc-row-left">
+                      <div className={`cat-avatar cat-avatar-${tone}`}>
+                        <Icon size={18} strokeWidth={2} />
+                      </div>
+                      <div className="mc-row-meta">
+                        <span className="mc-row-title">{v.item.name}</span>
+                        <span className="mc-row-sub">{meta}</span>
+                      </div>
+                    </div>
+                    <div className="mc-row-right">
+                      <span className={`mc-row-amt ${tone}`}>{signedAmt}</span>
+                      <button
+                        type="button"
+                        className="mc-row-del"
+                        aria-label={`Delete ${v.item.name}`}
+                        onClick={() => handleDelete(v.item)}
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mc-row-foot">
+                    <div className="mc-row-hints">
+                      {(v.status === 'overdue' || v.status === 'soon' || v.paymentsLeft !== null) && (
+                        <span
+                          className={
+                            v.status === 'overdue'
+                              ? 'text-err'
+                              : v.status === 'soon'
+                              ? 'text-warn'
+                              : 'text-muted'
+                          }
+                        >
+                          {v.countdownLabel}
+                          {v.paymentsLeft !== null ? ` · ${v.paymentsLeft} left` : ''}
+                        </span>
+                      )}
+                      {v.looksPaidTx && (
+                        <span className="text-ok">
+                          Looks paid on {formatDate(v.looksPaidTx.date)} (
+                          {formatINR(v.looksPaidTx.amount, { privacy })})
+                        </span>
+                      )}
+                      {v.item.kind === 'Out' && v.isLongCycle && v.days > 30 && (
+                        <span className="text-info">
+                          Set aside {formatINR(v.setAsidePerMonth, { privacy })}/mo
+                        </span>
+                      )}
+                    </div>
+                    <div className="mc-row-actions">
+                      <button
+                        type="button"
+                        className="mc-action-pill"
+                        onClick={() => openEdit(v.item)}
+                      >
+                        <Pencil size={12} />
+                        <span>Edit</span>
+                      </button>
+                      {v.looksPaidTx ? (
+                        <button
+                          type="button"
+                          className="mc-action-pill primary"
+                          onClick={() => confirmLooksPaid(v.item)}
+                        >
+                          <CheckCircle2 size={12} />
+                          <span>Confirm</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="mc-action-pill primary"
+                          onClick={() => openPayModal(v)}
+                        >
+                          {isIncome ? 'Received' : 'Mark paid'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div className="field">
-                  <label>Kind</label>
-                  <select className="select" value={kind} onChange={(e) => setKind(e.target.value as CalendarKind)}>
-                    <option value="Out">Money out</option>
-                    <option value="In">Money in</option>
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Amount ({getCurrencySymbol()})</label>
-                  <input className="input num" type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-                </div>
-                <div className="field">
-                  <label>Amount type</label>
-                  <select className="select" value={amountType} onChange={(e) => setAmountType(e.target.value as SegmentType)}>
-                    <option value="Fixed">Fixed</option>
-                    <option value="Variable">Variable</option>
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Next due date</label>
-                  <input className="input" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
-                </div>
-                <div className="field">
-                  <label>Repeat</label>
-                  <select className="select" value={repeat} onChange={(e) => setRepeat(e.target.value as RepeatType)}>
-                    {(['Monthly', 'Weekly', 'Quarterly', 'Half-yearly', 'Yearly', 'Once'] as const).map((r) => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Category</label>
-                  <select className="select" value={categoryName} onChange={(e) => setCategoryName(e.target.value)} required>
-                    <option value="">Choose category…</option>
-                    {eligibleCats.map((c) => (
-                      <option key={c.id} value={c.name}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="field">
-                  <label>End date (optional)</label>
-                  <input className="input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-ghost" onClick={() => setFormOpen(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary">Save</button>
-              </div>
-            </form>
-          </div>
+              );
+            })
+          )}
         </div>
-      )}
+      </section>
 
       {paying && (
-        <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && setPaying(null)}>
+        <div
+          className="modal-backdrop"
+          onClick={(e) => e.target === e.currentTarget && setPaying(null)}
+        >
           <div className="modal" role="dialog" aria-modal="true">
             <div className="modal-header">
               <h2 className="modal-title">
                 {paying.item.kind === 'In' ? 'Received' : 'Mark paid'}: {paying.item.name}
               </h2>
-              <button className="icon-btn surface" onClick={() => setPaying(null)}><X size={20} /></button>
+              <button className="icon-btn surface" onClick={() => setPaying(null)}>
+                <X size={20} />
+              </button>
             </div>
             <form className="stack" onSubmit={handleMarkPaid}>
               <div className="field">
                 <label>
-                  Amount ({getCurrencySymbol()})
+                  Amount ({currencySymbol})
                   {paying.item.amountType === 'Variable'
                     ? ` · usually about ${formatINR(paying.expected, { privacy })}`
                     : ''}
@@ -474,15 +662,33 @@ export function CalendarPage({ data }: { data: AppData }) {
               </div>
               <div className="field">
                 <label>Date</label>
-                <input className="input" type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} required />
+                <input
+                  className="input"
+                  type="date"
+                  value={payDate}
+                  onChange={(e) => setPayDate(e.target.value)}
+                  required
+                />
               </div>
               <label className="checkbox-row">
-                <input type="checkbox" checked={payLogLedger} onChange={(e) => setPayLogLedger(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={payLogLedger}
+                  onChange={(e) => setPayLogLedger(e.target.checked)}
+                />
                 <span>Log in Ledger as {paying.item.categoryName}</span>
               </label>
               <div className="modal-footer">
-                <button type="button" className="btn btn-ghost" onClick={() => setPaying(null)}>Cancel</button>
-                <button type="submit" className="btn btn-primary">Confirm</button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setPaying(null)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Confirm
+                </button>
               </div>
             </form>
           </div>
@@ -490,16 +696,23 @@ export function CalendarPage({ data }: { data: AppData }) {
       )}
 
       {confirmLogAll && (
-        <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && setConfirmLogAll(false)}>
+        <div
+          className="modal-backdrop"
+          onClick={(e) => e.target === e.currentTarget && setConfirmLogAll(false)}
+        >
           <div className="modal" role="dialog" aria-modal="true">
             <div className="modal-header">
               <h2 className="modal-title">Log all due fixed items</h2>
-              <button className="icon-btn surface" onClick={() => setConfirmLogAll(false)}><X size={20} /></button>
+              <button className="icon-btn surface" onClick={() => setConfirmLogAll(false)}>
+                <X size={20} />
+              </button>
             </div>
             <div className="stack-sm">
               {batchLoggable.map((v) => (
                 <div key={v.item.id} className="row-between" style={{ fontSize: 14 }}>
-                  <span>{v.item.name} ({formatDate(v.item.dueDate)})</span>
+                  <span>
+                    {v.item.name} ({formatDate(v.item.dueDate)})
+                  </span>
                   <strong className="num">{formatINR(v.item.amount, { privacy })}</strong>
                 </div>
               ))}
@@ -508,8 +721,12 @@ export function CalendarPage({ data }: { data: AppData }) {
               Variable items are left for you to enter manually.
             </p>
             <div className="modal-footer">
-              <button className="btn btn-ghost" onClick={() => setConfirmLogAll(false)}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleLogAllDue}>Log {batchLoggable.length} items</button>
+              <button className="btn btn-ghost" onClick={() => setConfirmLogAll(false)}>
+                Cancel
+              </button>
+              <button className="btn btn-primary" onClick={handleLogAllDue}>
+                Log {batchLoggable.length} items
+              </button>
             </div>
           </div>
         </div>

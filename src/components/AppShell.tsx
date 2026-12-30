@@ -72,7 +72,7 @@ export function AppShell({ privacyMode, windowMonths, children }: AppShellProps)
     }
   };
 
-  if (route === 'categories') {
+  if (route === 'categories' || route === 'calendar') {
     return (
       <div className="app-root">
         <main className="cat-page-shell">{children}</main>
