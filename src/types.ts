@@ -116,9 +116,6 @@ export interface AppSettings extends BaseRecord {
   appLockEnabled: boolean;
   appLockPinHash: string | null;
   privacyMode: boolean;
-  creepWindowMonths: 3 | 6 | 12;
-  creepIgnoredCategories: string[];
-  creepDismissedMonth: string | null;
   leaksThreshold: 100 | 200 | 300 | 500;
   leaksIgnoredCategories: string[];
   lastBackupAt: number | null;

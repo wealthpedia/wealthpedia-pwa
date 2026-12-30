@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   Banknote,
   ChevronRight,
   Pencil,
@@ -41,7 +40,6 @@ import { computeMonthlyTotals } from '../lib/ledger';
 import { computeMoneyScore } from '../lib/score';
 import { getPendingCheckInItems } from '../lib/worth';
 import { computeRoundUpHistory } from '../lib/roundup';
-import { computeLifestyleCreep } from '../lib/creep';
 import { evaluatePromise, getPromisePenaltyPrefix } from '../lib/promises';
 import { exportJsonBackup } from '../lib/backup';
 
@@ -198,18 +196,6 @@ export function DashboardPage({ data }: { data: AppData }) {
     [transactions, settings.roundUpSinceMonth, currentMonth, settings.roundUpStep, settings.roundUpBoost]
   );
 
-  const creep = useMemo(
-    () =>
-      computeLifestyleCreep(
-        transactions,
-        calendarItems,
-        currentMonth,
-        settings.creepWindowMonths,
-        settings.creepIgnoredCategories
-      ),
-    [transactions, calendarItems, currentMonth, settings.creepWindowMonths, settings.creepIgnoredCategories]
-  );
-
   const promiseViews = useMemo(
     () => promises.map((p) => evaluatePromise(p, transactions, currentMonth)),
     [promises, transactions, currentMonth]
@@ -225,12 +211,6 @@ export function DashboardPage({ data }: { data: AppData }) {
     (daysSinceBackup === null || daysSinceBackup > 30) &&
     (!settings.backupBannerDismissedAt ||
       Date.now() - settings.backupBannerDismissedAt > 7 * 86400000);
-
-  const showCreepBanner =
-    isCurrentMonth &&
-    creep.enoughHistory &&
-    creep.creeping.length > 0 &&
-    settings.creepDismissedMonth !== currentMonth;
 
   const handleDeleteTx = async (tx: Transaction) => {
     const snap = { ...tx };
@@ -633,33 +613,6 @@ export function DashboardPage({ data }: { data: AppData }) {
           </button>
         </div>
       </section>
-
-      {/* Lifestyle creep alert (above Recent activity) */}
-      {isCurrentMonth && showCreepBanner && (
-        <div className="stack" style={{ gap: 10 }}>
-          <div className="banner banner-warn">
-            <div className="row-wrap">
-              <AlertTriangle size={16} />
-              <span>
-                Lifestyle creep: <strong>{creep.creeping[0].categoryName}</strong> adding{' '}
-                {formatINR(creep.totalExtraPerMonth, { privacy })}/mo.
-              </span>
-            </div>
-            <div className="row-wrap">
-              <button className="btn btn-sm" onClick={() => setRoute('insights')}>
-                See all
-              </button>
-              <button
-                className="icon-btn surface"
-                aria-label="Dismiss lifestyle creep alert"
-                onClick={() => updateSettings({ creepDismissedMonth: currentMonth })}
-              >
-                <X size={16} />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* 3. Recent Activity Individual Cards (matches screen.png) */}
       <section aria-label="Recent activity">

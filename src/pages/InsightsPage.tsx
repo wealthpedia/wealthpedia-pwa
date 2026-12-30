@@ -15,11 +15,9 @@ import {
 } from 'lucide-react';
 import type { AppData } from './types';
 import { useUIStore } from '../store/uiStore';
-import { updateSettings } from '../db';
-import { formatINR, formatMonth, formatMonthShort, round2 } from '../lib/format';
+import { formatINR, formatMonthShort, round2 } from '../lib/format';
 import { computeMonthlyTotals } from '../lib/ledger';
 import { computeRegretInsights } from '../lib/worth';
-import { computeLifestyleCreep } from '../lib/creep';
 import { computeAnalyticsSnapshot, type AnalyticsRange } from '../lib/analytics';
 
 const RANGE_OPTIONS: { key: AnalyticsRange; label: string }[] = [
@@ -88,18 +86,6 @@ export function InsightsPage({ data }: { data: AppData }) {
         yearsToRetirement
       ),
     [transactions, hourlyRate, retirementPlan.preRetirementReturn, yearsToRetirement]
-  );
-
-  const creep = useMemo(
-    () =>
-      computeLifestyleCreep(
-        transactions,
-        calendarItems,
-        currentMonth,
-        settings.creepWindowMonths,
-        settings.creepIgnoredCategories
-      ),
-    [transactions, calendarItems, currentMonth, settings.creepWindowMonths, settings.creepIgnoredCategories]
   );
 
   const monthlyTotals = useMemo(
@@ -496,143 +482,6 @@ export function InsightsPage({ data }: { data: AppData }) {
               Cut the categories with the longest red bar first.
             </p>
           </div>
-        )}
-      </section>
-
-      {/* Lifestyle Creep */}
-      <section className="card stack">
-        <div className="row-between" style={{ flexWrap: 'wrap' }}>
-          <div>
-            <h2 className="card-title">Lifestyle creep alarm</h2>
-            <p className="card-desc">
-              {formatMonthShort(creep.recentStartMonth)}–{formatMonthShort(creep.recentEndMonth)} vs{' '}
-              {formatMonthShort(creep.earlierStartMonth)}–{formatMonthShort(creep.earlierEndMonth)}
-            </p>
-          </div>
-          <div className="seg-group">
-            {([3, 6, 12] as const).map((w) => (
-              <button
-                key={w}
-                className={`seg-btn ${settings.creepWindowMonths === w ? 'active' : ''}`}
-                onClick={() => updateSettings({ creepWindowMonths: w })}
-              >
-                {w} mo
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {!creep.enoughHistory ? (
-          <div className="banner banner-info">
-            Not enough history before {formatMonth(creep.earlierEndMonth)} for this comparison. Try a shorter window.
-          </div>
-        ) : (
-          <>
-            <div className="kpi-grid-3">
-              <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
-                <div className="kpi-label">Income growth</div>
-                <div className="kpi-value">
-                  {creep.incomeGrowth !== null
-                    ? `${creep.incomeGrowth >= 0 ? '+' : ''}${Math.round(creep.incomeGrowth * 100)}%`
-                    : '—'}
-                </div>
-                <div className="kpi-meta">{formatINR(creep.incomeRecentAvg, { privacy })}/mo recent</div>
-              </div>
-              <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
-                <div className="kpi-label">Spending growth</div>
-                <div
-                  className={`kpi-value ${
-                    (creep.spendGrowth ?? 0) > (creep.incomeGrowth ?? 0) ? 'text-err' : 'text-ok'
-                  }`}
-                >
-                  {creep.spendGrowth !== null
-                    ? `${creep.spendGrowth >= 0 ? '+' : ''}${Math.round(creep.spendGrowth * 100)}%`
-                    : '—'}
-                </div>
-                <div className="kpi-meta">{formatINR(creep.spendRecentAvg, { privacy })}/mo recent</div>
-              </div>
-              <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
-                <div className="kpi-label">Verdict</div>
-                <div style={{ fontWeight: 600, fontSize: 14.5, marginTop: 8 }}>
-                  {(creep.spendGrowth ?? 0) > (creep.incomeGrowth ?? 0)
-                    ? 'Spending is growing faster than income.'
-                    : 'Spending is growing slower than income. No creep overall.'}
-                </div>
-              </div>
-            </div>
-
-            {creep.creeping.length > 0 && (
-              <div className="stack">
-                {creep.creeping.map((c) => (
-                  <div key={c.categoryName} className="list-row" style={{ flexWrap: 'wrap' }}>
-                    <div className="row-main">
-                      <div className="row-title">
-                        {c.categoryName}{' '}
-                        {c.isNew
-                          ? `— new: ${formatINR(c.recentAvg, { privacy })}/mo`
-                          : `grew +${Math.round((c.growth ?? 0) * 100)}% while income grew ${creep.incomeGrowth !== null ? `${creep.incomeGrowth >= 0 ? '+' : ''}${Math.round(creep.incomeGrowth * 100)}%` : '0%'}`}
-                      </div>
-                      <div className="row-sub num">
-                        {formatINR(c.earlierAvg, { privacy })} → {formatINR(c.recentAvg, { privacy })}/mo (+{formatINR(c.extra, { privacy })}/month)
-                      </div>
-                    </div>
-                    <button
-                      className="btn btn-sm"
-                      onClick={() =>
-                        updateSettings({
-                          creepIgnoredCategories: [...settings.creepIgnoredCategories, c.categoryName],
-                        })
-                      }
-                    >
-                      Ignore
-                    </button>
-                  </div>
-                ))}
-                <div className="banner banner-warn">
-                  Together these add <strong>{formatINR(creep.totalExtraPerMonth, { privacy })}</strong> a month, or{' '}
-                  <strong>{formatINR(creep.totalExtraPerMonth * 12, { privacy })}</strong> a year.
-                </div>
-              </div>
-            )}
-
-            {creep.comingDown.length > 0 && (
-              <div className="stack-sm">
-                <div className="kpi-label">Coming down</div>
-                <div className="row-wrap">
-                  {creep.comingDown.map((c) => (
-                    <span key={c.categoryName} className="badge badge-ok">
-                      {c.categoryName}: {formatINR(c.extra, { privacy })}/mo
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <p className="text-muted" style={{ fontSize: 12.5 }}>
-              Rule: flagged when recent ≥ {formatINR(500)}/mo, extra ≥ {formatINR(300)}/mo, and growth is ≥ 10 pp faster than income (or new).
-              {creep.excludedBillCategories.length > 0
-                ? ` Left out as periodic bills: ${creep.excludedBillCategories.join(', ')}.`
-                : ''}
-            </p>
-            {settings.creepIgnoredCategories.length > 0 && (
-              <div className="row-wrap">
-                <span className="text-muted" style={{ fontSize: 12.5 }}>Ignored:</span>
-                {settings.creepIgnoredCategories.map((cat) => (
-                  <button
-                    key={cat}
-                    className="chip"
-                    onClick={() =>
-                      updateSettings({
-                        creepIgnoredCategories: settings.creepIgnoredCategories.filter((x) => x !== cat),
-                      })
-                    }
-                  >
-                    {cat} ×
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
         )}
       </section>
 

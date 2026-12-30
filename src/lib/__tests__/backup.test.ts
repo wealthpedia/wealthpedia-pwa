@@ -22,8 +22,7 @@ describe('Cross-compatible AES-256-GCM Encrypted Backups', () => {
             appLockEnabled: 0,
             privacyMode: 0,
             onboardingDone: 1,
-            creepIgnoredCategories: 'Travel||Gifts',
-            leaksIgnoredCategories: '',
+            leaksIgnoredCategories: 'Travel||Gifts',
           },
         ],
       },
@@ -39,7 +38,7 @@ describe('Cross-compatible AES-256-GCM Encrypted Backups', () => {
     expect((validated.payload!.tables.promises[0] as Record<string, unknown>).limit).toBe(10000);
     expect((validated.payload!.tables.settings[0] as Record<string, unknown>).dailyLine).toBe('auto');
     expect((validated.payload!.tables.settings[0] as Record<string, unknown>).roundUpEnabled).toBe(true);
-    expect((validated.payload!.tables.settings[0] as Record<string, unknown>).creepIgnoredCategories).toEqual([
+    expect((validated.payload!.tables.settings[0] as Record<string, unknown>).leaksIgnoredCategories).toEqual([
       'Travel',
       'Gifts',
     ]);

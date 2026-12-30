@@ -15,7 +15,6 @@ import {
 } from '../calendar';
 import { computeCashFlowForecast } from '../forecast';
 import { computeStreaks } from '../streaks';
-import { computeLifestyleCreep } from '../creep';
 import { computeSmallLeaks } from '../leaks';
 import {
   configureCurrencyForLocale,
@@ -242,26 +241,6 @@ describe('Section 15 Acceptance Tests', () => {
       repeat: 'Half-yearly',
     });
     expect(nextDueDate(item)).toBe('2027-02-28');
-  });
-
-  it('Test 18 & 19: Lifestyle creep flagging rules', () => {
-    const txs: Transaction[] = [];
-    const earlierMonths = ['2026-06', '2026-07', '2026-08'];
-    const recentMonths = ['2026-09', '2026-10', '2026-11'];
-    for (const m of earlierMonths) {
-      txs.push(makeTx({ date: `${m}-01`, description: 'Sal', amount: 100000, categoryName: 'Salary', type: 'Income' }));
-      txs.push(makeTx({ date: `${m}-05`, description: 'Groc', amount: 10000, categoryName: 'Groceries' }));
-      txs.push(makeTx({ date: `${m}-08`, description: 'Cafe', amount: 400, categoryName: 'Dining' }));
-    }
-    for (const m of recentMonths) {
-      txs.push(makeTx({ date: `${m}-01`, description: 'Sal', amount: 105000, categoryName: 'Salary', type: 'Income' }));
-      txs.push(makeTx({ date: `${m}-05`, description: 'Groc', amount: 12000, categoryName: 'Groceries' }));
-      txs.push(makeTx({ date: `${m}-08`, description: 'Cafe', amount: 490, categoryName: 'Dining' }));
-    }
-    const c = computeLifestyleCreep(txs, [], '2026-12', 3, []);
-    expect(c.creeping.map((x) => x.categoryName)).toEqual(['Groceries']);
-    expect(c.creeping[0].extra).toBe(2000);
-    expect(c.creeping.find((x) => x.categoryName === 'Dining')).toBeUndefined();
   });
 
   it('Test 20: Small leaks at ₹200 threshold', () => {

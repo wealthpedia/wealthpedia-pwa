@@ -168,7 +168,7 @@ function normalizeForImport(table: string, rows: Record<string, unknown>[]): Rec
       out.appLockEnabled = Boolean(out.appLockEnabled);
       out.privacyMode = Boolean(out.privacyMode);
       out.onboardingDone = Boolean(out.onboardingDone);
-      for (const k of ['creepIgnoredCategories', 'leaksIgnoredCategories']) {
+      for (const k of ['leaksIgnoredCategories']) {
         if (typeof out[k] === 'string') {
           out[k] = (out[k] as string).split('||').filter(Boolean);
         }

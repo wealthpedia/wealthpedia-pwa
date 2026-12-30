@@ -127,7 +127,7 @@ export async function loadDemoData(): Promise<void> {
     if (idx === 2) pushTx(capDay(19), 'Health Insurance renewal', 28400, 'Health Insurance', null, 'calendar');
     if (idx === 5) pushTx(capDay(22), 'Vehicle Insurance', 11200, 'Vehicle Insurance', null, 'calendar');
 
-    // Groceries (deliberately higher in recent half to showcase lifestyle creep!)
+    // Groceries
     const grocCount = isRecentHalf ? 5 : 4;
     for (let g = 0; g < grocCount; g++) {
       const base = isRecentHalf ? 4200 : 2850;
