@@ -154,7 +154,10 @@ export async function addTransaction(
     type?: Transaction['type'];
   }
 ): Promise<Transaction> {
-  const cat = await db.categories.where('name').equals(input.categoryName).first();
+  const resolvedType =
+    input.type ??
+    (await db.categories.where('name').equals(input.categoryName).first())?.type ??
+    'Expense';
   const now = Date.now();
   const tx: Transaction = {
     id: uuid(),
@@ -164,7 +167,7 @@ export async function addTransaction(
     description: input.description.trim().slice(0, 200),
     amount: Math.round(input.amount * 100) / 100,
     categoryName: input.categoryName,
-    type: input.type ?? cat?.type ?? 'Expense',
+    type: resolvedType,
     verdict: input.verdict ?? null,
     source: input.source,
   };

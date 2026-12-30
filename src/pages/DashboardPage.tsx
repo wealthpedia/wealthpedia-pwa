@@ -323,38 +323,56 @@ export function DashboardPage({ data }: { data: AppData }) {
   const handlePostDueItem = async (v: CalendarItemView) => {
     const snapItem = { ...v.item };
     const next = nextDueDate(v.item);
+    const resolvedType =
+      catByName.get(v.item.categoryName)?.type ??
+      (v.item.kind === 'In' ? 'Income' : 'Expense');
     let postedTxId: string | null = null;
-    await db.transaction('rw', db.transactions, db.calendarItems, async () => {
-      const tx = await addTransaction({
-        date: v.item.dueDate,
-        description: v.item.name,
-        amount: v.expected,
-        categoryName: v.item.categoryName,
-        verdict: null,
-        source: 'calendar',
+    try {
+      await db.transaction(
+        'rw',
+        db.transactions,
+        db.calendarItems,
+        db.categories,
+        async () => {
+          const tx = await addTransaction({
+            date: v.item.dueDate,
+            description: v.item.name,
+            amount: v.expected,
+            categoryName: v.item.categoryName,
+            type: resolvedType,
+            verdict: null,
+            source: 'calendar',
+          });
+          postedTxId = tx.id;
+          if (!next) {
+            await db.calendarItems.delete(v.item.id);
+          } else {
+            await db.calendarItems.update(v.item.id, {
+              dueDate: next,
+              updatedAt: Date.now(),
+            });
+          }
+        }
+      );
+      pushToast({
+        text: next
+          ? `Posted "${v.item.name}" (${formatINR(v.expected, { privacy })}) · Next due ${formatDate(next)}`
+          : `Posted "${v.item.name}" (${formatINR(v.expected, { privacy })}) · Schedule finished`,
+        tone: 'ok',
+        undoAction: async () => {
+          await db.transaction('rw', db.transactions, db.calendarItems, async () => {
+            if (postedTxId) await db.transactions.delete(postedTxId);
+            await db.calendarItems.put(snapItem);
+          });
+        },
       });
-      postedTxId = tx.id;
-      if (!next) {
-        await db.calendarItems.delete(v.item.id);
-      } else {
-        await db.calendarItems.update(v.item.id, {
-          dueDate: next,
-          updatedAt: Date.now(),
-        });
-      }
-    });
-    pushToast({
-      text: next
-        ? `Posted "${v.item.name}" (${formatINR(v.expected, { privacy })}) · Next due ${formatDate(next)}`
-        : `Posted "${v.item.name}" (${formatINR(v.expected, { privacy })}) · Schedule finished`,
-      tone: 'ok',
-      undoAction: async () => {
-        await db.transaction('rw', db.transactions, db.calendarItems, async () => {
-          if (postedTxId) await db.transactions.delete(postedTxId);
-          await db.calendarItems.put(snapItem);
-        });
-      },
-    });
+    } catch (err) {
+      console.error('Failed to post due calendar item:', err);
+      pushToast({
+        text: `Could not post "${v.item.name}". Please try again.`,
+        tone: 'err',
+      });
+    }
   };
 
   return (

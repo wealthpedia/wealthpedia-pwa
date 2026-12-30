@@ -344,34 +344,44 @@ export function CalendarPage({ data }: { data: AppData }) {
     if (!paying) return;
     const amt = Number(payAmount);
     if (!(amt > 0)) return;
-    await db.transaction('rw', db.transactions, db.calendarItems, async () => {
-      if (payLogLedger) {
-        await addTransaction({
-          date: payDate,
-          description: paying.item.name,
-          amount: amt,
-          categoryName: paying.item.categoryName,
-          verdict: null,
-          source: 'calendar',
-        });
-      }
-      const next = nextDueDate(paying.item);
-      if (!next) {
-        await db.calendarItems.delete(paying.item.id);
-      } else {
-        const update: Partial<CalendarItem> = {
-          dueDate: next,
-          updatedAt: Date.now(),
-        };
-        if (
-          paying.item.amountType === 'Fixed' &&
-          Math.abs(amt - paying.item.amount) > 0.5
-        ) {
-          update.amount = Math.round(amt * 100) / 100;
+    const resolvedType =
+      catByName.get(paying.item.categoryName)?.type ??
+      (paying.item.kind === 'In' ? 'Income' : 'Expense');
+    await db.transaction(
+      'rw',
+      db.transactions,
+      db.calendarItems,
+      db.categories,
+      async () => {
+        if (payLogLedger) {
+          await addTransaction({
+            date: payDate,
+            description: paying.item.name,
+            amount: amt,
+            categoryName: paying.item.categoryName,
+            type: resolvedType,
+            verdict: null,
+            source: 'calendar',
+          });
         }
-        await db.calendarItems.update(paying.item.id, update);
+        const next = nextDueDate(paying.item);
+        if (!next) {
+          await db.calendarItems.delete(paying.item.id);
+        } else {
+          const update: Partial<CalendarItem> = {
+            dueDate: next,
+            updatedAt: Date.now(),
+          };
+          if (
+            paying.item.amountType === 'Fixed' &&
+            Math.abs(amt - paying.item.amount) > 0.5
+          ) {
+            update.amount = Math.round(amt * 100) / 100;
+          }
+          await db.calendarItems.update(paying.item.id, update);
+        }
       }
-    });
+    );
     showBanner(
       `${paying.item.kind === 'In' ? 'Received' : 'Paid'} ${paying.item.name} (${formatINR(amt, { privacy })})`
     );
