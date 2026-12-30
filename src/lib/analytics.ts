@@ -33,6 +33,7 @@ export interface CategoryBreakdown {
 
 export interface AnalyticsSnapshot {
   range: AnalyticsRange;
+  months: string[];
   stmtTitle: string;
   stmtPeriod: string;
   income: number;
@@ -269,6 +270,7 @@ export function computeAnalyticsSnapshot(
 
   return {
     range,
+    months: stmtMonths,
     stmtTitle,
     stmtPeriod:
       range === 'ytd'

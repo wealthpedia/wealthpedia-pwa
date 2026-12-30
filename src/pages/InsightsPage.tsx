@@ -89,8 +89,13 @@ export function InsightsPage({ data }: { data: AppData }) {
   );
 
   const monthlyTotals = useMemo(
-    () => computeMonthlyTotals(transactions, windowMonths[0], windowMonths[windowMonths.length - 1]),
-    [transactions, windowMonths]
+    () =>
+      computeMonthlyTotals(
+        transactions,
+        snapshot.months[0],
+        snapshot.months[snapshot.months.length - 1]
+      ),
+    [transactions, snapshot.months]
   );
 
   const rateSeries = useMemo(
