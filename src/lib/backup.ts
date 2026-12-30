@@ -243,17 +243,44 @@ export async function prepareBackupFile(passphrase?: string): Promise<{ file: Fi
 }
 
 export async function prepareExcelFile(): Promise<{ file: File; filename: string }> {
-  const XLSX = await import('xlsx');
+  const { default: writeXlsxFile } = await import('write-excel-file/browser');
+  type ExcelCell = import('write-excel-file/browser').Cell;
+  type ExcelRow = import('write-excel-file/browser').Row;
   const payload = await buildBackupPayload();
-  const wb = XLSX.utils.book_new();
-  for (const [name, rows] of Object.entries(payload.tables)) {
-    const ws = XLSX.utils.json_to_sheet(rows.length ? (rows as object[]) : [{}]);
-    XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
-  }
+
+  const toCell = (val: unknown): ExcelCell => {
+    if (val === null || val === undefined) return { value: undefined };
+    if (typeof val === 'number') return { value: val };
+    if (typeof val === 'boolean') return { value: val };
+    if (typeof val === 'string') return { value: val };
+    return { value: JSON.stringify(val) };
+  };
+
+  const sheets = Object.entries(payload.tables).map(([name, rows]) => {
+    const records = rows as Record<string, unknown>[];
+    const headerSet = new Set<string>();
+    for (const r of records) {
+      if (r && typeof r === 'object') {
+        for (const k of Object.keys(r)) headerSet.add(k);
+      }
+    }
+    const headers = Array.from(headerSet);
+    const data: ExcelRow[] = headers.length
+      ? [
+          headers.map((h): ExcelCell => ({ value: h, fontWeight: 'bold' })),
+          ...records.map((r): ExcelRow => headers.map((h) => toCell(r?.[h]))),
+        ]
+      : [[{ value: 'No records' }]];
+    return {
+      sheet: name.slice(0, 31),
+      data,
+    };
+  });
+
+  const blob = await writeXlsxFile(sheets).toBlob();
   const filename = `wealthpedia-export-${todayISO()}.xlsx`;
-  const data = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
   const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-  const file = new File([data], filename, { type: mime });
+  const file = new File([blob], filename, { type: mime });
   return { file, filename };
 }
 
