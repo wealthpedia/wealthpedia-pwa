@@ -9,21 +9,15 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  Activity,
   Award,
-  BookOpen,
-  CalendarClock,
   ChevronLeft,
   ChevronRight,
   Droplets,
   Flame,
   Handshake,
-  Landmark,
-  PieChart,
   ReceiptText,
   Repeat,
   Table2,
-  Target,
 } from 'lucide-react';
 import type { AppData } from './types';
 import type { RouteId } from '../types';
@@ -59,17 +53,11 @@ const INCOME_PIE_COLORS = [
 const PIE_CIRC = 2 * Math.PI * 26;
 
 const ANALYTICS_HUB: { id: RouteId; title: string; sub: string; icon: typeof Award }[] = [
-  { id: 'auto-budget', title: 'Budget', sub: '6-mo avg targets', icon: PieChart },
   { id: 'monthly-score', title: 'Money score', sub: 'Momentum · 5 pillars', icon: Award },
   { id: 'streaks', title: 'Streaks', sub: 'Daily heatmap', icon: Flame },
-  { id: 'ledger', title: 'Ledger', sub: 'All entries', icon: BookOpen },
   { id: 'small-leaks', title: 'Small leaks', sub: 'Micro spends', icon: Droplets },
-  { id: 'calendar', title: 'Money calendar', sub: 'Bills & SIPs', icon: CalendarClock },
-  { id: 'goals', title: 'Savings goals', sub: 'Targets', icon: Target },
   { id: 'promises', title: 'Promises', sub: 'Habit rules', icon: Handshake },
   { id: 'round-up', title: 'Round Up', sub: 'Spare change', icon: Repeat },
-  { id: 'retirement', title: 'Retirement', sub: 'Corpus plan', icon: Landmark },
-  { id: 'health-score', title: 'Health score', sub: 'Overall fitness', icon: Activity },
 ];
 
 export function InsightsPage({ data }: { data: AppData }) {
@@ -90,7 +78,7 @@ export function InsightsPage({ data }: { data: AppData }) {
   const canPrevMonth = monthIdx > 0;
   const canNextMonth = monthIdx >= 0 && monthIdx < windowMonths.length - 1;
   const privacy = settings.privacyMode;
-  const [range, setRange] = useState<AnalyticsRange>('6m');
+  const [range, setRange] = useState<AnalyticsRange>('1m');
   const [catTab, setCatTab] = useState<'income' | 'expense'>('expense');
   const [showRateTable, setShowRateTable] = useState(false);
 
