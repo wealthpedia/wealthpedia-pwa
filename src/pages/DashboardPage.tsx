@@ -712,7 +712,9 @@ export function DashboardPage({ data }: { data: AppData }) {
         <div className="section-head-row">
           <h2 className="section-head-title">Recent activity</h2>
           <span className="section-head-count">
-            {monthEntries.length} {monthEntries.length === 1 ? 'entry' : 'entries'}
+            {monthEntries.length > recentEntries.length
+              ? `${recentEntries.length} of ${monthEntries.length} in ${formatMonthShort(selectedMonth)}`
+              : `${monthEntries.length} in ${formatMonthShort(selectedMonth)}`}
           </span>
         </div>
 
