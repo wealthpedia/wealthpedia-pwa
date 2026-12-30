@@ -25,7 +25,7 @@ export interface PromiseView {
 }
 
 export function getPromisePenaltyPrefix(watchedCategory: string, month: string): string {
-  return `Pact penalty: ${watchedCategory} (${month})`;
+  return `Promise penalty: ${watchedCategory} (${month})`;
 }
 
 function monthSpentForPromise(
@@ -49,8 +49,12 @@ function isMonthPenaltyPaid(
   watchedCategory: string,
   month: string
 ): Transaction | undefined {
-  const prefix = getPromisePenaltyPrefix(watchedCategory, month).toLowerCase();
-  return transactions.find((tx) => tx.description.trim().toLowerCase().startsWith(prefix));
+  const newPrefix = getPromisePenaltyPrefix(watchedCategory, month).toLowerCase();
+  const legacyPrefix = `pact penalty: ${watchedCategory} (${month})`.toLowerCase();
+  return transactions.find((tx) => {
+    const d = tx.description.trim().toLowerCase();
+    return d.startsWith(newPrefix) || d.startsWith(legacyPrefix);
+  });
 }
 
 export function evaluatePromise(
@@ -105,12 +109,11 @@ export function evaluatePromise(
   const brokenCount = history.filter((h) => h.broken).length;
   const penaltiesPaidAmount = round2(
     transactions
-      .filter((tx) =>
-        tx.description
-          .trim()
-          .toLowerCase()
-          .startsWith(`pact penalty: ${promise.watchedCategory}`.toLowerCase())
-      )
+      .filter((tx) => {
+        const d = tx.description.trim().toLowerCase();
+        const cat = promise.watchedCategory.toLowerCase();
+        return d.startsWith(`promise penalty: ${cat}`) || d.startsWith(`pact penalty: ${cat}`);
+      })
       .reduce((s, tx) => s + tx.amount, 0)
   );
 

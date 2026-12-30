@@ -17,6 +17,7 @@ export function isSavingsMove(tx: Transaction): boolean {
   return (
     desc.startsWith('Goal:') ||
     desc.startsWith('Round-up (') ||
+    desc.startsWith('Promise penalty:') ||
     desc.startsWith('Pact penalty:')
   );
 }

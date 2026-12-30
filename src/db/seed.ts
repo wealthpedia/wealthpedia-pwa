@@ -187,7 +187,7 @@ export async function loadDemoData(): Promise<void> {
     );
 
     if (idx === months.length - 3) {
-      pushTx(capDay(27), 'Pact penalty: Shopping (' + m + ')', 2000, 'PPF Account', null, 'promise');
+      pushTx(capDay(27), 'Promise penalty: Shopping (' + m + ')', 2000, 'PPF Account', null, 'promise');
     }
     if (rand() < 0.7) {
       pushTx(capDay(21), 'Movie tickets', Math.round(620 + rand() * 420), 'Entertainment', 'Worth it');

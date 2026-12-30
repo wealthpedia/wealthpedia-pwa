@@ -75,11 +75,11 @@ describe('Section 15 Acceptance Tests', () => {
     expect(r.boosted).toBe(180);
   });
 
-  it('Test 3: Round Up ignores Pact penalty entries', () => {
+  it('Test 3: Round Up ignores Promise penalty entries', () => {
     const txs = [
       makeTx({
         date: '2026-10-20',
-        description: 'Pact penalty: X (2026-10)',
+        description: 'Promise penalty: X (2026-10)',
         amount: 340,
         categoryName: 'Shopping',
         source: 'manual',
@@ -105,7 +105,7 @@ describe('Section 15 Acceptance Tests', () => {
       makeTx({ date: '2026-10-12', description: 'Mall', amount: 12000, categoryName: 'Shopping' }),
       makeTx({
         date: '2026-10-25',
-        description: 'Pact penalty: Shopping (2026-10)',
+        description: 'Promise penalty: Shopping (2026-10)',
         amount: 2000,
         categoryName: 'PPF Account',
         type: 'Investment',
