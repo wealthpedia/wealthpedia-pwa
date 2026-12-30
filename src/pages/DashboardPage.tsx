@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Banknote,
@@ -94,6 +94,7 @@ export function DashboardPage({ data }: { data: AppData }) {
   const privacy = settings.privacyMode;
   const isCurrentMonth = selectedMonth === currentMonth;
   const prevMonth = addMonthsToMonth(selectedMonth, -1);
+  const [ratingTxId, setRatingTxId] = useState<string | null>(null);
 
   const monthlyTotals = useMemo(
     () =>
@@ -760,8 +761,31 @@ export function DashboardPage({ data }: { data: AppData }) {
                   <div className="activity-divider" />
 
                   <div className="activity-actions">
-                    {tx.verdict && (
-                      <span
+                    {kind === 'exp' && ratingTxId === tx.id ? (
+                      <div className="verdict-picker" role="group" aria-label={`Rate ${tx.description}`}>
+                        {(['Worth it', 'Meh', 'Regret'] as const).map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            className={`verdict-capsule ${
+                              opt === 'Worth it'
+                                ? 'verdict-worth'
+                                : opt === 'Meh'
+                                  ? 'verdict-meh'
+                                  : 'verdict-regret'
+                            }`}
+                            onClick={async () => {
+                              setRatingTxId(null);
+                              await handleVerdict(tx.id, opt);
+                            }}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    ) : tx.verdict ? (
+                      <button
+                        type="button"
                         className={`verdict-capsule ${
                           tx.verdict === 'Worth it'
                             ? 'verdict-worth'
@@ -769,10 +793,23 @@ export function DashboardPage({ data }: { data: AppData }) {
                               ? 'verdict-meh'
                               : 'verdict-regret'
                         }`}
+                        title="Tap to change verdict"
+                        onClick={() => {
+                          if (kind === 'exp') setRatingTxId(tx.id);
+                        }}
                       >
                         {tx.verdict}
-                      </span>
-                    )}
+                      </button>
+                    ) : kind === 'exp' ? (
+                      <button
+                        type="button"
+                        className="verdict-capsule verdict-prompt"
+                        aria-label={`Rate ${tx.description}`}
+                        onClick={() => setRatingTxId(tx.id)}
+                      >
+                        Worth it?
+                      </button>
+                    ) : null}
                     <div className="activity-action-icons">
                       <button
                         type="button"

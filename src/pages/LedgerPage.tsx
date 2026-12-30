@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pencil, Search, Trash2, Undo2, X } from 'lucide-react';
 import type { AppData } from './types';
-import type { Transaction } from '../types';
+import type { Transaction, VerdictType } from '../types';
 import { db } from '../db';
 import { useUIStore } from '../store/uiStore';
 import { formatDate, formatINR, formatINRShort, getCurrencyLocale, round2 } from '../lib/format';
@@ -20,6 +20,7 @@ export function LedgerPage({ data }: { data: AppData }) {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(0);
+  const [ratingTxId, setRatingTxId] = useState<string | null>(null);
 
   const templates = useMemo(() => buildQuickAddTemplates(transactions, 8), [transactions]);
 
@@ -71,6 +72,11 @@ export function LedgerPage({ data }: { data: AppData }) {
         await db.transactions.put(tx);
       },
     });
+  };
+
+  const handleVerdict = async (txId: string, verdict: VerdictType) => {
+    await db.transactions.update(txId, { verdict, updatedAt: Date.now() });
+    pushToast({ text: `Marked "${verdict}"`, tone: 'ok' });
   };
 
   const handleToggleVerdict = async (tx: Transaction) => {
@@ -213,9 +219,32 @@ export function LedgerPage({ data }: { data: AppData }) {
                     <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{formatDate(tx.date)}</td>
                     <td>
                       <div style={{ fontWeight: 600 }}>{tx.description}</div>
-                      {tx.verdict && (
+                      {tx.type === 'Expense' && ratingTxId === tx.id ? (
+                        <div className="verdict-picker" style={{ marginTop: 4 }} role="group" aria-label={`Rate ${tx.description}`}>
+                          {(['Worth it', 'Meh', 'Regret'] as const).map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              className={`verdict-capsule ${
+                                opt === 'Worth it'
+                                  ? 'verdict-worth'
+                                  : opt === 'Meh'
+                                    ? 'verdict-meh'
+                                    : 'verdict-regret'
+                              }`}
+                              onClick={async () => {
+                                setRatingTxId(null);
+                                await handleVerdict(tx.id, opt);
+                              }}
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      ) : tx.verdict ? (
                         <div style={{ marginTop: 4 }}>
-                          <span
+                          <button
+                            type="button"
                             className={`verdict-capsule ${
                               tx.verdict === 'Worth it'
                                 ? 'verdict-worth'
@@ -223,11 +252,26 @@ export function LedgerPage({ data }: { data: AppData }) {
                                   ? 'verdict-meh'
                                   : 'verdict-regret'
                             }`}
+                            title="Tap to change verdict"
+                            onClick={() => {
+                              if (tx.type === 'Expense') setRatingTxId(tx.id);
+                            }}
                           >
                             {tx.verdict}
-                          </span>
+                          </button>
                         </div>
-                      )}
+                      ) : tx.type === 'Expense' ? (
+                        <div style={{ marginTop: 4 }}>
+                          <button
+                            type="button"
+                            className="verdict-capsule verdict-prompt"
+                            aria-label={`Rate ${tx.description}`}
+                            onClick={() => setRatingTxId(tx.id)}
+                          >
+                            Worth it?
+                          </button>
+                        </div>
+                      ) : null}
                     </td>
                     <td>{tx.categoryName}</td>
                     <td>
