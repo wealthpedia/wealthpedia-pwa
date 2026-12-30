@@ -651,6 +651,43 @@ export function DashboardPage({ data }: { data: AppData }) {
         );
       })()}
 
+      {isCurrentMonth && alertPromises.length > 0 && (
+        <div
+          className={`banner ${
+            alertPromises.some((p) => p.unpaidMonths.length > 0)
+              ? 'banner-err'
+              : 'banner-warn'
+          }`}
+          style={{ flexDirection: 'column', alignItems: 'stretch' }}
+        >
+          <div className="row-between">
+            <strong>Promises to future you</strong>
+            <button className="btn btn-sm" onClick={() => setRoute('promises')}>
+              Manage
+            </button>
+          </div>
+          {alertPromises.map((pv) =>
+            pv.unpaidMonths.length > 0 ? (
+              <div key={pv.promise.id} className="row-between" style={{ flexWrap: 'wrap' }}>
+                <span>
+                  {pv.promise.watchedCategory}: broken in {pv.unpaidMonths.map(formatMonthShort).join(', ')}
+                </span>
+                <button
+                  className="btn btn-sm btn-primary"
+                  onClick={() => handlePayPromise(pv.promise, pv.unpaidMonths[0])}
+                >
+                  Pay {formatINR(pv.promise.penalty, { privacy })}
+                </button>
+              </div>
+            ) : (
+              <div key={pv.promise.id}>
+                {pv.promise.watchedCategory}: {formatINR(pv.currentLeft, { privacy })} left
+              </div>
+            )
+          )}
+        </div>
+      )}
+
       {/* 3. Recent Activity Individual Cards (matches screen.png) */}
       <section aria-label="Recent activity">
         <div className="section-head-row">
@@ -833,43 +870,6 @@ export function DashboardPage({ data }: { data: AppData }) {
                   Sweep
                 </button>
               </div>
-            </div>
-          )}
-
-          {alertPromises.length > 0 && (
-            <div
-              className={`banner ${
-                alertPromises.some((p) => p.unpaidMonths.length > 0)
-                  ? 'banner-err'
-                  : 'banner-warn'
-              }`}
-              style={{ flexDirection: 'column', alignItems: 'stretch' }}
-            >
-              <div className="row-between">
-                <strong>Promises to future you</strong>
-                <button className="btn btn-sm" onClick={() => setRoute('promises')}>
-                  Manage
-                </button>
-              </div>
-              {alertPromises.map((pv) =>
-                pv.unpaidMonths.length > 0 ? (
-                  <div key={pv.promise.id} className="row-between" style={{ flexWrap: 'wrap' }}>
-                    <span>
-                      {pv.promise.watchedCategory}: broken in {pv.unpaidMonths.map(formatMonthShort).join(', ')}
-                    </span>
-                    <button
-                      className="btn btn-sm btn-primary"
-                      onClick={() => handlePayPromise(pv.promise, pv.unpaidMonths[0])}
-                    >
-                      Pay {formatINR(pv.promise.penalty, { privacy })}
-                    </button>
-                  </div>
-                ) : (
-                  <div key={pv.promise.id}>
-                    {pv.promise.watchedCategory}: {formatINR(pv.currentLeft, { privacy })} left
-                  </div>
-                )
-              )}
             </div>
           )}
 
