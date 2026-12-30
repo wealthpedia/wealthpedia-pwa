@@ -29,10 +29,15 @@ function typeClass(type: CategoryType): 'exp' | 'inc' | 'inv' {
   return 'exp';
 }
 
-function isProtectedRefundCategory(cat: Category): boolean {
-  if (cat.type !== 'Income') return false;
+function protectedCategoryReason(cat: Category): string | null {
   const n = cat.name.trim().toLowerCase();
-  return n === 'refund' || n === 'refund (income)';
+  if (cat.type === 'Income' && (n === 'refund' || n === 'refund (income)')) {
+    return 'Linked to refund';
+  }
+  if (cat.type === 'Investment' && n === 'goal savings') {
+    return 'Linked to goals';
+  }
+  return null;
 }
 
 export function CategoriesPage({ data }: { data: AppData }) {
@@ -73,9 +78,10 @@ export function CategoriesPage({ data }: { data: AppData }) {
   };
 
   const handleArchive = async (cat: Category) => {
-    if (isProtectedRefundCategory(cat)) {
+    const reason = protectedCategoryReason(cat);
+    if (reason) {
       pushToast({
-        text: `"${cat.name}" is linked to the Refund action and cannot be removed.`,
+        text: `"${cat.name}" is ${reason.toLowerCase()} and cannot be removed.`,
         tone: 'warn',
       });
       return;
@@ -95,9 +101,10 @@ export function CategoriesPage({ data }: { data: AppData }) {
   };
 
   const handleDeletePermanent = async (cat: Category) => {
-    if (isProtectedRefundCategory(cat)) {
+    const reason = protectedCategoryReason(cat);
+    if (reason) {
       pushToast({
-        text: `"${cat.name}" is linked to the Refund action and cannot be deleted.`,
+        text: `"${cat.name}" is ${reason.toLowerCase()} and cannot be deleted.`,
         tone: 'warn',
       });
       return;
@@ -169,7 +176,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
               const Icon = resolveCategoryIcon(cat.id, cat.name, cat.type);
               const kind = typeClass(cat.type);
               const label = normalizeCatType(cat.type);
-              const protectedRefund = isProtectedRefundCategory(cat);
+              const protectedReason = protectedCategoryReason(cat);
               return (
                 <div key={cat.id} className="cat-row">
                   <div className="cat-row-left">
@@ -180,7 +187,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
                       <div className="cat-row-name">{cat.name}</div>
                       <div className={`cat-row-type cat-type-${kind}`}>
                         {label}
-                        {protectedRefund ? ' · Linked to refund' : ''}
+                        {protectedReason ? ` · ${protectedReason}` : ''}
                       </div>
                     </div>
                   </div>
@@ -194,7 +201,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
                     >
                       <Pencil size={17} />
                     </button>
-                    {!protectedRefund && (
+                    {!protectedReason && (
                       <button
                         type="button"
                         className="cat-icon-action delete"
@@ -230,7 +237,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
                 const Icon = resolveCategoryIcon(cat.id, cat.name, cat.type);
                 const kind = typeClass(cat.type);
                 const used = usageByCategory.get(cat.name) ?? 0;
-                const protectedRefund = isProtectedRefundCategory(cat);
+                const protectedReason = protectedCategoryReason(cat);
                 return (
                   <div key={cat.id} className="cat-row">
                     <div className="cat-row-left">
@@ -243,7 +250,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
                         </div>
                         <div className={`cat-row-type cat-type-${kind}`}>
                           {normalizeCatType(cat.type)}
-                          {protectedRefund ? ' · Linked to refund' : ''}
+                          {protectedReason ? ` · ${protectedReason}` : ''}
                           {used > 0 ? ` · ${used} ${used === 1 ? 'record' : 'records'}` : ''}
                         </div>
                       </div>
@@ -258,7 +265,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
                       >
                         <Undo2 size={16} />
                       </button>
-                      {!protectedRefund && used === 0 && (
+                      {!protectedReason && used === 0 && (
                         <button
                           type="button"
                           className="cat-icon-action delete"
