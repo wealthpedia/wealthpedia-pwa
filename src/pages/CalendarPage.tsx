@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
   Pencil,
+  Repeat,
   Trash2,
   X,
 } from 'lucide-react';
@@ -38,7 +39,6 @@ export function CalendarPage({ data }: { data: AppData }) {
   const [payAmount, setPayAmount] = useState('');
   const [payDate, setPayDate] = useState(today);
   const [payLogLedger, setPayLogLedger] = useState(true);
-  const [confirmLogAll, setConfirmLogAll] = useState(false);
 
   // Inline form fields
   const [kind, setKind] = useState<CalendarKind>('Out');
@@ -59,16 +59,32 @@ export function CalendarPage({ data }: { data: AppData }) {
     bannerTimer.current = window.setTimeout(() => setBannerText(''), 3000);
   };
 
+  useEffect(() => {
+    let active = true;
+    autoPostDueFixedCalendarItems(today)
+      .then((res) => {
+        if (active && res.postedCount > 0) {
+          showBanner(
+            res.postedCount === 1
+              ? `Auto-posted "${res.postedItems[0].description}" to Ledger`
+              : `Auto-posted ${res.postedCount} fixed items to Ledger`
+          );
+        }
+      })
+      .catch(() => {
+        // Ignore transient storage errors
+      });
+    return () => {
+      active = false;
+    };
+  }, [today]);
+
   const views = useMemo(
     () =>
       calendarItems
         .map((it) => evaluateCalendarItem(it, transactions, today))
         .sort((a, b) => a.item.dueDate.localeCompare(b.item.dueDate)),
     [calendarItems, transactions, today]
-  );
-
-  const batchLoggable = views.filter(
-    (v) => v.days <= 0 && v.item.amountType === 'Fixed' && !v.looksPaidTx
   );
 
   const catByName = useMemo(
@@ -263,31 +279,6 @@ export function CalendarPage({ data }: { data: AppData }) {
       `${paying.item.kind === 'In' ? 'Received' : 'Paid'} ${paying.item.name} (${formatINR(amt, { privacy })})`
     );
     setPaying(null);
-  };
-
-  const handleLogAllDue = async () => {
-    await db.transaction('rw', db.transactions, db.calendarItems, async () => {
-      for (const v of batchLoggable) {
-        await addTransaction({
-          date: v.item.dueDate,
-          description: v.item.name,
-          amount: v.item.amount,
-          categoryName: v.item.categoryName,
-          verdict: null,
-          source: 'calendar',
-        });
-        const next = nextDueDate(v.item);
-        if (!next) await db.calendarItems.delete(v.item.id);
-        else {
-          await db.calendarItems.update(v.item.id, {
-            dueDate: next,
-            updatedAt: Date.now(),
-          });
-        }
-      }
-    });
-    showBanner(`Logged ${batchLoggable.length} due items.`);
-    setConfirmLogAll(false);
   };
 
   const currencySymbol = getCurrencySymbol();
@@ -522,15 +513,6 @@ export function CalendarPage({ data }: { data: AppData }) {
       <section aria-label="Scheduled items" className="stack-sm">
         <div className="mc-section-head">
           <h2 className="mc-section-label">Scheduled items</h2>
-          {batchLoggable.length > 0 && (
-            <button
-              type="button"
-              className="mc-log-all-btn"
-              onClick={() => setConfirmLogAll(true)}
-            >
-              Log all due ({batchLoggable.length})
-            </button>
-          )}
         </div>
 
         <div className="mc-list-card">
@@ -542,6 +524,7 @@ export function CalendarPage({ data }: { data: AppData }) {
             views.map((v) => {
               const cat = catByName.get(v.item.categoryName);
               const isIncome = v.item.kind === 'In';
+              const isFixed = v.item.amountType === 'Fixed';
               const isInvestment = !isIncome && cat?.type === 'Investment';
               const tone = isIncome ? 'inc' : isInvestment ? 'inv' : 'exp';
               const Icon = resolveCategoryIcon(
@@ -596,7 +579,7 @@ export function CalendarPage({ data }: { data: AppData }) {
                           {v.paymentsLeft !== null ? ` · ${v.paymentsLeft} left` : ''}
                         </span>
                       )}
-                      {v.looksPaidTx && (
+                      {!isFixed && v.looksPaidTx && (
                         <span className="text-ok">
                           Looks paid on {formatDate(v.looksPaidTx.date)} (
                           {formatINR(v.looksPaidTx.amount, { privacy })})
@@ -617,7 +600,12 @@ export function CalendarPage({ data }: { data: AppData }) {
                         <Pencil size={12} />
                         <span>Edit</span>
                       </button>
-                      {v.looksPaidTx ? (
+                      {isFixed ? (
+                        <span className="mc-auto-badge">
+                          <Repeat size={11} />
+                          <span>Auto-posts</span>
+                        </span>
+                      ) : v.looksPaidTx ? (
                         <button
                           type="button"
                           className="mc-action-pill primary"
@@ -708,43 +696,6 @@ export function CalendarPage({ data }: { data: AppData }) {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {confirmLogAll && (
-        <div
-          className="modal-backdrop"
-          onClick={(e) => e.target === e.currentTarget && setConfirmLogAll(false)}
-        >
-          <div className="modal" role="dialog" aria-modal="true">
-            <div className="modal-header">
-              <h2 className="modal-title">Log all due fixed items</h2>
-              <button className="icon-btn surface" onClick={() => setConfirmLogAll(false)}>
-                <X size={20} />
-              </button>
-            </div>
-            <div className="stack-sm">
-              {batchLoggable.map((v) => (
-                <div key={v.item.id} className="row-between" style={{ fontSize: 14 }}>
-                  <span>
-                    {v.item.name} ({formatDate(v.item.dueDate)})
-                  </span>
-                  <strong className="num">{formatINR(v.item.amount, { privacy })}</strong>
-                </div>
-              ))}
-            </div>
-            <p className="text-muted" style={{ fontSize: 13 }}>
-              Variable items are left for you to enter manually.
-            </p>
-            <div className="modal-footer">
-              <button className="btn btn-ghost" onClick={() => setConfirmLogAll(false)}>
-                Cancel
-              </button>
-              <button className="btn btn-primary" onClick={handleLogAllDue}>
-                Log {batchLoggable.length} items
-              </button>
-            </div>
           </div>
         </div>
       )}

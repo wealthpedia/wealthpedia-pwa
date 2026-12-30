@@ -2509,6 +2509,23 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
 .mc-action-pill:hover {
   opacity: 0.9;
 }
+.mc-auto-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 9999px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-strong);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+[data-theme="dark"] .mc-auto-badge {
+  color: var(--accent);
+  border-color: var(--border);
+}
 .mc-end-clear {
   position: relative;
   display: flex;
