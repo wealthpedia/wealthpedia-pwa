@@ -9,15 +9,11 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  Award,
   ChevronLeft,
   ChevronRight,
-  ReceiptText,
-  Repeat,
   Table2,
 } from 'lucide-react';
 import type { AppData } from './types';
-import type { RouteId } from '../types';
 import { useUIStore } from '../store/uiStore';
 import { updateSettings } from '../db';
 import { formatINR, formatMonth, formatMonthShort, round2 } from '../lib/format';
@@ -49,10 +45,6 @@ const INCOME_PIE_COLORS = [
 ];
 const PIE_CIRC = 2 * Math.PI * 26;
 
-const ANALYTICS_HUB: { id: RouteId; title: string; sub: string; icon: typeof Award }[] = [
-  { id: 'monthly-score', title: 'Money score', sub: 'Momentum · 5 pillars', icon: Award },
-];
-
 export function InsightsPage({ data }: { data: AppData }) {
   const {
     windowMonths,
@@ -66,7 +58,6 @@ export function InsightsPage({ data }: { data: AppData }) {
     retirementPlan,
   } = data;
   const { selectedMonth, setSelectedMonth } = useUIStore();
-  const setRoute = useUIStore((s) => s.setRoute);
   const monthIdx = windowMonths.indexOf(selectedMonth);
   const canPrevMonth = monthIdx > 0;
   const canNextMonth = monthIdx >= 0 && monthIdx < windowMonths.length - 1;
@@ -462,52 +453,6 @@ export function InsightsPage({ data }: { data: AppData }) {
         </article>
       </section>
 
-      {/* Money Calendar vs One-Time Split */}
-      <section aria-label="Money Calendar vs one-time breakdown" className="an-split-grid">
-        <article className="an-split-card">
-          <div className="an-split-head" style={{ color: 'var(--accent-strong)' }}>
-            <Repeat size={15} />
-            <span>Money Calendar</span>
-          </div>
-          <span className="an-split-val">{formatINR(snapshot.recurringAmount, { privacy })}</span>
-          <span className="an-split-note">
-            {snapshot.activeCalendarCount} active {snapshot.activeCalendarCount === 1 ? 'item' : 'items'}
-          </span>
-        </article>
-
-        <article className="an-split-card">
-          <div className="an-split-head" style={{ color: 'var(--ink-2)' }}>
-            <ReceiptText size={15} />
-            <span>One-time</span>
-          </div>
-          <span className="an-split-val">{formatINR(snapshot.onetimeAmount, { privacy })}</span>
-          <span className="an-split-note">{snapshot.onetimeNote}</span>
-        </article>
-      </section>
-
-      {/* Existing Tools & Metrics (kept below without removal) */}
-      <section className="hub-grid" aria-label="All tools and views">
-        {ANALYTICS_HUB.map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className="hub-tile"
-              onClick={() => setRoute(item.id)}
-            >
-              <span className="hub-tile-icon">
-                <Icon size={17} strokeWidth={2.1} />
-              </span>
-              <span style={{ minWidth: 0 }}>
-                <div className="hub-tile-title">{item.title}</div>
-                <div className="hub-tile-sub">{item.sub}</div>
-              </span>
-            </button>
-          );
-        })}
-      </section>
-
       {/* Regret Insights */}
       <section className="card stack">
         <div className="card-header" style={{ marginBottom: 0 }}>
@@ -516,7 +461,7 @@ export function InsightsPage({ data }: { data: AppData }) {
             <p className="card-desc">Across {regret.ratedCount} rated expenses</p>
           </div>
         </div>
-        <div className="kpi-grid-2">
+        <div className="an-split-grid">
           <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
             <div className="kpi-label">Regret rate</div>
             <div className="kpi-value">{Math.round(regret.regretRate * 100)}%</div>

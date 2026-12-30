@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   Activity,
+  Award,
   CalendarClock,
   ChevronRight,
   Download,
@@ -66,6 +67,7 @@ export function SettingsPage({ data }: { data: AppData }) {
           { id: 'small-leaks' as const, title: 'Small leaks', sub: 'Micro spends', icon: Droplets },
           { id: 'retirement' as const, title: 'Retirement plan', sub: 'Corpus & SIP requirement', icon: Landmark },
           { id: 'health-score' as const, title: 'Health score', sub: 'Financial fitness checkup', icon: Activity },
+          { id: 'monthly-score' as const, title: 'Money score', sub: 'Momentum · 5 pillars', icon: Award },
         ].map((item) => {
           const Icon = item.icon;
           return (
