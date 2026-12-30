@@ -238,15 +238,6 @@ export function EntryModal({
       aria-labelledby="record-entry-title"
     >
       <div className="record-page-inner">
-        {/* Top Brand Bar */}
-        <div className="record-brand-bar">
-          <img
-            src="./wealthpedia-wordmark.png"
-            alt="Wealthpedia"
-            className="wordmark-img"
-          />
-        </div>
-
         {/* Contextual Header */}
         <header className="record-header">
           <button
