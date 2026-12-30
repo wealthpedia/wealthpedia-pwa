@@ -67,42 +67,54 @@ export function RoundUpPage({ data }: { data: AppData }) {
         </button>
       </div>
 
-      <div className="kpi-grid-3">
+      <div className="an-split-grid">
         <div className="card card-compact">
           <div className="kpi-label">This month&apos;s jar</div>
           <div className="kpi-value text-info">{formatINR(history.current.boosted, { privacy })}</div>
           <div className="kpi-meta">{history.current.count} round-ups</div>
         </div>
         <div className="card card-compact">
-          <div className="kpi-label">Biggest round-up</div>
-          <div className="kpi-value">{formatINR(history.current.biggestSpare, { privacy })}</div>
-        </div>
-        <div className="card card-compact">
           <div className="kpi-label">Total swept so far</div>
           <div className="kpi-value text-ok">{formatINR(history.totalSwept, { privacy })}</div>
         </div>
+        <div
+          className="card card-compact"
+          style={{
+            gridColumn: '1 / -1',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div className="kpi-label" style={{ margin: 0 }}>Biggest round-up</div>
+          <div className="kpi-value" style={{ fontSize: 18, marginTop: 0 }}>
+            {formatINR(history.current.biggestSpare, { privacy })}
+          </div>
+        </div>
       </div>
 
-      <div className="card form-grid form-grid-3">
-        <div className="field">
-          <label>Round up to nearest</label>
-          <select
-            className="select"
-            value={settings.roundUpStep}
-            onChange={(e) => updateSettings({ roundUpStep: Number(e.target.value) as 10 | 50 | 100 | 500 })}
-          >
-            {[10, 50, 100, 500].map((s) => <option key={s} value={s}>{getCurrencySymbol()}{s}</option>)}
-          </select>
-        </div>
-        <div className="field">
-          <label>Boost multiplier</label>
-          <select
-            className="select"
-            value={settings.roundUpBoost}
-            onChange={(e) => updateSettings({ roundUpBoost: Number(e.target.value) as 1 | 2 | 3 })}
-          >
-            {[1, 2, 3].map((b) => <option key={b} value={b}>{b}×</option>)}
-          </select>
+      <div className="card stack" style={{ gap: 12 }}>
+        <div className="an-split-grid" style={{ gap: 10 }}>
+          <div className="field">
+            <label>Round up to nearest</label>
+            <select
+              className="select"
+              value={settings.roundUpStep}
+              onChange={(e) => updateSettings({ roundUpStep: Number(e.target.value) as 10 | 50 | 100 | 500 })}
+            >
+              {[10, 50, 100, 500].map((s) => <option key={s} value={s}>{getCurrencySymbol()}{s}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label>Boost multiplier</label>
+            <select
+              className="select"
+              value={settings.roundUpBoost}
+              onChange={(e) => updateSettings({ roundUpBoost: Number(e.target.value) as 1 | 2 | 3 })}
+            >
+              {[1, 2, 3].map((b) => <option key={b} value={b}>{b}×</option>)}
+            </select>
+          </div>
         </div>
         <div className="field">
           <label>Sweep into category</label>
