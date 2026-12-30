@@ -545,9 +545,28 @@ export function DashboardPage({ data }: { data: AppData }) {
       {isCurrentMonth && pendingCheckIns.length > 0 && (
         <section className="card card-compact stack-sm" aria-label="Worth it check-in">
           <div className="card-title">Worth it? check-in ({pendingCheckIns.length} waiting)</div>
-          <p style={{ fontSize: 13.5 }}>
-            <strong>{pendingCheckIns[0].description}</strong> ·{' '}
-            <span className="num">{formatINR(pendingCheckIns[0].amount, { privacy })}</span>
+          <p
+            style={{
+              fontSize: 13.5,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              margin: 0,
+            }}
+          >
+            <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
+              {pendingCheckIns[0].description}
+            </strong>
+            <span aria-hidden="true">·</span>
+            <span className="num" style={{ flexShrink: 0 }}>
+              {formatINR(pendingCheckIns[0].amount, { privacy })}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="text-muted" style={{ flexShrink: 0 }}>
+              {formatDateShort(pendingCheckIns[0].date)}
+            </span>
           </p>
           <div className="row-wrap">
             <button
