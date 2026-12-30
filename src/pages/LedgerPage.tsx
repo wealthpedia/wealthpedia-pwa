@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pencil, Search, Trash2, Undo2, X } from 'lucide-react';
 import type { AppData } from './types';
 import type { Transaction, VerdictType } from '../types';
-import { db } from '../db';
+import { db, ensureRefundCategory } from '../db';
 import { useUIStore } from '../store/uiStore';
 import { formatDate, formatINR, formatINRShort, getCurrencyLocale, round2 } from '../lib/format';
 import { buildQuickAddTemplates } from '../lib/ledger';
@@ -10,7 +10,7 @@ import { buildQuickAddTemplates } from '../lib/ledger';
 const PAGE_SIZE = 100;
 
 export function LedgerPage({ data }: { data: AppData }) {
-  const { transactions, categories, settings } = data;
+  const { transactions, categories, settings, today } = data;
   const { openAddEntry, pushToast } = useUIStore();
   const privacy = settings.privacyMode;
 
@@ -79,27 +79,18 @@ export function LedgerPage({ data }: { data: AppData }) {
     pushToast({ text: `Marked "${verdict}"`, tone: 'ok' });
   };
 
-  const handleToggleVerdict = async (tx: Transaction) => {
-    if (tx.verdict) {
-      const prev = tx.verdict;
-      await db.transactions.update(tx.id, { verdict: null, updatedAt: Date.now() });
-      pushToast({
-        text: `Cleared verdict on "${tx.description}"`,
-        tone: 'info',
-        undoAction: async () => {
-          await db.transactions.update(tx.id, { verdict: prev, updatedAt: Date.now() });
-        },
-      });
-    } else {
-      await db.transactions.update(tx.id, { verdict: 'Worth it', updatedAt: Date.now() });
-      pushToast({
-        text: `Marked "${tx.description}" as Worth it`,
-        tone: 'ok',
-        undoAction: async () => {
-          await db.transactions.update(tx.id, { verdict: null, updatedAt: Date.now() });
-        },
-      });
-    }
+  const handleRefundTx = async (tx: Transaction) => {
+    const refundCat = await ensureRefundCategory();
+    const trimmed = tx.description.trim();
+    const refundDesc = trimmed.toLowerCase().startsWith('refund')
+      ? trimmed
+      : `Refund: ${trimmed}`;
+    openAddEntry({
+      date: today,
+      description: refundDesc,
+      amount: String(tx.amount),
+      categoryName: refundCat,
+    });
   };
 
   return (
@@ -318,9 +309,9 @@ export function LedgerPage({ data }: { data: AppData }) {
                       {tx.type === 'Expense' && (
                         <button
                           className="icon-btn surface"
-                          aria-label={tx.verdict ? `Clear verdict on ${tx.description}` : `Mark ${tx.description} Worth it`}
-                          title={tx.verdict ? `Undo verdict (${tx.verdict})` : 'Quick mark Worth it'}
-                          onClick={() => handleToggleVerdict(tx)}
+                          aria-label={`Refund ${tx.description}`}
+                          title="Refund entry (add as income)"
+                          onClick={() => handleRefundTx(tx)}
                         >
                           <Undo2 size={15} />
                         </button>

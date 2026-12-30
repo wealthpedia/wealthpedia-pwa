@@ -18,7 +18,7 @@ import {
 import type { AppData } from './types';
 import type { Transaction, VerdictType } from '../types';
 import { useUIStore } from '../store/uiStore';
-import { addTransaction, db, updateSettings } from '../db';
+import { addTransaction, db, ensureRefundCategory, updateSettings } from '../db';
 import {
   addMonthsToMonth,
   formatCountdown,
@@ -263,27 +263,18 @@ export function DashboardPage({ data }: { data: AppData }) {
     });
   };
 
-  const handleToggleVerdict = async (tx: Transaction) => {
-    if (tx.verdict) {
-      const prev = tx.verdict;
-      await db.transactions.update(tx.id, { verdict: null, updatedAt: Date.now() });
-      pushToast({
-        text: `Cleared verdict on "${tx.description}"`,
-        tone: 'info',
-        undoAction: async () => {
-          await db.transactions.update(tx.id, { verdict: prev, updatedAt: Date.now() });
-        },
-      });
-    } else {
-      await db.transactions.update(tx.id, { verdict: 'Worth it', updatedAt: Date.now() });
-      pushToast({
-        text: `Marked "${tx.description}" as Worth it`,
-        tone: 'ok',
-        undoAction: async () => {
-          await db.transactions.update(tx.id, { verdict: null, updatedAt: Date.now() });
-        },
-      });
-    }
+  const handleRefundTx = async (tx: Transaction) => {
+    const refundCat = await ensureRefundCategory();
+    const trimmed = tx.description.trim();
+    const refundDesc = trimmed.toLowerCase().startsWith('refund')
+      ? trimmed
+      : `Refund: ${trimmed}`;
+    openAddEntry({
+      date: today,
+      description: refundDesc,
+      amount: String(tx.amount),
+      categoryName: refundCat,
+    });
   };
 
   const handleVerdict = async (txId: string, verdict: VerdictType) => {
@@ -833,9 +824,9 @@ export function DashboardPage({ data }: { data: AppData }) {
                         <button
                           type="button"
                           className="activity-act-btn"
-                          aria-label={tx.verdict ? `Clear verdict on ${tx.description}` : `Mark ${tx.description} Worth it`}
-                          title={tx.verdict ? `Undo verdict (${tx.verdict})` : 'Quick mark Worth it'}
-                          onClick={() => handleToggleVerdict(tx)}
+                          aria-label={`Refund ${tx.description}`}
+                          title="Refund entry (add as income)"
+                          onClick={() => handleRefundTx(tx)}
                         >
                           <Undo2 size={16} strokeWidth={1.9} />
                         </button>

@@ -231,6 +231,48 @@ export async function ensureGoalSavingsCategory(): Promise<void> {
   }
 }
 
+export async function ensureRefundCategory(): Promise<string> {
+  const all = await db.categories.toArray();
+  const incomeRefund = all.find(
+    (c) => c.type === 'Income' && c.name.trim().toLowerCase() === 'refund'
+  );
+  if (incomeRefund) {
+    if (incomeRefund.archived) {
+      await db.categories.update(incomeRefund.id, {
+        archived: false,
+        updatedAt: Date.now(),
+      });
+    }
+    return incomeRefund.name;
+  }
+
+  const nameTaken = all.some((c) => c.name.trim().toLowerCase() === 'refund');
+  const targetName = nameTaken ? 'Refund (Income)' : 'Refund';
+  const existingTarget = all.find(
+    (c) => c.name.trim().toLowerCase() === targetName.toLowerCase()
+  );
+  if (existingTarget) {
+    if (existingTarget.archived) {
+      await db.categories.update(existingTarget.id, {
+        archived: false,
+        updatedAt: Date.now(),
+      });
+    }
+    return existingTarget.name;
+  }
+
+  const now = Date.now();
+  await db.categories.add({
+    id: uuid(),
+    createdAt: now,
+    updatedAt: now,
+    name: targetName,
+    type: 'Income',
+    archived: false,
+  });
+  return targetName;
+}
+
 export interface AutoPostResult {
   postedCount: number;
   skippedDuplicates: number;
