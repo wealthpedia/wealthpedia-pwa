@@ -3492,6 +3492,65 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
   color: var(--ink-2);
 }
 
+/* Compact Dashboard Money score card (money-score-card.html) */
+.dash-score-card {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+[data-theme="dark"] .dash-score-card {
+  border-color: var(--border);
+}
+.dash-score-card:focus-visible {
+  outline: 3px solid var(--info);
+  outline-offset: 2px;
+}
+.dash-score-ring {
+  flex: none;
+}
+.dash-score-ring circle {
+  fill: none;
+  stroke-width: 7;
+}
+.dash-score-ring text {
+  font-size: 20px;
+  font-weight: 800;
+  fill: var(--ink);
+}
+.dash-score-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.dash-score-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.dash-score-status {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.dash-score-chevron {
+  flex: none;
+  color: var(--info);
+  display: inline-flex;
+  align-items: center;
+}
+
 
 
 

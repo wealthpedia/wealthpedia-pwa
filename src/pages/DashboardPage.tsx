@@ -43,14 +43,6 @@ import { computeRoundUpHistory } from '../lib/roundup';
 import { evaluatePromise, getPromisePenaltyPrefix } from '../lib/promises';
 import { exportJsonBackup } from '../lib/backup';
 
-function bandBadgeClass(band: string): string {
-  if (band === 'Exceptional' || band === 'Excellent') return 'status-chip status-chip-ok';
-  if (band === 'Good') return 'status-chip status-chip-info';
-  if (band === 'Fair') return 'status-chip status-chip-warn';
-  if (band === 'Building') return 'status-chip status-chip-neutral';
-  return 'status-chip status-chip-err';
-}
-
 function txKindClass(tx: Transaction): 'exp' | 'inc' | 'inv' {
   if (tx.type === 'Income') return 'inc';
   if (tx.type === 'Investment') return 'inv';
@@ -142,6 +134,14 @@ export function DashboardPage({ data }: { data: AppData }) {
     () => computeMoneyScore(selectedMonth, transactions, currentMonth, today),
     [selectedMonth, transactions, currentMonth, today]
   );
+  const prevScoreResult = useMemo(
+    () => computeMoneyScore(prevMonth, transactions, currentMonth, today),
+    [prevMonth, transactions, currentMonth, today]
+  );
+  const scoreDelta =
+    !scoreResult.insufficientData && !prevScoreResult.insufficientData
+      ? scoreResult.total - prevScoreResult.total
+      : null;
 
   // Safe spend (live remaining-days forecast for the active month)
   const forecast = useMemo(
@@ -600,38 +600,56 @@ export function DashboardPage({ data }: { data: AppData }) {
         </section>
       )}
 
-      {/* 2. Money score (Momentum) Card */}
-      <section className="momentum-card" aria-label="Money score (Momentum)">
-        <div className="momentum-head">
-          <h2 className="momentum-title">Money score</h2>
-          <span className={bandBadgeClass(scoreResult.band)}>{scoreResult.band}</span>
-        </div>
-
-        <div className="momentum-score-row">
-          <span className="momentum-score-num">
-            {scoreResult.insufficientData ? '—' : scoreResult.total}
-          </span>
-          <span className="momentum-score-denom">/100</span>
-        </div>
-
-        <div className="momentum-divider" />
-
-        <div className="momentum-foot">
-          <span className="momentum-sub">
-            {scoreResult.insufficientData
-              ? 'Building your score'
-              : `Momentum${scoreResult.provisional ? ' · Provisional' : ''}`}
-          </span>
+      {/* 2. Money score Card (matches money-score-card.html) */}
+      {(() => {
+        const s = scoreResult.insufficientData
+          ? 0
+          : Math.max(0, Math.min(100, Math.round(scoreResult.total)));
+        const trend =
+          scoreDelta === null
+            ? ''
+            : scoreDelta > 0
+              ? ` · ▲ ${scoreDelta} this month`
+              : scoreDelta < 0
+                ? ` · ▼ ${Math.abs(scoreDelta)} this month`
+                : '';
+        const statusText = scoreResult.insufficientData
+          ? 'Building your score'
+          : `${scoreResult.band}${trend}`;
+        return (
           <button
             type="button"
-            className="momentum-link"
+            className="dash-score-card"
+            aria-label={`Money score ${s} out of 100. ${statusText}. View details`}
             onClick={() => setRoute('monthly-score')}
           >
-            How it&apos;s calculated
-            <ChevronRight size={15} strokeWidth={2.4} />
+            <svg className="dash-score-ring" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="32" cy="32" r="27" stroke="var(--surface-3)" />
+              <circle
+                cx="32"
+                cy="32"
+                r="27"
+                stroke="var(--info)"
+                strokeLinecap="round"
+                pathLength={100}
+                strokeDasharray={`${s} 100`}
+                style={{ visibility: s ? 'visible' : 'hidden' }}
+                transform="rotate(-90 32 32)"
+              />
+              <text x="32" y="39" textAnchor="middle">
+                {scoreResult.insufficientData ? '—' : s}
+              </text>
+            </svg>
+            <span className="dash-score-info">
+              <span className="dash-score-title">Money score</span>
+              <span className="dash-score-status">{statusText}</span>
+            </span>
+            <span className="dash-score-chevron" aria-hidden="true">
+              <ChevronRight size={22} strokeWidth={2.4} />
+            </span>
           </button>
-        </div>
-      </section>
+        );
+      })()}
 
       {/* 3. Recent Activity Individual Cards (matches screen.png) */}
       <section aria-label="Recent activity">
