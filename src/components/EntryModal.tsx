@@ -7,17 +7,14 @@ import {
   Repeat,
   Sparkles,
 } from 'lucide-react';
-import type { AppSettings, Category, RepeatType, Transaction } from '../types';
+import type { AppSettings, Category, Transaction } from '../types';
 import { addTransaction, db } from '../db';
 import { useUIStore } from '../store/uiStore';
 import {
-  addDays,
-  addMonthsToDate,
   formatINR,
   formatINRShort,
   formatMonth,
   getCurrencySymbol,
-  parseISODate,
   todayISO,
   uuid,
 } from '../lib/format';
@@ -33,9 +30,6 @@ interface EntryModalProps {
   settings: AppSettings;
 }
 
-type RepeatInterval = 'Off' | 'Weekly' | 'Monthly' | 'Yearly';
-const REPEAT_OPTIONS: RepeatInterval[] = ['Off', 'Weekly', 'Monthly', 'Yearly'];
-
 function bubbleDotColor(type: Transaction['type']): string {
   if (type === 'Income') return 'var(--ok)';
   if (type === 'Investment') return 'var(--info)';
@@ -48,7 +42,7 @@ export function EntryModal({
   transactions,
   settings,
 }: EntryModalProps) {
-  const { entryModalOpen, entryPrefill, closeEntryModal, pushToast } = useUIStore();
+  const { entryModalOpen, entryPrefill, closeEntryModal, setRoute, pushToast } = useUIStore();
   const editing = entryPrefill?.editingTx ?? null;
 
   const [date, setDate] = useState(todayISO());
@@ -57,8 +51,6 @@ export function EntryModal({
   const [categoryName, setCategoryName] = useState('');
   const [suggestedCat, setSuggestedCat] = useState<string | null>(null);
   const [selectedBubbleKey, setSelectedBubbleKey] = useState<string | null>(null);
-  const [repeatOpen, setRepeatOpen] = useState(false);
-  const [repeatInterval, setRepeatInterval] = useState<RepeatInterval>('Off');
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -93,8 +85,6 @@ export function EntryModal({
     setError(null);
     setSavedBanner(null);
     setSelectedBubbleKey(null);
-    setRepeatOpen(false);
-    setRepeatInterval('Off');
     setAddCatOpen(false);
     if (editing) {
       setDate(editing.date);
@@ -155,33 +145,6 @@ export function EntryModal({
     chosenCat?.type === 'Expense' &&
     numAmount >= settings.coolingOffNudgeLimit;
 
-  const scheduleRecurringIfNeeded = async (tx: Transaction, interval: RepeatInterval) => {
-    if (interval === 'Off') return;
-    const now = Date.now();
-    const anchorDay = parseISODate(tx.date).getDate();
-    const nextDue =
-      interval === 'Weekly'
-        ? addDays(tx.date, 7)
-        : interval === 'Monthly'
-          ? addMonthsToDate(tx.date, 1, anchorDay)
-          : addMonthsToDate(tx.date, 12, anchorDay);
-    const repeatType: RepeatType = interval;
-    await db.calendarItems.put({
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      name: tx.description,
-      kind: tx.type === 'Income' ? 'In' : 'Out',
-      amount: Math.round(tx.amount * 100) / 100,
-      amountType: 'Fixed',
-      dueDate: nextDue,
-      anchorDay,
-      repeat: repeatType,
-      endDate: null,
-      categoryName: tx.categoryName,
-    });
-  };
-
   const handleSave = async (keepOpen: boolean) => {
     setError(null);
     setSavedBanner(null);
@@ -221,30 +184,20 @@ export function EntryModal({
           verdict: null,
           source: entryPrefill?.selectAmount ? 'quick-add' : 'manual',
         });
-        await scheduleRecurringIfNeeded(saved, repeatInterval);
         entryPrefill?.onSaved?.(saved);
 
         if (keepOpen) {
           const monthLabel = formatMonth(saved.date.slice(0, 7));
-          setSavedBanner(
-            repeatInterval !== 'Off'
-              ? `Entry saved to ${monthLabel} ledger · Repeats ${repeatInterval.toLowerCase()}.`
-              : `Entry saved to ${monthLabel} ledger.`
-          );
+          setSavedBanner(`Entry saved to ${monthLabel} ledger.`);
           setAmount('');
           setCategoryName('');
           setDescription('');
           setSuggestedCat(null);
           setSelectedBubbleKey(null);
-          setRepeatInterval('Off');
-          setRepeatOpen(false);
           amountRef.current?.focus();
         } else {
           pushToast({
-            text:
-              repeatInterval !== 'Off'
-                ? `Saved ${formatINR(saved.amount, { privacy: settings.privacyMode })} · Repeats ${repeatInterval.toLowerCase()}`
-                : `Saved ${formatINR(saved.amount, { privacy: settings.privacyMode })} · ${saved.description}`,
+            text: `Saved ${formatINR(saved.amount, { privacy: settings.privacyMode })} · ${saved.description}`,
             tone: 'ok',
           });
           closeEntryModal();
@@ -387,33 +340,18 @@ export function EntryModal({
               <button
                 type="button"
                 id="toggle-repeat-btn"
-                className={`record-repeat-btn ${repeatInterval !== 'Off' ? 'active' : ''}`}
-                aria-label="Repeat transaction"
-                aria-expanded={repeatOpen}
-                title="Repeat interval"
-                onClick={() => setRepeatOpen((v) => !v)}
+                className="record-repeat-btn"
+                aria-label="Open Money Calendar to add scheduled entry"
+                title="Add scheduled entry in Money Calendar"
+                onClick={() => {
+                  closeEntryModal();
+                  setRoute('calendar');
+                }}
               >
                 <Repeat size={19} />
               </button>
             )}
           </div>
-
-          {/* Inline Repeat Interval Selector */}
-          {!editing && repeatOpen && (
-            <div className="record-repeat-box">
-              <span className="record-repeat-label">Repeat:</span>
-              {REPEAT_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  className={`record-repeat-opt ${repeatInterval === opt ? 'active' : ''}`}
-                  onClick={() => setRepeatInterval(opt)}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          )}
 
           {/* Description Input (directly after Amount) */}
           <input
