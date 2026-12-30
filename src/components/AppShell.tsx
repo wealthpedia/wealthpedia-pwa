@@ -134,17 +134,7 @@ export function AppShell({ privacyMode, windowMonths, children }: AppShellProps)
                 />
               </button>
 
-              {route === 'settings' ? (
-                <button
-                  id="btn-privacy-toggle"
-                  className="icon-btn surface"
-                  title={privacyMode ? 'Show amounts' : 'Hide amounts'}
-                  aria-label={privacyMode ? 'Show amounts' : 'Hide amounts'}
-                  onClick={() => updateSettings({ privacyMode: !privacyMode })}
-                >
-                  {privacyMode ? <EyeOff size={19} /> : <Eye size={19} />}
-                </button>
-              ) : (
+              {route !== 'settings' && (
                 <div className="month-pill" role="group" aria-label="Select month">
                   <button
                     type="button"

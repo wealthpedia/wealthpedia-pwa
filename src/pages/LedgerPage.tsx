@@ -4,7 +4,7 @@ import type { AppData } from './types';
 import type { Transaction, VerdictType } from '../types';
 import { db, ensureRefundCategory } from '../db';
 import { useUIStore } from '../store/uiStore';
-import { formatDate, formatINR, formatINRShort, getCurrencyLocale, round2 } from '../lib/format';
+import { formatDate, formatINR, formatINRShort, getCurrencyLocale } from '../lib/format';
 import { buildQuickAddTemplates } from '../lib/ledger';
 
 const PAGE_SIZE = 100;
@@ -87,16 +87,6 @@ export function LedgerPage({ data }: { data: AppData }) {
       });
   }, [transactions, search, filterType, filterCat, dateFrom, dateTo, sortBy, sortDir]);
 
-  const totalsByType = useMemo(() => {
-    let inc = 0, exp = 0, inv = 0;
-    for (const tx of filtered) {
-      if (tx.type === 'Income') inc += tx.amount;
-      else if (tx.type === 'Expense') exp += tx.amount;
-      else if (tx.type === 'Investment') inv += tx.amount;
-    }
-    return { inc: round2(inc), exp: round2(exp), inv: round2(inv) };
-  }, [filtered]);
-
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
   const pageRows = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
@@ -177,14 +167,11 @@ export function LedgerPage({ data }: { data: AppData }) {
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="page-header">
-        <div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
           <h1 className="page-title">Ledger</h1>
-          <p className="page-subtitle">
-            {filtered.length.toLocaleString(getCurrencyLocale())} {filtered.length === 1 ? 'entry' : 'entries'} ·{' '}
-            <span className="text-ok">+{formatINRShort(totalsByType.inc, privacy)}</span> in ·{' '}
-            <span>{formatINRShort(totalsByType.exp, privacy)}</span> out ·{' '}
-            <span className="text-info">{formatINRShort(totalsByType.inv, privacy)}</span> invested
-          </p>
+          <span className="page-subtitle" style={{ margin: 0, fontWeight: 600 }}>
+            {filtered.length.toLocaleString(getCurrencyLocale())} {filtered.length === 1 ? 'entry' : 'entries'}
+          </span>
         </div>
       </div>
 

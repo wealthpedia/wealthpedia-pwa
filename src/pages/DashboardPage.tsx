@@ -373,10 +373,10 @@ export function DashboardPage({ data }: { data: AppData }) {
   return (
     <div className="stack" style={{ gap: 14 }}>
       {/* 1. Net Cashflow Hero Card (matches screen.png) */}
-      <section className="hero-cashflow-card" aria-label="Net cashflow summary">
+      <section className="hero-cashflow-card" aria-label="Balance summary">
         <div className="hero-cashflow-top">
           <div style={{ minWidth: 0 }}>
-            <div className="hero-cashflow-label">Net cashflow</div>
+            <div className="hero-cashflow-label">Balance</div>
             <div
               className="hero-cashflow-value"
               style={selectedTotal.balance < 0 && !privacy ? { color: 'var(--err)' } : undefined}

@@ -16,8 +16,7 @@ import {
   Upload,
 } from 'lucide-react';
 import type { AppData } from './types';
-import type { ThemePreference } from '../types';
-import { clearAllData, hashPin, updateSettings } from '../db';
+import { clearAllData } from '../db';
 import { loadDemoData } from '../db/seed';
 import {
   decryptBackupJson,
@@ -29,7 +28,7 @@ import {
   validateBackupJson,
   type BackupPayload,
 } from '../lib/backup';
-import { getCurrencyCode, getCurrencyLocale, getCurrencySymbol } from '../lib/format';
+import { getCurrencyLocale } from '../lib/format';
 import { useUIStore } from '../store/uiStore';
 
 export function SettingsPage({ data }: { data: AppData }) {
@@ -39,21 +38,9 @@ export function SettingsPage({ data }: { data: AppData }) {
 
   const jsonRef = useRef<HTMLInputElement>(null);
 
-  const [pinInput, setPinInput] = useState('');
   const [backupPreview, setBackupPreview] = useState<{ payload: BackupPayload; counts: Record<string, number> } | null>(null);
 
   const activeCatCount = categories.filter((c) => !c.archived).length;
-
-  const handleSetPin = async () => {
-    if (pinInput.length < 4 || pinInput.length > 6) {
-      pushToast({ text: 'PIN must be 4 to 6 digits.', tone: 'warn' });
-      return;
-    }
-    const h = await hashPin(pinInput);
-    await updateSettings({ appLockEnabled: true, appLockPinHash: h });
-    setPinInput('');
-    pushToast({ text: 'App lock PIN enabled.', tone: 'ok' });
-  };
 
   return (
     <div className="stack" style={{ gap: 14 }}>
@@ -91,74 +78,6 @@ export function SettingsPage({ data }: { data: AppData }) {
             </button>
           );
         })}
-      </div>
-
-      {/* Appearance & Privacy */}
-      <div className="card stack">
-        <div className="card-title">Appearance &amp; privacy</div>
-        <div className="field">
-          <label>Theme</label>
-          <select
-            className="select"
-            value={settings.theme}
-            onChange={(e) => updateSettings({ theme: e.target.value as ThemePreference })}
-          >
-            <option value="system">Follow device</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </div>
-        <div className="field">
-          <label>Currency (device default)</label>
-          <input
-            className="input"
-            type="text"
-            readOnly
-            value={`${getCurrencyCode()} (${getCurrencySymbol()}) · Automatic from device`}
-          />
-        </div>
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={settings.privacyMode}
-            onChange={(e) => updateSettings({ privacyMode: e.target.checked })}
-          />
-          <span>Privacy mode (hide amounts as {getCurrencySymbol()}••••)</span>
-        </label>
-
-        <div className="divider" />
-        <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
-          <div className="row-wrap">
-            <Lock size={17} className="text-muted" />
-            <span style={{ fontSize: 14 }}>
-              Local PIN lock: <strong>{settings.appLockEnabled ? 'Enabled' : 'Off'}</strong>
-            </span>
-          </div>
-          {settings.appLockEnabled ? (
-            <button
-              className="btn btn-sm"
-              onClick={() => updateSettings({ appLockEnabled: false, appLockPinHash: null })}
-            >
-              Disable PIN lock
-            </button>
-          ) : (
-            <div className="row-wrap">
-              <input
-                className="input num"
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="4–6 digit PIN"
-                style={{ width: 140, minHeight: 38 }}
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
-              />
-              <button className="btn btn-sm btn-primary" onClick={handleSetPin}>
-                Enable
-              </button>
-            </div>
-          )}
-        </div>
       </div>
 
       {/* Backup, Restore & Export */}
