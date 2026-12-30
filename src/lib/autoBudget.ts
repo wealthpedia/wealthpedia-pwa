@@ -1,5 +1,5 @@
 import type { Transaction } from '../types';
-import { addMonthsToMonth, daysInMonth, todayISO } from './format';
+import { addMonthsToMonth, daysInMonth, round2, todayISO } from './format';
 
 export interface AutoBudgetMonthBreakdown {
   month: string;
@@ -9,9 +9,9 @@ export interface AutoBudgetMonthBreakdown {
 export interface AutoBudgetItem {
   categoryName: string;
   type: 'Expense' | 'Income';
-  budget: number; // average across actual months with data (up to 6 completed months)
+  budget: number; // average across months elapsed since category's first entry (up to 6 completed months)
   monthsUsed: number; // 0..6
-  actual: number;
+  actual: number; // all recorded transactions in selected month
   expectedToDate: number;
   variance: number; // actual - budget
   pctUsed: number | null;
@@ -30,8 +30,12 @@ export interface AutoBudgetSummary {
   incomes: AutoBudgetItem[];
   totalExpenseBudget: number;
   totalExpenseActual: number;
+  totalExpenseBudgetedActual: number;
+  unbudgetedExpenseActual: number;
   totalIncomeBudget: number;
   totalIncomeActual: number;
+  totalIncomeBudgetedActual: number;
+  unbudgetedIncomeActual: number;
   plannedSavings: number;
   actualSavings: number;
 }
@@ -40,9 +44,13 @@ export interface AutoBudgetSummary {
  * Computes automatic monthly budgets for every Expense and Income category
  * from the past 6 completed calendar months immediately before `month`.
  *
- * If a category is new and has fewer than 6 months with recorded data
- * (e.g. 4 months), the average is divided by the actual count of months
- * with data (4), never by 6.
+ * Option A: If a category started fewer than 6 months ago (e.g. 4 months before
+ * `month`), the average divides by the elapsed months since its first recorded
+ * transaction (4). Older categories (>= 6 months old) always divide by 6, even
+ * if some months inside the window had 0 spend.
+ *
+ * Selected-month actuals include all entries dated within `month` so Budget
+ * stays consistent with Dashboard and Ledger.
  */
 export function computeAutoBudget(
   month: string,
@@ -71,7 +79,15 @@ export function computeAutoBudget(
   );
   const refSet = new Set(referenceMonths);
 
-  const byKey = new Map<string, { type: 'Expense' | 'Income'; categoryName: string; months: Map<string, number> }>();
+  const byKey = new Map<
+    string,
+    {
+      type: 'Expense' | 'Income';
+      categoryName: string;
+      months: Map<string, number>;
+      earliestPriorMonth: string | null;
+    }
+  >();
   const actualByKey = new Map<string, number>();
 
   for (const tx of transactions) {
@@ -82,20 +98,47 @@ export function computeAutoBudget(
     const txMonth = tx.date.slice(0, 7);
     const key = `${tx.type}::${tx.categoryName}`;
 
-    if (refSet.has(txMonth)) {
-      let bucket = byKey.get(key);
-      if (!bucket) {
-        bucket = { type: tx.type, categoryName: tx.categoryName, months: new Map() };
-        byKey.set(key, bucket);
+    if (txMonth < month) {
+      if (refSet.has(txMonth)) {
+        let bucket = byKey.get(key);
+        if (!bucket) {
+          bucket = {
+            type: tx.type,
+            categoryName: tx.categoryName,
+            months: new Map(),
+            earliestPriorMonth: txMonth,
+          };
+          byKey.set(key, bucket);
+        }
+        if (!bucket.earliestPriorMonth || txMonth < bucket.earliestPriorMonth) {
+          bucket.earliestPriorMonth = txMonth;
+        }
+        bucket.months.set(txMonth, (bucket.months.get(txMonth) ?? 0) + tx.amount);
+      } else {
+        // Track earlier history so an established category with 0-spend gap months
+        // in the 6-month window still divides by 6 instead of appearing "New".
+        const bucket = byKey.get(key);
+        if (bucket) {
+          if (!bucket.earliestPriorMonth || txMonth < bucket.earliestPriorMonth) {
+            bucket.earliestPriorMonth = txMonth;
+          }
+        } else {
+          byKey.set(key, {
+            type: tx.type,
+            categoryName: tx.categoryName,
+            months: new Map(),
+            earliestPriorMonth: txMonth,
+          });
+        }
       }
-      bucket.months.set(txMonth, (bucket.months.get(txMonth) ?? 0) + tx.amount);
     } else if (txMonth === month) {
-      if (isCurrent) {
-        const d = Number(tx.date.slice(8, 10)) || 0;
-        if (d > elapsedDays) continue;
-      }
       if (!byKey.has(key)) {
-        byKey.set(key, { type: tx.type, categoryName: tx.categoryName, months: new Map() });
+        byKey.set(key, {
+          type: tx.type,
+          categoryName: tx.categoryName,
+          months: new Map(),
+          earliestPriorMonth: null,
+        });
       }
       actualByKey.set(key, (actualByKey.get(key) ?? 0) + tx.amount);
     }
@@ -107,17 +150,27 @@ export function computeAutoBudget(
       if (bucket.type !== type) continue;
       const history: AutoBudgetMonthBreakdown[] = referenceMonths.map((m) => ({
         month: m,
-        amount: bucket.months.get(m) ?? 0,
+        amount: round2(bucket.months.get(m) ?? 0),
       }));
-      const activeAmounts = history.filter((h) => h.amount > 0).map((h) => h.amount);
-      const monthsUsed = activeAmounts.length;
-      const budget =
-        monthsUsed > 0
-          ? activeAmounts.reduce((a, b) => a + b, 0) / monthsUsed
-          : 0;
-      const actual = actualByKey.get(key) ?? 0;
-      const expectedToDate = budget * dayRatio;
-      const variance = actual - budget;
+      const refSum = history.reduce((s, h) => s + h.amount, 0);
+      const actual = round2(actualByKey.get(key) ?? 0);
+
+      // Skip dormant old categories that have neither 6-mo history nor current-month activity.
+      if (refSum <= 0 && actual <= 0) continue;
+
+      let monthsUsed = 0;
+      if (refSum > 0 && bucket.earliestPriorMonth) {
+        if (bucket.earliestPriorMonth <= referenceMonths[0]) {
+          monthsUsed = 6;
+        } else {
+          const idx = referenceMonths.indexOf(bucket.earliestPriorMonth);
+          monthsUsed = idx >= 0 ? 6 - idx : 0;
+        }
+      }
+
+      const budget = monthsUsed > 0 ? round2(refSum / monthsUsed) : 0;
+      const expectedToDate = round2(budget * dayRatio);
+      const variance = round2(actual - budget);
       const pctUsed = budget > 0 ? (actual / budget) * 100 : null;
 
       let status: AutoBudgetItem['status'];
@@ -150,10 +203,19 @@ export function computeAutoBudget(
 
   const expenses = buildList('Expense');
   const incomes = buildList('Income');
-  const totalExpenseBudget = expenses.reduce((s, e) => s + e.budget, 0);
-  const totalExpenseActual = expenses.reduce((s, e) => s + e.actual, 0);
-  const totalIncomeBudget = incomes.reduce((s, e) => s + e.budget, 0);
-  const totalIncomeActual = incomes.reduce((s, e) => s + e.actual, 0);
+  const totalExpenseBudget = round2(expenses.reduce((s, e) => s + e.budget, 0));
+  const totalExpenseActual = round2(expenses.reduce((s, e) => s + e.actual, 0));
+  const totalExpenseBudgetedActual = round2(
+    expenses.filter((e) => e.monthsUsed > 0).reduce((s, e) => s + e.actual, 0)
+  );
+  const unbudgetedExpenseActual = round2(totalExpenseActual - totalExpenseBudgetedActual);
+
+  const totalIncomeBudget = round2(incomes.reduce((s, e) => s + e.budget, 0));
+  const totalIncomeActual = round2(incomes.reduce((s, e) => s + e.actual, 0));
+  const totalIncomeBudgetedActual = round2(
+    incomes.filter((e) => e.monthsUsed > 0).reduce((s, e) => s + e.actual, 0)
+  );
+  const unbudgetedIncomeActual = round2(totalIncomeActual - totalIncomeBudgetedActual);
 
   return {
     month,
@@ -165,9 +227,13 @@ export function computeAutoBudget(
     incomes,
     totalExpenseBudget,
     totalExpenseActual,
+    totalExpenseBudgetedActual,
+    unbudgetedExpenseActual,
     totalIncomeBudget,
     totalIncomeActual,
-    plannedSavings: totalIncomeBudget - totalExpenseBudget,
-    actualSavings: totalIncomeActual - totalExpenseActual,
+    totalIncomeBudgetedActual,
+    unbudgetedIncomeActual,
+    plannedSavings: round2(totalIncomeBudget - totalExpenseBudget),
+    actualSavings: round2(totalIncomeActual - totalExpenseActual),
   };
 }

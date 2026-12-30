@@ -55,9 +55,20 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
   const isExpense = tab === 'Expense';
   const items = isExpense ? summary.expenses : summary.incomes;
   const totalActual = isExpense ? summary.totalExpenseActual : summary.totalIncomeActual;
+  const budgetedActual = isExpense
+    ? summary.totalExpenseBudgetedActual
+    : summary.totalIncomeBudgetedActual;
+  const unbudgetedActual = isExpense
+    ? summary.unbudgetedExpenseActual
+    : summary.unbudgetedIncomeActual;
   const totalTarget = isExpense ? summary.totalExpenseBudget : summary.totalIncomeBudget;
-  const diff = totalTarget - totalActual;
-  const pct = totalTarget > 0 ? (totalActual / totalTarget) * 100 : 0;
+  const budgetedCount = items.filter((it) => it.monthsUsed > 0).length;
+  const unbudgetedCount = items.length - budgetedCount;
+  const hasBudget = totalTarget > 0;
+  const displayTarget = Math.round(totalTarget);
+  const displayActual = Math.round(hasBudget ? budgetedActual : totalActual);
+  const diff = displayTarget - displayActual;
+  const pct = hasBudget ? (budgetedActual / totalTarget) * 100 : 0;
   const rangeLabel = `${formatMonthShort(summary.referenceMonths[0])} – ${formatMonthShort(summary.referenceMonths[5])}`;
 
   const toggle = (key: string) => {
@@ -70,11 +81,12 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
   };
 
   const summaryPill = () => {
-    if (totalTarget <= 0) {
+    if (!hasBudget) {
       return { text: 'No history', bg: 'var(--bg-subtle, #EAEEF3)', fg: 'var(--muted)' };
     }
     if (isExpense) {
-      return diff >= 0
+      if (diff === 0) return { text: 'On budget', bg: '#C6FFC8', fg: '#006E2D' };
+      return diff > 0
         ? { text: `${formatINR(diff, { privacy })} left`, bg: '#C6FFC8', fg: '#006E2D' }
         : { text: `${formatINR(Math.abs(diff), { privacy })} over`, bg: '#FFEDEA', fg: '#BF0715' };
     }
@@ -160,9 +172,9 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
           <div className="row-between" style={{ alignItems: 'center', gap: 10 }}>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)' }}>
-                {isExpense ? 'Spent of ' : 'Earned of '}
-                {formatINR(totalTarget, { privacy })}
-                {isExpense ? ' budget' : ' target'}
+                {!hasBudget
+                  ? 'No prior history yet'
+                  : `${isExpense ? 'Spent of ' : 'Earned of '}${formatINR(displayTarget, { privacy })}${isExpense ? ' budget' : ' target'}`}
               </div>
               <div
                 className="num"
@@ -173,7 +185,7 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
                   marginTop: 2,
                 }}
               >
-                {formatINR(totalActual, { decimals: 2, privacy })}
+                {formatINR(displayActual, { privacy })}
               </div>
             </div>
             <span
@@ -217,9 +229,27 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
               {pct.toFixed(1)}%{isExpense ? ' used' : ' reached'}
             </span>
             <span>
-              {items.length} {items.length === 1 ? 'category' : 'categories'}
+              {unbudgetedCount > 0
+                ? `${budgetedCount} budgeted · ${unbudgetedCount} new`
+                : `${items.length} ${items.length === 1 ? 'category' : 'categories'}`}
             </span>
           </div>
+
+          {hasBudget && unbudgetedActual > 0 && (
+            <div
+              className="num"
+              style={{
+                fontSize: 11.5,
+                color: 'var(--muted)',
+                paddingTop: 6,
+                borderTop: '1px solid var(--border)',
+              }}
+            >
+              Total incl. new {unbudgetedCount === 1 ? 'category' : 'categories'}:{' '}
+              <strong>{formatINR(Math.round(totalActual), { privacy })}</strong> (+
+              {formatINR(Math.round(unbudgetedActual), { privacy })} with no prior history)
+            </div>
+          )}
         </article>
       </section>
 
@@ -235,7 +265,7 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
             const isOpen = expanded.has(key);
             const Icon = getCategoryIcon(item.categoryName, item.type);
             const itemPct = item.pctUsed ?? 0;
-            const itemDiff = item.budget - item.actual;
+            const itemDiff = Math.round(item.budget) - Math.round(item.actual);
 
             const iconBg = isExpense ? '#FFEDEA' : '#C6FFC8';
             const iconFg = isExpense ? '#BF0715' : '#006E2D';
@@ -247,7 +277,12 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
 
             if (item.monthsUsed > 0) {
               if (isExpense) {
-                if (itemDiff >= 0) {
+                if (itemDiff === 0) {
+                  badgeText = 'On budget';
+                  badgeBg = '#C6FFC8';
+                  badgeFg = '#006E2D';
+                  barColor = '#29B6E8';
+                } else if (itemDiff > 0) {
                   badgeText = `${formatINR(itemDiff, { privacy })} left`;
                   badgeBg = '#C6FFC8';
                   badgeFg = '#006E2D';
@@ -413,8 +448,10 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
         <p className="text-muted" style={{ fontSize: 12.5, lineHeight: 1.55 }}>
           • Calculated automatically from the past 6 completed months (<strong>{rangeLabel}</strong>)
           for both Income and Expense categories.<br />
-          • If a category is new with fewer than 6 months of data (e.g. 4 months), it divides by
-          the actual months with data (4) — never by 6.<br />
+          • If a category started fewer than 6 months ago (e.g. 4 months), it divides by the months
+          since its first entry (4). Older categories always divide by 6, including any 0-spend gap months.<br />
+          • Includes all entries dated in this month (matching Dashboard). Brand-new categories with
+          no prior history are shown separately from your budget total.<br />
           • Tap any category card to see its 6-month history.
         </p>
       </div>

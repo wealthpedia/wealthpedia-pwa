@@ -352,7 +352,7 @@ describe('Section 15 Acceptance Tests', () => {
     expect(v.steady).toBeNull();
   });
 
-  it('Auto Budget: 6-mo avg & actual months avg for new categories (Expense & Income)', () => {
+  it('Auto Budget: 6-mo avg, Option A denominator, full-month actuals & budgeted vs new totals', () => {
     const txs = [
       ...['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'].map((m) =>
         makeTx({ date: `${m}-05`, description: 'Groc', amount: 10000, categoryName: 'Groceries' })
@@ -361,16 +361,30 @@ describe('Section 15 Acceptance Tests', () => {
       makeTx({ date: '2026-09-05', description: 'Cafe', amount: 4000, categoryName: 'Dining Out' }),
       makeTx({ date: '2026-10-05', description: 'Cafe', amount: 3000, categoryName: 'Dining Out' }),
       makeTx({ date: '2026-11-05', description: 'Cafe', amount: 3000, categoryName: 'Dining Out' }),
+      // Older intermittent category (started Jun 2026, 0-spend gap months in Jul/Sep/Nov) -> /6 = 5,000, NOT New
+      makeTx({ date: '2026-06-10', description: 'Util', amount: 10000, categoryName: 'Irregular Old' }),
+      makeTx({ date: '2026-08-10', description: 'Util', amount: 10000, categoryName: 'Irregular Old' }),
+      makeTx({ date: '2026-10-10', description: 'Util', amount: 10000, categoryName: 'Irregular Old' }),
+      // Category started before the 6-month window with only 1 entry in Oct -> /6 = 2,000, NOT New
+      makeTx({ date: '2025-11-01', description: 'Ins', amount: 12000, categoryName: 'Insurance' }),
+      makeTx({ date: '2026-10-01', description: 'Ins', amount: 12000, categoryName: 'Insurance' }),
+      // Dormant category (only before 6-mo window, nothing in Jun-Dec) -> omitted
+      makeTx({ date: '2025-05-01', description: 'Old', amount: 500, categoryName: 'Dormant Cat' }),
+      // New category with a gap month (started Aug, spent Aug & Nov only) -> /4 = 2,000
+      makeTx({ date: '2026-08-12', description: 'Pet', amount: 3000, categoryName: 'Pets' }),
+      makeTx({ date: '2026-11-12', description: 'Pet', amount: 5000, categoryName: 'Pets' }),
       makeTx({ date: '2026-10-10', description: 'Proj', amount: 20000, categoryName: 'Freelance', type: 'Income' }),
       makeTx({ date: '2026-11-10', description: 'Proj', amount: 30000, categoryName: 'Freelance', type: 'Income' }),
+      // Current month actuals, including an entry dated after `today` (2026-12-15)
       makeTx({ date: '2026-12-10', description: 'Groc', amount: 7000, categoryName: 'Groceries' }),
+      makeTx({ date: '2026-12-28', description: 'Groc late', amount: 500, categoryName: 'Groceries' }),
       makeTx({ date: '2026-12-12', description: 'NewBrand', amount: 1500, categoryName: 'Brand New Cat' }),
     ];
     const ab = computeAutoBudget('2026-12', txs, '2026-12', '2026-12-15');
     const groc = ab.expenses.find((e) => e.categoryName === 'Groceries')!;
     expect(groc.monthsUsed).toBe(6);
     expect(groc.budget).toBe(10000);
-    expect(groc.actual).toBe(7000);
+    expect(groc.actual).toBe(7500); // includes 2026-12-28 entry
     expect(groc.isNewCategory).toBe(false);
 
     const dining = ab.expenses.find((e) => e.categoryName === 'Dining Out')!;
@@ -378,10 +392,33 @@ describe('Section 15 Acceptance Tests', () => {
     expect(dining.budget).toBe(3000); // 12,000 / 4, NOT 12,000 / 6
     expect(dining.isNewCategory).toBe(true);
 
+    const irregular = ab.expenses.find((e) => e.categoryName === 'Irregular Old')!;
+    expect(irregular.monthsUsed).toBe(6);
+    expect(irregular.budget).toBe(5000); // 30,000 / 6
+    expect(irregular.isNewCategory).toBe(false);
+
+    const ins = ab.expenses.find((e) => e.categoryName === 'Insurance')!;
+    expect(ins.monthsUsed).toBe(6);
+    expect(ins.budget).toBe(2000); // 12,000 / 6
+    expect(ins.isNewCategory).toBe(false);
+
+    expect(ab.expenses.find((e) => e.categoryName === 'Dormant Cat')).toBeUndefined();
+
+    const pets = ab.expenses.find((e) => e.categoryName === 'Pets')!;
+    expect(pets.monthsUsed).toBe(4); // Aug..Nov
+    expect(pets.budget).toBe(2000); // 8,000 / 4
+    expect(pets.isNewCategory).toBe(true);
+
     const brandNew = ab.expenses.find((e) => e.categoryName === 'Brand New Cat')!;
     expect(brandNew.monthsUsed).toBe(0);
     expect(brandNew.budget).toBe(0);
     expect(brandNew.status).toBe('no_history');
+
+    // Summary separates budgeted vs unbudgeted new-category actuals
+    expect(ab.totalExpenseBudget).toBe(22000); // 10k + 3k + 5k + 2k + 2k
+    expect(ab.totalExpenseBudgetedActual).toBe(7500);
+    expect(ab.unbudgetedExpenseActual).toBe(1500);
+    expect(ab.totalExpenseActual).toBe(9000);
 
     const freelance = ab.incomes.find((i) => i.categoryName === 'Freelance')!;
     expect(freelance.monthsUsed).toBe(2);
