@@ -186,7 +186,6 @@ export function LedgerPage({ data }: { data: AppData }) {
             <span className="text-info">{formatINRShort(totalsByType.inv, privacy)}</span> invested
           </p>
         </div>
-        <button className="btn btn-primary" onClick={() => openAddEntry()}>Add entry</button>
       </div>
 
       {/* Filters & Sorting */}

@@ -199,7 +199,7 @@ export function AppShell({ privacyMode, windowMonths, children }: AppShellProps)
 
       <main className="page-shell">{children}</main>
 
-      {route === 'dashboard' && (
+      {(route === 'dashboard' || route === 'ledger') && (
         <button
           id="fab-add-entry"
           className="fab-circle"
