@@ -2697,6 +2697,13 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
 [data-theme="dark"] .due-today-count {
   color: var(--accent);
 }
+.due-today-count.is-overdue {
+  background: var(--err-bg);
+  color: var(--err);
+}
+.due-today-card.has-overdue {
+  border-color: color-mix(in srgb, var(--err) 35%, var(--border-strong));
+}
 .due-today-hint {
   font-size: 11.5px;
   font-weight: 600;
@@ -2753,6 +2760,10 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.due-today-sub.is-overdue {
+  color: var(--err);
+  font-weight: 600;
 }
 .due-today-right {
   display: flex;

@@ -30,6 +30,7 @@ import {
   getCurrencySymbol,
 } from '../lib/format';
 import {
+  countDueOccurrences,
   evaluateCalendarItem,
   nextDueDate,
   type CalendarItemView,
@@ -507,57 +508,80 @@ export function DashboardPage({ data }: { data: AppData }) {
         )}
       </section>
 
-      {/* Due today scheduled items (tap to post to Ledger & advance schedule) */}
-      {isCurrentMonth && dueTodayItems.length > 0 && (
-        <section className="due-today-card" aria-label="Scheduled items due today">
-          <div className="due-today-head">
-            <div className="due-today-title-wrap">
-              <span className="due-today-title">Due today</span>
-              <span className="due-today-count">{dueTodayItems.length}</span>
+      {/* Due today & past-due scheduled items (tap to post to Ledger & advance schedule) */}
+      {dueTodayItems.length > 0 && (() => {
+        const hasOverdue = dueTodayItems.some((v) => v.days < 0);
+        const hasToday = dueTodayItems.some((v) => v.days === 0);
+        const cardTitle =
+          hasOverdue && hasToday
+            ? 'Overdue & due today'
+            : hasOverdue
+              ? 'Overdue'
+              : 'Due today';
+        const totalOccurrences = dueTodayItems.reduce(
+          (sum, v) => sum + countDueOccurrences(v.item, today),
+          0
+        );
+        return (
+          <section
+            className={`due-today-card ${hasOverdue ? 'has-overdue' : ''}`}
+            aria-label={cardTitle}
+          >
+            <div className="due-today-head">
+              <div className="due-today-title-wrap">
+                <span className="due-today-title">{cardTitle}</span>
+                <span className={`due-today-count ${hasOverdue ? 'is-overdue' : ''}`}>
+                  {totalOccurrences}
+                </span>
+              </div>
+              <span className="due-today-hint">Tap to post</span>
             </div>
-            <span className="due-today-hint">Tap to post</span>
-          </div>
-          {dueTodayItems.map((v) => {
-            const cat = catByName.get(v.item.categoryName);
-            const isIncome = v.item.kind === 'In';
-            const isInvestment = !isIncome && cat?.type === 'Investment';
-            const tone = isIncome ? 'inc' : isInvestment ? 'inv' : 'exp';
-            const Icon = resolveCategoryIcon(
-              cat?.id ?? '',
-              v.item.categoryName || v.item.name,
-              cat?.type ?? (isIncome ? 'Income' : 'Expense')
-            );
-            const signedAmt = formatINR(isIncome ? v.expected : -v.expected, {
-              privacy,
-              signed: true,
-            });
-            return (
-              <button
-                key={v.item.id}
-                type="button"
-                className="due-today-row"
-                onClick={() => handlePostDueItem(v)}
-              >
-                <div className="due-today-left">
-                  <div className={`cat-avatar cat-avatar-${tone}`}>
-                    <Icon size={18} strokeWidth={2} />
+            {dueTodayItems.map((v) => {
+              const cat = catByName.get(v.item.categoryName);
+              const isIncome = v.item.kind === 'In';
+              const isInvestment = !isIncome && cat?.type === 'Investment';
+              const isOverdue = v.days < 0;
+              const tone = isIncome ? 'inc' : isInvestment ? 'inv' : 'exp';
+              const Icon = resolveCategoryIcon(
+                cat?.id ?? '',
+                v.item.categoryName || v.item.name,
+                cat?.type ?? (isIncome ? 'Income' : 'Expense')
+              );
+              const signedAmt = formatINR(isIncome ? v.expected : -v.expected, {
+                privacy,
+                signed: true,
+              });
+              const missedCount = countDueOccurrences(v.item, today);
+              const extraLabel = missedCount > 1 ? ` (+${missedCount - 1} more)` : '';
+              return (
+                <button
+                  key={v.item.id}
+                  type="button"
+                  className="due-today-row"
+                  onClick={() => handlePostDueItem(v)}
+                >
+                  <div className="due-today-left">
+                    <div className={`cat-avatar cat-avatar-${tone}`}>
+                      <Icon size={18} strokeWidth={2} />
+                    </div>
+                    <div className="due-today-meta">
+                      <span className="due-today-name">{v.item.name}</span>
+                      <span className={`due-today-sub ${isOverdue ? 'is-overdue' : ''}`}>
+                        {v.countdownLabel} · {formatDate(v.item.dueDate)} · {v.item.repeat}
+                        {extraLabel}
+                      </span>
+                    </div>
                   </div>
-                  <div className="due-today-meta">
-                    <span className="due-today-name">{v.item.name}</span>
-                    <span className="due-today-sub">
-                      {v.countdownLabel} · {v.item.repeat}
-                    </span>
+                  <div className="due-today-right">
+                    <span className={`due-today-amt ${tone}`}>{signedAmt}</span>
+                    <ChevronRight size={16} className="text-muted" aria-hidden="true" />
                   </div>
-                </div>
-                <div className="due-today-right">
-                  <span className={`due-today-amt ${tone}`}>{signedAmt}</span>
-                  <ChevronRight size={16} className="text-muted" aria-hidden="true" />
-                </div>
-              </button>
-            );
-          })}
-        </section>
-      )}
+                </button>
+              );
+            })}
+          </section>
+        );
+      })()}
 
       {/* Worth it? check-in (appears above Momentum when pending) */}
       {isCurrentMonth && pendingCheckIns.length > 0 && (

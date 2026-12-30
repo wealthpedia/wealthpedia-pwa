@@ -337,3 +337,25 @@ export function planAutoPostFixedItems(
   return { toInsert, updates, deletes, skippedDuplicates };
 }
 
+/**
+ * Counts how many scheduled occurrences of `item` are due on or before `today`
+ * (capped at MAX_AUTO_POST_CATCHUP). Used by the Dashboard to badge missed past-due dates.
+ */
+export function countDueOccurrences(item: CalendarItem, today: string): number {
+  if (!item.dueDate || item.dueDate > today) return 0;
+  if (item.endDate && item.dueDate > item.endDate) return 0;
+  if (item.repeat === 'Once') return 1;
+
+  let count = 0;
+  let cursor: CalendarItem = { ...item };
+  while (cursor.dueDate <= today && count < MAX_AUTO_POST_CATCHUP) {
+    if (cursor.endDate && cursor.dueDate > cursor.endDate) break;
+    count += 1;
+    const next = nextDueDate(cursor);
+    if (!next) break;
+    cursor = { ...cursor, dueDate: next };
+  }
+  return count;
+}
+
+
