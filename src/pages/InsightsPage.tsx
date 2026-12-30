@@ -493,7 +493,7 @@ export function InsightsPage({ data }: { data: AppData }) {
                 </span>
                 <span className="regret-legend-item">
                   <i className="regret-legend-dot unsure" />
-                  Meh
+                  Unsure
                 </span>
                 <span className="regret-legend-item">
                   <i className="regret-legend-dot regret" />
@@ -518,7 +518,7 @@ export function InsightsPage({ data }: { data: AppData }) {
                 <div
                   className="regret-bar"
                   role="img"
-                  aria-label={`${c.worthItCount} worth it, ${c.mehCount} meh, ${c.regretCount} regretted`}
+                  aria-label={`${c.worthItCount} worth it, ${c.mehCount} unsure, ${c.regretCount} regretted`}
                 >
                   {c.worthItCount > 0 && (
                     <span className="regret-seg worth" style={{ flex: c.worthItCount }} />

@@ -170,7 +170,7 @@ export async function loadDemoData(): Promise<void> {
     // Want spends (with some verdicts for regret insights)
     const dinings: { day: number; desc: string; amt: number; v: Transaction['verdict'] }[] = [
       { day: 8, desc: 'Swiggy dinner', amt: 780 + Math.round(rand() * 420), v: rand() < 0.45 ? 'Regret' : 'Worth it' },
-      { day: 17, desc: 'Zomato lunch', amt: 540 + Math.round(rand() * 350), v: rand() < 0.4 ? 'Meh' : 'Worth it' },
+      { day: 17, desc: 'Zomato lunch', amt: 540 + Math.round(rand() * 350), v: rand() < 0.4 ? 'Unsure' : 'Worth it' },
       { day: 25, desc: 'Family restaurant', amt: 2450 + Math.round(rand() * 800), v: 'Worth it' },
     ];
     for (const dn of dinings) {
@@ -183,7 +183,7 @@ export async function loadDemoData(): Promise<void> {
       'Amazon shopping',
       shopAmt,
       'Shopping',
-      idx === months.length - 1 ? null : rand() < 0.45 ? 'Regret' : 'Meh'
+      idx === months.length - 1 ? null : rand() < 0.45 ? 'Regret' : 'Unsure'
     );
 
     if (idx === months.length - 3) {

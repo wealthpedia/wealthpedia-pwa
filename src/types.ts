@@ -1,6 +1,6 @@
 export type CategoryType = 'Income' | 'Expense' | 'Investment' | 'Other';
 export type SegmentType = 'Fixed' | 'Variable';
-export type VerdictType = 'Worth it' | 'Meh' | 'Regret';
+export type VerdictType = 'Worth it' | 'Unsure' | 'Regret';
 export type TransactionSource =
   | 'manual'
   | 'quick-add'

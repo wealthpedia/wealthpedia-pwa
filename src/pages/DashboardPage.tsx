@@ -579,9 +579,9 @@ export function DashboardPage({ data }: { data: AppData }) {
             <button
               className="btn btn-sm"
               style={{ color: 'var(--warn)', borderColor: 'var(--warn)' }}
-              onClick={() => handleVerdict(pendingCheckIns[0].id, 'Meh')}
+              onClick={() => handleVerdict(pendingCheckIns[0].id, 'Unsure')}
             >
-              Meh
+              Unsure
             </button>
             <button
               className="btn btn-sm"
@@ -707,14 +707,14 @@ export function DashboardPage({ data }: { data: AppData }) {
                   <div className="activity-actions">
                     {kind === 'exp' && ratingTxId === tx.id ? (
                       <div className="verdict-picker" role="group" aria-label={`Rate ${tx.description}`}>
-                        {(['Worth it', 'Meh', 'Regret'] as const).map((opt) => (
+                        {(['Worth it', 'Unsure', 'Regret'] as const).map((opt) => (
                           <button
                             key={opt}
                             type="button"
                             className={`verdict-capsule ${
                               opt === 'Worth it'
                                 ? 'verdict-worth'
-                                : opt === 'Meh'
+                                : opt === 'Unsure'
                                   ? 'verdict-meh'
                                   : 'verdict-regret'
                             }`}
@@ -733,7 +733,7 @@ export function DashboardPage({ data }: { data: AppData }) {
                         className={`verdict-capsule ${
                           tx.verdict === 'Worth it'
                             ? 'verdict-worth'
-                            : tx.verdict === 'Meh'
+                            : tx.verdict === 'Unsure' || (tx.verdict as string) === 'Meh'
                               ? 'verdict-meh'
                               : 'verdict-regret'
                         }`}
@@ -742,7 +742,7 @@ export function DashboardPage({ data }: { data: AppData }) {
                           if (kind === 'exp') setRatingTxId(tx.id);
                         }}
                       >
-                        {tx.verdict}
+                        {(tx.verdict as string) === 'Meh' ? 'Unsure' : tx.verdict}
                       </button>
                     ) : kind === 'exp' ? (
                       <button

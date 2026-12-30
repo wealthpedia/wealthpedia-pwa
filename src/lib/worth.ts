@@ -121,7 +121,7 @@ export function computeRegretInsights(
     }
     stat.totalRated += 1;
     if (tx.verdict === 'Worth it') stat.worthItCount += 1;
-    else if (tx.verdict === 'Meh') stat.mehCount += 1;
+    else if (tx.verdict === 'Unsure' || (tx.verdict as string) === 'Meh') stat.mehCount += 1;
     else if (tx.verdict === 'Regret') {
       stat.regretCount += 1;
       stat.regretAmount = round2(stat.regretAmount + tx.amount);
