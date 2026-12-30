@@ -14,7 +14,7 @@ export function PromisesPage({ data }: { data: AppData }) {
   const expCats = categories.filter((c) => c.type === 'Expense' && !c.archived);
   const invCats = categories.filter((c) => c.type === 'Investment' && !c.archived);
 
-  const [watched, setWatched] = useState('All spending');
+  const [watched, setWatched] = useState('');
   const [limit, setLimit] = useState('10000');
   const [penalty, setPenalty] = useState('2000');
   const [investIn, setInvestIn] = useState(invCats[0]?.name ?? 'PPF Account');
@@ -29,11 +29,20 @@ export function PromisesPage({ data }: { data: AppData }) {
   const keptTotal = views.reduce((s, v) => s + v.keptCount, 0);
   const brokenTotal = views.reduce((s, v) => s + v.brokenCount, 0);
 
+  const canSubmit = Boolean(watched) && Number(limit) > 0 && Number(penalty) > 0 && Boolean(investIn);
+
+  const resetForm = () => {
+    setWatched('');
+    setLimit('10000');
+    setPenalty('2000');
+    setInvestIn(invCats[0]?.name ?? 'PPF Account');
+  };
+
   const makePromise = async (e: React.FormEvent) => {
     e.preventDefault();
     const l = Number(limit);
     const pen = Number(penalty);
-    if (!(l > 0) || !(pen > 0) || !investIn) return;
+    if (!watched || !(l > 0) || !(pen > 0) || !investIn) return;
     const exists = promises.find((p) => p.watchedCategory === watched);
     const now = Date.now();
     await db.promises.put({
@@ -47,6 +56,7 @@ export function PromisesPage({ data }: { data: AppData }) {
       sinceMonth: exists?.sinceMonth ?? currentMonth,
     });
     pushToast({ text: `Promise saved for ${watched}.`, tone: 'ok' });
+    setWatched('');
   };
 
   const payPenalty = async (p: typeof promises[number], month: string) => {
@@ -97,36 +107,46 @@ export function PromisesPage({ data }: { data: AppData }) {
       </div>
 
       <form className="card stack" onSubmit={makePromise}>
-        <div className="card-title">Make a promise</div>
+        <div>
+          <h2 className="card-title" style={{ fontSize: 18 }}>Make a promise to future you</h2>
+          <p className="card-desc" style={{ marginTop: 4 }}>
+            If you go over the limit in a month, you pay the penalty into an investment.
+          </p>
+        </div>
+
+        <div className="field" style={{ maxWidth: 260 }}>
+          <label>If my spending on</label>
+          <select className="select" value={watched} onChange={(e) => setWatched(e.target.value)} required>
+            <option value="">Choose a category...</option>
+            <option value="All spending">All spending</option>
+            {expCats.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+          </select>
+        </div>
+
         <div className="form-grid form-grid-2">
           <div className="field">
-            <label>Watched category</label>
-            <select className="select" value={watched} onChange={(e) => setWatched(e.target.value)}>
-              <option value="All spending">All spending</option>
-              {expCats.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label>Invest penalty into</label>
-            <select className="select" value={investIn} onChange={(e) => setInvestIn(e.target.value)}>
-              {invCats.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label>Monthly limit ({getCurrencySymbol()})</label>
+            <label>goes over ({getCurrencySymbol()} a month)</label>
             <input className="input num" type="number" min="1" value={limit} onChange={(e) => setLimit(e.target.value)} required />
           </div>
           <div className="field">
-            <label>Penalty amount ({getCurrencySymbol()})</label>
+            <label>I&apos;ll invest ({getCurrencySymbol()})</label>
             <input className="input num" type="number" min="1" value={penalty} onChange={(e) => setPenalty(e.target.value)} required />
           </div>
         </div>
-        <div className="banner banner-info">
-          If <strong>{watched}</strong> goes over <strong>{formatINR(Number(limit) || 0, { privacy })}</strong> in a month,
-          I&apos;ll put <strong>{formatINR(Number(penalty) || 0, { privacy })}</strong> into <strong>{investIn}</strong>.
+
+        <div className="field">
+          <label>into</label>
+          <select className="select" style={{ maxWidth: 260 }} value={investIn} onChange={(e) => setInvestIn(e.target.value)} required>
+            {invCats.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+          </select>
+          <p className="text-muted" style={{ fontSize: 12, margin: '4px 0 0' }}>
+            Your Investment-type categories. To use FD or another option, add it in Categories with Type &quot;Investment&quot;.
+          </p>
         </div>
-        <div>
-          <button type="submit" className="btn btn-primary">Save promise</button>
+
+        <div className="row-wrap" style={{ justifyContent: 'flex-end', gap: 10 }}>
+          <button type="button" className="btn" onClick={resetForm}>Cancel</button>
+          <button type="submit" className="btn btn-primary" disabled={!canSubmit}>Make the promise</button>
         </div>
       </form>
 
