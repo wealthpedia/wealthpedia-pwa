@@ -44,10 +44,10 @@ export function CalendarPage({ data }: { data: AppData }) {
   const [kind, setKind] = useState<CalendarKind>('Out');
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
-  const [dueDate, setDueDate] = useState(today);
-  const [repeat, setRepeat] = useState<RepeatType>('Monthly');
+  const [dueDate, setDueDate] = useState('');
+  const [repeat, setRepeat] = useState<RepeatType | ''>('');
   const [categoryName, setCategoryName] = useState('');
-  const [amountType, setAmountType] = useState<SegmentType>('Fixed');
+  const [amountType, setAmountType] = useState<SegmentType | ''>('');
   const [endDate, setEndDate] = useState('');
   const [formError, setFormError] = useState('');
   const [bannerText, setBannerText] = useState('');
@@ -93,10 +93,10 @@ export function CalendarPage({ data }: { data: AppData }) {
     setKind('Out');
     setName('');
     setAmount('');
-    setDueDate(today);
-    setRepeat('Monthly');
+    setDueDate('');
+    setRepeat('');
     setCategoryName('');
-    setAmountType('Fixed');
+    setAmountType('');
     setEndDate('');
     setFormError('');
   };
@@ -159,6 +159,8 @@ export function CalendarPage({ data }: { data: AppData }) {
       return;
     }
 
+    const resolvedRepeat: RepeatType = repeat || 'Monthly';
+    const resolvedAmountType: SegmentType = amountType || 'Fixed';
     const now = Date.now();
     const record: CalendarItem = {
       id: editing?.id ?? uuid(),
@@ -167,10 +169,10 @@ export function CalendarPage({ data }: { data: AppData }) {
       name: trimmed,
       kind,
       amount: Math.round(numAmt * 100) / 100,
-      amountType,
+      amountType: resolvedAmountType,
       dueDate,
       anchorDay: Number(dueDate.slice(8, 10)),
-      repeat,
+      repeat: resolvedRepeat,
       endDate: endDate || null,
       categoryName,
     };
@@ -374,33 +376,28 @@ export function CalendarPage({ data }: { data: AppData }) {
 
           {/* Amount & Next date */}
           <div className="mc-grid-2">
-            <div className="mc-field">
-              <label className="mc-label" htmlFor="mc-amount-input">Amount</label>
-              <div className="mc-amt-wrap">
-                <span className="mc-amt-prefix" aria-hidden="true">{currencySymbol}</span>
-                <input
-                  id="mc-amount-input"
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  inputMode="decimal"
-                  className="mc-input num"
-                  placeholder="0.00"
-                  value={amount}
-                  onChange={(e) => {
-                    setAmount(e.target.value);
-                    if (formError) setFormError('');
-                  }}
-                  required
-                />
-              </div>
-            </div>
-            <div className="mc-field">
-              <label className="mc-label" htmlFor="mc-next-date-input">Next date</label>
+            <input
+              id="mc-amount-input"
+              type="number"
+              step="0.01"
+              min="0.01"
+              inputMode="decimal"
+              aria-label="Amount"
+              className="mc-input num"
+              placeholder={`Amount (${currencySymbol})`}
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                if (formError) setFormError('');
+              }}
+              required
+            />
+            <div className="mc-date-field">
               <input
                 id="mc-next-date-input"
                 type="date"
-                className="mc-input num"
+                aria-label="Next date"
+                className={`mc-input num ${!dueDate ? 'is-empty' : ''}`}
                 value={dueDate}
                 onChange={(e) => {
                   setDueDate(e.target.value);
@@ -408,90 +405,94 @@ export function CalendarPage({ data }: { data: AppData }) {
                 }}
                 required
               />
+              {!dueDate && (
+                <span className="mc-date-placeholder" aria-hidden="true">
+                  Next date
+                </span>
+              )}
             </div>
           </div>
 
           {/* Repeats & Ledger category */}
           <div className="mc-grid-2">
-            <div className="mc-field">
-              <label className="mc-label" htmlFor="mc-repeats-select">Repeats</label>
-              <select
-                id="mc-repeats-select"
-                className="mc-select"
-                value={repeat}
-                onChange={(e) => setRepeat(e.target.value as RepeatType)}
-              >
-                {REPEAT_OPTIONS.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="mc-field">
-              <label className="mc-label" htmlFor="mc-category-select">Ledger category</label>
-              <select
-                id="mc-category-select"
-                className="mc-select"
-                value={categoryName}
-                onChange={(e) => {
-                  setCategoryName(e.target.value);
-                  if (formError) setFormError('');
-                }}
-                required
-              >
-                <option value="">Choose category…</option>
-                {eligibleCats.map((c) => (
-                  <option key={c.id} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              id="mc-repeats-select"
+              aria-label="Repeats"
+              className={`mc-select ${!repeat ? 'is-placeholder' : ''}`}
+              value={repeat}
+              onChange={(e) => setRepeat(e.target.value as RepeatType | '')}
+            >
+              <option value="">Repeats</option>
+              {REPEAT_OPTIONS.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+            <select
+              id="mc-category-select"
+              aria-label="Ledger category"
+              className={`mc-select ${!categoryName ? 'is-placeholder' : ''}`}
+              value={categoryName}
+              onChange={(e) => {
+                setCategoryName(e.target.value);
+                if (formError) setFormError('');
+              }}
+              required
+            >
+              <option value="">Ledger category</option>
+              {eligibleCats.map((c) => (
+                <option key={c.id} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Amount type & Ends on (optional) */}
           <div className="mc-field">
             <div className="mc-grid-2">
-              <div className="mc-field">
-                <label className="mc-label" htmlFor="mc-amount-type-select">Amount type</label>
-                <select
-                  id="mc-amount-type-select"
-                  className="mc-select"
-                  value={amountType}
-                  onChange={(e) => setAmountType(e.target.value as SegmentType)}
-                >
-                  <option value="Fixed">Fixed (same every time)</option>
-                  <option value="Variable">Variable (estimated)</option>
-                </select>
-              </div>
-              <div className="mc-field">
-                <label className="mc-label" htmlFor="mc-ends-on-input">Ends on (optional)</label>
-                <div className="mc-end-clear">
-                  <input
-                    id="mc-ends-on-input"
-                    type="date"
-                    className="mc-input num"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                  />
-                  {endDate && (
-                    <button
-                      type="button"
-                      className="mc-end-clear-btn"
-                      aria-label="Clear end date"
-                      onClick={() => setEndDate('')}
-                    >
-                      <X size={12} />
-                    </button>
-                  )}
-                </div>
+              <select
+                id="mc-amount-type-select"
+                aria-label="Amount type"
+                className={`mc-select ${!amountType ? 'is-placeholder' : ''}`}
+                value={amountType}
+                onChange={(e) => setAmountType(e.target.value as SegmentType | '')}
+              >
+                <option value="">Amount type</option>
+                <option value="Fixed">Fixed (same every time)</option>
+                <option value="Variable">Variable (estimated)</option>
+              </select>
+              <div className="mc-end-clear mc-date-field">
+                <input
+                  id="mc-ends-on-input"
+                  type="date"
+                  aria-label="Ends on (optional)"
+                  className={`mc-input num ${!endDate ? 'is-empty' : ''}`}
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+                {!endDate && (
+                  <span className="mc-date-placeholder" aria-hidden="true">
+                    Ends on (optional)
+                  </span>
+                )}
+                {endDate && (
+                  <button
+                    type="button"
+                    className="mc-end-clear-btn"
+                    aria-label="Clear end date"
+                    onClick={() => setEndDate('')}
+                  >
+                    <X size={12} />
+                  </button>
+                )}
               </div>
             </div>
             <p className="mc-helper">
-              {amountType === 'Fixed'
-                ? 'Fixed items auto-post to Ledger on the set date.'
-                : 'Variable items wait for you to enter the actual amount.'}
+              {amountType === 'Variable'
+                ? 'Variable items wait for you to enter the actual amount.'
+                : 'Fixed items auto-post to Ledger on the set date.'}
             </p>
           </div>
 

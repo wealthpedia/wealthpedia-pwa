@@ -2223,6 +2223,37 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
   appearance: none;
   min-height: 41px;
 }
+.mc-date-field {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.mc-date-field .mc-input[type="date"].is-empty {
+  color: transparent;
+}
+.mc-date-field .mc-input[type="date"].is-empty::-webkit-datetime-edit,
+.mc-date-field .mc-input[type="date"].is-empty::-webkit-datetime-edit-text,
+.mc-date-field .mc-input[type="date"].is-empty::-webkit-datetime-edit-month-field,
+.mc-date-field .mc-input[type="date"].is-empty::-webkit-datetime-edit-day-field,
+.mc-date-field .mc-input[type="date"].is-empty::-webkit-datetime-edit-year-field {
+  color: transparent;
+}
+.mc-date-placeholder {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13.5px;
+  color: var(--muted);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mc-select.is-placeholder {
+  color: var(--muted);
+}
 .mc-amt-wrap {
   position: relative;
   display: flex;
