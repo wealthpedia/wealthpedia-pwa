@@ -3,8 +3,6 @@ import {
   BarChart3,
   ChevronLeft,
   ChevronRight,
-  Eye,
-  EyeOff,
   LayoutGrid,
   Plus,
   Settings,
@@ -13,7 +11,6 @@ import {
 } from 'lucide-react';
 import type { RouteId } from '../types';
 import { useUIStore } from '../store/uiStore';
-import { updateSettings } from '../db';
 import { formatMonthShort } from '../lib/format';
 
 const ROUTE_TITLES: Partial<Record<RouteId, string>> = {
@@ -40,12 +37,11 @@ const MAIN_TABS: { id: 'dashboard' | 'insights' | 'settings'; label: string; ico
 ];
 
 interface AppShellProps {
-  privacyMode: boolean;
   windowMonths: string[];
   children: React.ReactNode;
 }
 
-export function AppShell({ privacyMode, windowMonths, children }: AppShellProps) {
+export function AppShell({ windowMonths, children }: AppShellProps) {
   const {
     route,
     lastTab,
@@ -173,15 +169,6 @@ export function AppShell({ privacyMode, windowMonths, children }: AppShellProps)
                 </button>
                 <span className="topbar-sub-title">{ROUTE_TITLES[route] ?? 'Wealthpedia'}</span>
               </div>
-              <button
-                id="btn-privacy-toggle"
-                className="icon-btn surface"
-                title={privacyMode ? 'Show amounts' : 'Hide amounts'}
-                aria-label={privacyMode ? 'Show amounts' : 'Hide amounts'}
-                onClick={() => updateSettings({ privacyMode: !privacyMode })}
-              >
-                {privacyMode ? <EyeOff size={19} /> : <Eye size={19} />}
-              </button>
             </>
           )}
         </div>
