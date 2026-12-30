@@ -2254,6 +2254,115 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
 .mc-select.is-placeholder {
   color: var(--muted);
 }
+.mc-dd {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.mc-dd-trigger {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 41px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  padding: 10px 10px 10px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+[data-theme="dark"] .mc-dd-trigger {
+  border-color: var(--border);
+}
+.mc-dd-trigger.is-placeholder {
+  color: var(--muted);
+}
+.mc-dd-trigger:focus-visible,
+.mc-dd.open .mc-dd-trigger {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.mc-dd-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mc-dd-chev {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 120ms ease-out;
+}
+.mc-dd.open .mc-dd-chev {
+  transform: rotate(180deg);
+}
+.mc-dd-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+  padding: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+[data-theme="dark"] .mc-dd-menu {
+  border-color: var(--border);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+.mc-dd-option {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.mc-dd-option:hover {
+  background: var(--surface-2);
+}
+.mc-dd-option.selected {
+  background: var(--surface-2);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+[data-theme="dark"] .mc-dd-option.selected {
+  color: var(--accent);
+}
+.mc-dd-empty {
+  padding: 10px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
 .mc-amt-wrap {
   position: relative;
   display: flex;

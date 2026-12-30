@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Pencil,
   Repeat,
   Trash2,
@@ -27,6 +29,101 @@ const REPEAT_OPTIONS: RepeatType[] = [
   'Yearly',
   'Once',
 ];
+
+const AMOUNT_TYPE_OPTIONS: { value: SegmentType; label: string }[] = [
+  { value: 'Fixed', label: 'Fixed (same every time)' },
+  { value: 'Variable', label: 'Variable (estimated)' },
+];
+
+interface DropdownOption {
+  value: string;
+  label: string;
+}
+
+function PlaceholderSelect({
+  id,
+  ariaLabel,
+  placeholder,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  ariaLabel: string;
+  placeholder: string;
+  value: string;
+  options: DropdownOption[];
+  onChange: (val: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const selected = options.find((o) => o.value === value);
+
+  return (
+    <div ref={rootRef} className={`mc-dd ${open ? 'open' : ''}`}>
+      <button
+        id={id}
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={`mc-dd-trigger ${!selected ? 'is-placeholder' : ''}`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="mc-dd-label">{selected ? selected.label : placeholder}</span>
+        <ChevronDown size={16} className="mc-dd-chev" aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="mc-dd-menu" role="listbox" aria-label={ariaLabel}>
+          {options.length === 0 ? (
+            <div className="mc-dd-empty">No options</div>
+          ) : (
+            options.map((opt) => {
+              const isSelected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  className={`mc-dd-option ${isSelected ? 'selected' : ''}`}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                >
+                  <span>{opt.label}</span>
+                  {isSelected && <Check size={14} aria-hidden="true" />}
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function CalendarPage({ data }: { data: AppData }) {
   const { calendarItems, transactions, categories, today, settings } = data;
@@ -406,54 +503,38 @@ export function CalendarPage({ data }: { data: AppData }) {
 
           {/* Repeats & Ledger category */}
           <div className="mc-grid-2">
-            <select
+            <PlaceholderSelect
               id="mc-repeats-select"
-              aria-label="Repeats"
-              className={`mc-select ${!repeat ? 'is-placeholder' : ''}`}
+              ariaLabel="Repeats"
+              placeholder="Repeats"
               value={repeat}
-              onChange={(e) => setRepeat(e.target.value as RepeatType | '')}
-            >
-              <option value="">Repeats</option>
-              {REPEAT_OPTIONS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-            <select
+              options={REPEAT_OPTIONS.map((r) => ({ value: r, label: r }))}
+              onChange={(val) => setRepeat(val as RepeatType)}
+            />
+            <PlaceholderSelect
               id="mc-category-select"
-              aria-label="Ledger category"
-              className={`mc-select ${!categoryName ? 'is-placeholder' : ''}`}
+              ariaLabel="Ledger category"
+              placeholder="Ledger category"
               value={categoryName}
-              onChange={(e) => {
-                setCategoryName(e.target.value);
+              options={eligibleCats.map((c) => ({ value: c.name, label: c.name }))}
+              onChange={(val) => {
+                setCategoryName(val);
                 if (formError) setFormError('');
               }}
-              required
-            >
-              <option value="">Ledger category</option>
-              {eligibleCats.map((c) => (
-                <option key={c.id} value={c.name}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           {/* Amount type & Ends on (optional) */}
           <div className="mc-field">
             <div className="mc-grid-2">
-              <select
+              <PlaceholderSelect
                 id="mc-amount-type-select"
-                aria-label="Amount type"
-                className={`mc-select ${!amountType ? 'is-placeholder' : ''}`}
+                ariaLabel="Amount type"
+                placeholder="Amount type"
                 value={amountType}
-                onChange={(e) => setAmountType(e.target.value as SegmentType | '')}
-              >
-                <option value="">Amount type</option>
-                <option value="Fixed">Fixed (same every time)</option>
-                <option value="Variable">Variable (estimated)</option>
-              </select>
+                options={AMOUNT_TYPE_OPTIONS}
+                onChange={(val) => setAmountType(val as SegmentType)}
+              />
               <div className="mc-end-clear mc-date-field">
                 <input
                   id="mc-ends-on-input"
