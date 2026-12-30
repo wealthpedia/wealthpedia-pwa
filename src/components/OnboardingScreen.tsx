@@ -11,11 +11,9 @@ export function OnboardingScreen() {
     <div className="centered-screen">
       <div className="onboarding-card">
         <div className="stack-sm">
-          <img
-            src="./wealthpedia-wordmark.png"
-            alt="Wealthpedia"
-            style={{ height: 42, width: 'auto', alignSelf: 'flex-start', objectFit: 'contain' }}
-          />
+          <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>
+            Wealthpedia
+          </h1>
           <p className="text-muted" style={{ fontSize: 13.5 }}>
             Offline personal finance OS · Indian Rupees
           </p>

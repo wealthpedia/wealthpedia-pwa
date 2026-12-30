@@ -133,15 +133,6 @@ export function AddCategoryPage({
       aria-labelledby="add-category-title"
     >
       <div className="record-page-inner">
-        {/* Top Brand Bar */}
-        <div className="record-brand-bar">
-          <img
-            src="./wealthpedia-wordmark.png"
-            alt="Wealthpedia"
-            className="wordmark-img"
-          />
-        </div>
-
         {/* Contextual Header */}
         <header className="record-header">
           <button
