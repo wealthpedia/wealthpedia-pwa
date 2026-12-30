@@ -242,21 +242,6 @@ export async function prepareBackupFile(passphrase?: string): Promise<{ file: Fi
   return { file, filename, isEnc };
 }
 
-export async function prepareExcelFile(): Promise<{ file: File; filename: string }> {
-  const XLSX = await import('xlsx');
-  const payload = await buildBackupPayload();
-  const wb = XLSX.utils.book_new();
-  for (const [name, rows] of Object.entries(payload.tables)) {
-    const ws = XLSX.utils.json_to_sheet(rows.length ? (rows as object[]) : [{}]);
-    XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
-  }
-  const filename = `wealthpedia-export-${todayISO()}.xlsx`;
-  const data = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
-  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-  const file = new File([data], filename, { type: mime });
-  return { file, filename };
-}
-
 export async function shareFileOrDownload(file: File, title: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     const canShareFiles =
@@ -372,40 +357,4 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       if (t.settings?.length) await db.settings.bulkPut(t.settings as never[]);
     }
   );
-}
-
-export async function exportLedgerCsv(): Promise<string> {
-  const txs = await db.transactions.orderBy('date').reverse().toArray();
-  const escape = (v: string | number | null) => {
-    const s = v === null ? '' : String(v);
-    if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-      return `"${s.replace(/"/g, '""')}"`;
-    }
-    return s;
-  };
-  const header = ['Date', 'Description', 'Amount', 'Category', 'Type', 'Verdict'];
-  const lines = [
-    header.join(','),
-    ...txs.map((tx) =>
-      [
-        tx.date,
-        tx.description,
-        tx.amount.toFixed(2),
-        tx.categoryName,
-        tx.type,
-        tx.verdict ?? '',
-      ]
-        .map(escape)
-        .join(',')
-    ),
-  ];
-  const filename = `wealthpedia-ledger-${todayISO()}.csv`;
-  downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' }), filename);
-  return filename;
-}
-
-export async function exportAllTablesExcel(): Promise<string> {
-  const { file, filename } = await prepareExcelFile();
-  await shareFileOrDownload(file, 'Wealthpedia Excel Export');
-  return filename;
 }

@@ -149,7 +149,7 @@ const FAQS: FaqItem[] = [
     topic: 'backup',
     question: 'Where is my backup data stored?',
     answer:
-      'By default your data stays on your device. When you tap Back up now, Wealthpedia creates an encrypted .wpbak file (or an .xlsx Excel workbook). Tap Save to Files in the Share Sheet to place it in iCloud Drive, Google Drive, or local storage.',
+      'By default your data stays on your device. When you tap Back up now, Wealthpedia creates an encrypted .wpbak file. Tap Save to Files in the Share Sheet to place it in iCloud Drive, Google Drive, or local storage.',
     icon: CloudUpload,
   },
   {

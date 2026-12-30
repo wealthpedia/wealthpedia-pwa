@@ -29,8 +29,6 @@ import { loadDemoData } from '../db/seed';
 import { AppLockScreen } from '../components/AppLockScreen';
 import {
   decryptBackupJson,
-  exportAllTablesExcel,
-  exportLedgerCsv,
   isEncryptedBackupEnvelope,
   restoreBackupPayload,
   validateBackupJson,
@@ -452,30 +450,6 @@ export function SettingsPage({ data }: { data: AppData }) {
 
         <div className="set-card-footer">
           Your financial information never leaves your device.
-        </div>
-      </div>
-
-      <div className="card card-compact row-wrap" style={{ justifyContent: 'space-between' }}>
-        <span className="text-muted" style={{ fontSize: 12.5 }}>Export spreadsheets</span>
-        <div className="row-wrap">
-          <button
-            className="btn btn-sm"
-            onClick={async () => {
-              const fn = await exportLedgerCsv();
-              pushToast({ text: `Exported ${fn}`, tone: 'ok' });
-            }}
-          >
-            CSV
-          </button>
-          <button
-            className="btn btn-sm"
-            onClick={async () => {
-              const fn = await exportAllTablesExcel();
-              pushToast({ text: `Exported ${fn}`, tone: 'ok' });
-            }}
-          >
-            Excel
-          </button>
         </div>
       </div>
 
