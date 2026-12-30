@@ -179,27 +179,6 @@ export function SettingsPage({ data }: { data: AppData }) {
       {/* Backup */}
       <div className="set-section-label">Backup</div>
       <div className="set-card">
-        <div className="set-row">
-          <div>
-            <div className="set-row-title">Automatic backup reminder</div>
-            <div className="set-row-sub">Remind you to save a fresh copy</div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            className="set-switch"
-            aria-label="Automatic backup reminder"
-            aria-checked={Boolean(settings.autoBackupEnabled)}
-            onClick={() =>
-              updateSettings({
-                autoBackupEnabled: !settings.autoBackupEnabled,
-              })
-            }
-          >
-            <span className="set-switch-thumb" />
-          </button>
-        </div>
-
         <button
           type="button"
           className="set-row-btn"

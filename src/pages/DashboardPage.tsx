@@ -7,19 +7,17 @@ import {
   Pencil,
   PiggyBank,
   Repeat,
-  ShieldAlert,
   ShoppingBag,
   Trash2,
   TrendingDown,
   TrendingUp,
   Undo2,
   Wallet,
-  X,
 } from 'lucide-react';
 import type { AppData } from './types';
 import type { Transaction, VerdictType } from '../types';
 import { useUIStore } from '../store/uiStore';
-import { addTransaction, db, ensureRefundCategory, updateSettings } from '../db';
+import { addTransaction, db, ensureRefundCategory } from '../db';
 import {
   addMonthsToMonth,
   formatDate,
@@ -43,7 +41,6 @@ import { computeMoneyScore } from '../lib/score';
 import { getPendingCheckInItems } from '../lib/worth';
 import { computeRoundUpHistory } from '../lib/roundup';
 import { evaluatePromise, getPromisePenaltyPrefix } from '../lib/promises';
-import { exportJsonBackup } from '../lib/backup';
 import { getCalendarItemsDueTomorrow, isDailyReminderDue } from '../lib/notifications';
 
 function txKindClass(tx: Transaction): 'exp' | 'inc' | 'inv' {
@@ -219,14 +216,6 @@ export function DashboardPage({ data }: { data: AppData }) {
   const alertPromises = promiseViews.filter(
     (v) => v.unpaidMonths.length > 0 || v.currentRatio >= 0.8
   );
-
-  const daysSinceBackup = settings.lastBackupAt
-    ? Math.floor((Date.now() - settings.lastBackupAt) / 86400000)
-    : null;
-  const showBackupBanner =
-    (daysSinceBackup === null || daysSinceBackup > 30) &&
-    (!settings.backupBannerDismissedAt ||
-      Date.now() - settings.backupBannerDismissedAt > 7 * 86400000);
 
   const handleDeleteTx = async (tx: Transaction) => {
     const snap = { ...tx };
@@ -927,37 +916,6 @@ export function DashboardPage({ data }: { data: AppData }) {
                   }
                 >
                   Sweep
-                </button>
-              </div>
-            </div>
-          )}
-
-          {showBackupBanner && (
-            <div className="banner banner-warn">
-              <div className="row-wrap">
-                <ShieldAlert size={16} />
-                <span>
-                  {daysSinceBackup === null
-                    ? 'No backup saved yet.'
-                    : `Last backup ${daysSinceBackup}d ago.`}
-                </span>
-              </div>
-              <div className="row-wrap">
-                <button
-                  className="btn btn-sm btn-primary"
-                  onClick={async () => {
-                    const fn = await exportJsonBackup();
-                    pushToast({ text: `Saved ${fn}`, tone: 'ok' });
-                  }}
-                >
-                  Back up
-                </button>
-                <button
-                  className="icon-btn surface"
-                  aria-label="Dismiss backup reminder"
-                  onClick={() => updateSettings({ backupBannerDismissedAt: Date.now() })}
-                >
-                  <X size={15} />
                 </button>
               </div>
             </div>
