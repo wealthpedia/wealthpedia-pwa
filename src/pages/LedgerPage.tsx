@@ -180,7 +180,7 @@ export function LedgerPage({ data }: { data: AppData }) {
         <div>
           <h1 className="page-title">Ledger</h1>
           <p className="page-subtitle">
-            {filtered.length.toLocaleString(getCurrencyLocale())} entries match ·{' '}
+            {filtered.length.toLocaleString(getCurrencyLocale())} {filtered.length === 1 ? 'entry' : 'entries'} ·{' '}
             <span className="text-ok">+{formatINRShort(totalsByType.inc, privacy)}</span> in ·{' '}
             <span>{formatINRShort(totalsByType.exp, privacy)}</span> out ·{' '}
             <span className="text-info">{formatINRShort(totalsByType.inv, privacy)}</span> invested
