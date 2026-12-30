@@ -443,7 +443,7 @@ export function CalendarPage({ data }: { data: AppData }) {
               type="text"
               className="mc-input"
               aria-label="Name"
-              placeholder="Name (e.g. House Rent - Daman)"
+              placeholder="Name (e.g. House Rent)"
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
