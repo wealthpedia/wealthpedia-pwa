@@ -64,6 +64,7 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
             size={116}
             strokeWidth={10}
             label="Money score (Momentum)"
+            color="var(--accent)"
           />
           <div className="stack-sm" style={{ flex: 1, minWidth: 160, alignItems: 'flex-start', textAlign: 'left' }}>
             <div className="an-month-picker" role="group" aria-label="Select month">
@@ -156,10 +157,11 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
               </div>
               <div className="meter-track">
                 <div
-                  className={`meter-fill ${
-                    !p.available ? '' : pct >= 80 ? 'ok' : pct >= 55 ? 'info' : 'warn'
-                  }`}
-                  style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+                  className="meter-fill"
+                  style={{
+                    width: `${Math.min(100, Math.max(0, pct))}%`,
+                    background: 'var(--accent)',
+                  }}
                 />
               </div>
               <div className="stack" style={{ gap: 6, marginTop: 4 }}>
