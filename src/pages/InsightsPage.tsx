@@ -77,16 +77,16 @@ export function InsightsPage({ data }: { data: AppData }) {
     [transactions, calendarItems, selectedMonth, currentMonth, today, range]
   );
 
-  const regret = useMemo(
-    () =>
-      computeRegretInsights(
-        transactions,
-        hourlyRate,
-        retirementPlan.preRetirementReturn,
-        yearsToRetirement
-      ),
-    [transactions, hourlyRate, retirementPlan.preRetirementReturn, yearsToRetirement]
-  );
+  const regret = useMemo(() => {
+    const monthSet = new Set(snapshot.months);
+    const filtered = transactions.filter((tx) => monthSet.has(tx.date.slice(0, 7)));
+    return computeRegretInsights(
+      filtered,
+      hourlyRate,
+      retirementPlan.preRetirementReturn,
+      yearsToRetirement
+    );
+  }, [transactions, snapshot.months, hourlyRate, retirementPlan.preRetirementReturn, yearsToRetirement]);
 
   const monthlyTotals = useMemo(
     () =>
@@ -458,7 +458,12 @@ export function InsightsPage({ data }: { data: AppData }) {
           <section className="card stack regret-card">
             <div>
               <h2 className="regret-title">Worth it? regret insights</h2>
-              <div className="regret-muted">{regret.ratedCount} rated expenses</div>
+              <div className="regret-muted">
+                {regret.ratedCount} rated expenses ·{' '}
+                {snapshot.months.length === 1
+                  ? formatMonthShort(snapshot.months[0])
+                  : `${formatMonthShort(snapshot.months[0])}–${formatMonthShort(snapshot.months[snapshot.months.length - 1])}`}
+              </div>
             </div>
             <div className="regret-hero">
               <div className="regret-muted">Regretted spend</div>
