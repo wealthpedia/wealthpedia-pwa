@@ -93,26 +93,6 @@ export function SettingsPage({ data }: { data: AppData }) {
       <div className="set-card">
         <div className="set-row">
           <div>
-            <div className="set-row-title">Weekly health summary</div>
-            <div className="set-row-sub">Every Sunday at 9:00 AM</div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            className="set-switch"
-            aria-label="Weekly health summary"
-            aria-checked={Boolean(settings.weeklyHealthSummaryEnabled)}
-            onClick={() =>
-              updateSettings({
-                weeklyHealthSummaryEnabled: !settings.weeklyHealthSummaryEnabled,
-              })
-            }
-          >
-            <span className="set-switch-thumb" />
-          </button>
-        </div>
-        <div className="set-row">
-          <div>
             <div className="set-row-title">Money Calendar alerts</div>
             <div className="set-row-sub">Notify 1 day before posting</div>
           </div>
