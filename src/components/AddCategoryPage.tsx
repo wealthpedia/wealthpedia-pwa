@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Category, CategoryType } from '../types';
 import { db } from '../db';
 import { uuid } from '../lib/format';
@@ -13,6 +13,7 @@ import { useUIStore } from '../store/uiStore';
 
 type ActiveCatType = 'Expense' | 'Income' | 'Investment';
 const ACTIVE_TYPES: ActiveCatType[] = ['Expense', 'Income', 'Investment'];
+const ICONS_PER_PAGE = 24;
 
 function normalizeCatType(type?: CategoryType): ActiveCatType {
   if (type === 'Income' || type === 'Investment') return type;
@@ -29,7 +30,7 @@ interface AddCategoryPageProps {
 
 /**
  * Full-screen Add / Edit category page styled directly after `add_category.html`.
- * Supports choosing Category name, Type (Expense / Income / Investment), and 24-icon picker.
+ * Supports choosing Category name, Type (Expense / Income / Investment), and swipeable 72-icon picker.
  */
 export function AddCategoryPage({
   categories,
@@ -40,6 +41,15 @@ export function AddCategoryPage({
 }: AddCategoryPageProps) {
   const pushToast = useUIStore((s) => s.pushToast);
   const nameRef = useRef<HTMLInputElement>(null);
+  const carouselRef = useRef<HTMLDivElement>(null);
+
+  const iconPages = useMemo(() => {
+    const pages: (typeof CATEGORY_ICONS)[] = [];
+    for (let i = 0; i < CATEGORY_ICONS.length; i += ICONS_PER_PAGE) {
+      pages.push(CATEGORY_ICONS.slice(i, i + ICONS_PER_PAGE));
+    }
+    return pages;
+  }, []);
 
   const [name, setName] = useState(editing?.name ?? '');
   const [selectedType, setSelectedType] = useState<ActiveCatType>(
@@ -51,6 +61,13 @@ export function AddCategoryPage({
     }
     return 'shopping_bag';
   });
+  const [iconPage, setIconPage] = useState<number>(() => {
+    const initialKey = editing
+      ? getSavedCategoryIconKey(editing.id) ?? inferCategoryIconKey(editing.name, editing.type)
+      : 'shopping_bag';
+    const idx = CATEGORY_ICONS.findIndex((d) => d.key === initialKey);
+    return idx >= 0 ? Math.floor(idx / ICONS_PER_PAGE) : 0;
+  });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -58,6 +75,12 @@ export function AddCategoryPage({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     setTimeout(() => nameRef.current?.focus(), 60);
+    if (iconPage > 0) {
+      setTimeout(() => {
+        const el = carouselRef.current;
+        if (el) el.scrollTo({ left: el.clientWidth * iconPage, behavior: 'auto' });
+      }, 20);
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -66,7 +89,17 @@ export function AddCategoryPage({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKey);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onClose]);
+
+  const goToIconPage = (nextPage: number) => {
+    const clamped = Math.max(0, Math.min(iconPages.length - 1, nextPage));
+    setIconPage(clamped);
+    const el = carouselRef.current;
+    if (el) {
+      el.scrollTo({ left: el.clientWidth * clamped, behavior: 'smooth' });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -190,27 +223,86 @@ export function AddCategoryPage({
             </div>
           </div>
 
-          {/* Icon Picker (6 x 4 = 24 icons) */}
+          {/* Swipeable Icon Picker (3 sets of 6 x 4 = 72 icons) */}
           <div className="addcat-group">
-            <span className="addcat-label">Icon</span>
-            <div className="addcat-icon-grid" role="radiogroup" aria-label="Category icon">
-              {CATEGORY_ICONS.map((def) => {
-                const Icon = def.icon;
-                const active = selectedIcon === def.key;
-                return (
-                  <button
-                    key={def.key}
-                    type="button"
-                    className={`addcat-icon-pick ${active ? 'active' : ''}`}
-                    aria-label={def.label}
-                    aria-pressed={active}
-                    title={def.label}
-                    onClick={() => setSelectedIcon(def.key)}
-                  >
-                    <Icon size={20} strokeWidth={2} />
-                  </button>
-                );
-              })}
+            <div className="addcat-icon-head">
+              <span className="addcat-label">Icon</span>
+              <div className="addcat-icon-pager-controls">
+                <button
+                  type="button"
+                  className="addcat-icon-page-btn"
+                  aria-label="Previous icon set"
+                  disabled={iconPage === 0}
+                  onClick={() => goToIconPage(iconPage - 1)}
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <span className="addcat-icon-count">
+                  {iconPage + 1} / {iconPages.length}
+                </span>
+                <button
+                  type="button"
+                  className="addcat-icon-page-btn"
+                  aria-label="Next icon set"
+                  disabled={iconPage >= iconPages.length - 1}
+                  onClick={() => goToIconPage(iconPage + 1)}
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={carouselRef}
+              className="addcat-icon-carousel"
+              role="radiogroup"
+              aria-label="Category icon"
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                if (!el.clientWidth) return;
+                const next = Math.round(el.scrollLeft / el.clientWidth);
+                if (next !== iconPage && next >= 0 && next < iconPages.length) {
+                  setIconPage(next);
+                }
+              }}
+            >
+              {iconPages.map((pageIcons, pIdx) => (
+                <div key={pIdx} className="addcat-icon-page">
+                  <div className="addcat-icon-grid">
+                    {pageIcons.map((def) => {
+                      const Icon = def.icon;
+                      const active = selectedIcon === def.key;
+                      return (
+                        <button
+                          key={def.key}
+                          type="button"
+                          className={`addcat-icon-pick ${active ? 'active' : ''}`}
+                          aria-label={def.label}
+                          aria-pressed={active}
+                          title={def.label}
+                          onClick={() => setSelectedIcon(def.key)}
+                        >
+                          <Icon size={20} strokeWidth={2} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="addcat-icon-dots" role="tablist" aria-label="Icon sets">
+              {iconPages.map((_, pIdx) => (
+                <button
+                  key={pIdx}
+                  type="button"
+                  role="tab"
+                  aria-selected={iconPage === pIdx}
+                  aria-label={`Icon set ${pIdx + 1}`}
+                  className={`addcat-icon-dot ${iconPage === pIdx ? 'active' : ''}`}
+                  onClick={() => goToIconPage(pIdx)}
+                />
+              ))}
             </div>
           </div>
 
