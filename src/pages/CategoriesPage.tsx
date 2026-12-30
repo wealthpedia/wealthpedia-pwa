@@ -29,6 +29,12 @@ function typeClass(type: CategoryType): 'exp' | 'inc' | 'inv' {
   return 'exp';
 }
 
+function isProtectedRefundCategory(cat: Category): boolean {
+  if (cat.type !== 'Income') return false;
+  const n = cat.name.trim().toLowerCase();
+  return n === 'refund' || n === 'refund (income)';
+}
+
 export function CategoriesPage({ data }: { data: AppData }) {
   const { categories, transactions, calendarItems, promises } = data;
   const { goBack, pushToast } = useUIStore();
@@ -67,6 +73,13 @@ export function CategoriesPage({ data }: { data: AppData }) {
   };
 
   const handleArchive = async (cat: Category) => {
+    if (isProtectedRefundCategory(cat)) {
+      pushToast({
+        text: `"${cat.name}" is linked to the Refund action and cannot be removed.`,
+        tone: 'warn',
+      });
+      return;
+    }
     await db.categories.update(cat.id, { archived: true, updatedAt: Date.now() });
     if (editing?.id === cat.id) {
       setEditorOpen(false);
@@ -82,6 +95,13 @@ export function CategoriesPage({ data }: { data: AppData }) {
   };
 
   const handleDeletePermanent = async (cat: Category) => {
+    if (isProtectedRefundCategory(cat)) {
+      pushToast({
+        text: `"${cat.name}" is linked to the Refund action and cannot be deleted.`,
+        tone: 'warn',
+      });
+      return;
+    }
     const used = usageByCategory.get(cat.name) ?? 0;
     if (used > 0) {
       pushToast({
@@ -149,6 +169,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
               const Icon = resolveCategoryIcon(cat.id, cat.name, cat.type);
               const kind = typeClass(cat.type);
               const label = normalizeCatType(cat.type);
+              const protectedRefund = isProtectedRefundCategory(cat);
               return (
                 <div key={cat.id} className="cat-row">
                   <div className="cat-row-left">
@@ -157,7 +178,10 @@ export function CategoriesPage({ data }: { data: AppData }) {
                     </div>
                     <div className="cat-row-meta">
                       <div className="cat-row-name">{cat.name}</div>
-                      <div className={`cat-row-type cat-type-${kind}`}>{label}</div>
+                      <div className={`cat-row-type cat-type-${kind}`}>
+                        {label}
+                        {protectedRefund ? ' · Linked to refund' : ''}
+                      </div>
                     </div>
                   </div>
                   <div className="cat-row-actions">
@@ -170,15 +194,17 @@ export function CategoriesPage({ data }: { data: AppData }) {
                     >
                       <Pencil size={17} />
                     </button>
-                    <button
-                      type="button"
-                      className="cat-icon-action delete"
-                      aria-label={`Archive ${cat.name}`}
-                      title="Archive (keeps past entries intact)"
-                      onClick={() => handleArchive(cat)}
-                    >
-                      <Archive size={17} />
-                    </button>
+                    {!protectedRefund && (
+                      <button
+                        type="button"
+                        className="cat-icon-action delete"
+                        aria-label={`Archive ${cat.name}`}
+                        title="Archive (keeps past entries intact)"
+                        onClick={() => handleArchive(cat)}
+                      >
+                        <Archive size={17} />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -204,6 +230,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
                 const Icon = resolveCategoryIcon(cat.id, cat.name, cat.type);
                 const kind = typeClass(cat.type);
                 const used = usageByCategory.get(cat.name) ?? 0;
+                const protectedRefund = isProtectedRefundCategory(cat);
                 return (
                   <div key={cat.id} className="cat-row">
                     <div className="cat-row-left">
@@ -216,6 +243,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
                         </div>
                         <div className={`cat-row-type cat-type-${kind}`}>
                           {normalizeCatType(cat.type)}
+                          {protectedRefund ? ' · Linked to refund' : ''}
                           {used > 0 ? ` · ${used} ${used === 1 ? 'record' : 'records'}` : ''}
                         </div>
                       </div>
@@ -230,7 +258,7 @@ export function CategoriesPage({ data }: { data: AppData }) {
                       >
                         <Undo2 size={16} />
                       </button>
-                      {used === 0 && (
+                      {!protectedRefund && used === 0 && (
                         <button
                           type="button"
                           className="cat-icon-action delete"
