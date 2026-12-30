@@ -233,7 +233,7 @@ export function LedgerPage({ data }: { data: AppData }) {
           </div>
           <div className="field">
             <label htmlFor="led-sort">Sort by</label>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
               <select
                 id="led-sort"
                 className="select"
