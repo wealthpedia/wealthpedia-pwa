@@ -154,6 +154,20 @@ export function RoundUpPage({ data }: { data: AppData }) {
           </div>
         ))}
       </div>
+
+      <div className="card card-compact stack-sm">
+        <div className="card-title" style={{ fontSize: 14 }}>How Round Up works</div>
+        <p className="text-muted" style={{ fontSize: 12.5, lineHeight: 1.55 }}>
+          • Each eligible expense is rounded up virtually to your chosen step (for example, 10, 50,
+          100, or 500) without changing the logged expense amount in your Ledger.<br />
+          • The spare change is multiplied by your <strong>Boost multiplier</strong> (1×, 2×, or 3×)
+          to build your monthly jar.<br />
+          • Transfers like goals, promises, and previous round-ups are skipped so you never round up
+          your own savings.<br />
+          • Once a month ends, tap <strong>Sweep</strong> to log the jar total into your chosen
+          Investment category.
+        </p>
+      </div>
     </div>
   );
 }
