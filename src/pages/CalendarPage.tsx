@@ -707,6 +707,22 @@ export function CalendarPage({ data }: { data: AppData }) {
         </div>
       </section>
 
+      <div className="card stack-sm">
+        <div className="card-title" style={{ fontSize: 14 }}>How Money Calendar works</div>
+        <p className="text-muted" style={{ fontSize: 12.5, lineHeight: 1.55 }}>
+          • Schedule recurring or one-time bills, salary, EMIs, and investments with their due date,
+          repeat interval, and category. Each item&apos;s name becomes its Ledger description.<br />
+          • <strong>Fixed</strong> items auto-post automatically to your Ledger on the due date
+          (including catch-up if missed) and move to the next due date. One-time (<strong>Once</strong>)
+          items are cleared after posting.<br />
+          • <strong>Variable</strong> items appear on your Dashboard when due today or overdue—tap
+          them to log the entry, or tap <strong>Mark paid</strong> / <strong>Received</strong> here.
+          Matching entries show a <strong>Looks paid</strong> prompt to <strong>Confirm</strong>.<br />
+          • Long-cycle bills (over 30 days, like yearly insurance) show a monthly{' '}
+          <strong>Set aside</strong> hint so you can prepare ahead.
+        </p>
+      </div>
+
       {paying && (
         <div
           className="modal-backdrop"
