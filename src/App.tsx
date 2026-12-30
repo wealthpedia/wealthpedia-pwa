@@ -21,6 +21,7 @@ import { RetirementPage } from './pages/RetirementPage';
 import { HealthScorePage } from './pages/HealthScorePage';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { BackupPage } from './pages/BackupPage';
+import { HelpCentrePage } from './pages/HelpCentrePage';
 import { SettingsPage } from './pages/SettingsPage';
 
 export function App() {
@@ -132,6 +133,8 @@ export function App() {
         return <CategoriesPage data={data} />;
       case 'backup':
         return <BackupPage data={data} />;
+      case 'help-centre':
+        return <HelpCentrePage />;
       case 'settings':
         return <SettingsPage data={data} />;
       default:

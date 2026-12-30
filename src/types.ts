@@ -144,4 +144,5 @@ export type RouteId =
   | 'health-score'
   | 'categories'
   | 'backup'
+  | 'help-centre'
   | 'settings';

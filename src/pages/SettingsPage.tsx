@@ -421,12 +421,7 @@ export function SettingsPage({ data }: { data: AppData }) {
         <button
           type="button"
           className="set-row-btn"
-          onClick={() =>
-            pushToast({
-              text: 'All data stays offline on your device. Use Back up now regularly to keep a safe encrypted copy.',
-              tone: 'info',
-            })
-          }
+          onClick={() => setRoute('help-centre')}
         >
           <span className="set-row-left">
             <span className="set-row-icon"><BookOpen size={20} /></span>
