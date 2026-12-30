@@ -160,9 +160,9 @@ export function computeAnalyticsSnapshot(
     stmtTitle = 'Last 12 months';
     periodSuffix = 'this year';
   } else if (range === 'ytd') {
-    stmtMonths = listMonthsBetween(`${selYear}-01`, selectedMonth);
-    stmtTitle = 'Year to date';
-    periodSuffix = 'YTD';
+    stmtMonths = listMonthsBetween(`${selYear}-01`, `${selYear}-12`);
+    stmtTitle = `Year to date`;
+    periodSuffix = `(${selYear})`;
   } else {
     stmtMonths = [selectedMonth];
     stmtTitle = formatMonth(selectedMonth);
@@ -270,7 +270,10 @@ export function computeAnalyticsSnapshot(
   return {
     range,
     stmtTitle,
-    stmtPeriod: formatRangePeriod(stmtMonths[0], stmtMonths[stmtMonths.length - 1], currentMonth, today),
+    stmtPeriod:
+      range === 'ytd'
+        ? `Jan 1 – Dec 31, ${selYear}`
+        : formatRangePeriod(stmtMonths[0], stmtMonths[stmtMonths.length - 1], currentMonth, today),
     income,
     expense,
     invested,
