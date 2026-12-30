@@ -192,22 +192,27 @@ export function LedgerPage({ data }: { data: AppData }) {
       <div className="card stack">
         <div className="form-grid form-grid-3">
           <div className="field" style={{ position: 'relative' }}>
-            <label htmlFor="led-search">Search</label>
             <div style={{ position: 'relative' }}>
               <Search size={16} style={{ position: 'absolute', left: 12, top: 14, color: 'var(--muted)' }} />
               <input
                 id="led-search"
                 className="input"
+                aria-label="Search"
                 style={{ paddingLeft: 36 }}
-                placeholder="Description or category…"
+                placeholder="Search description or category…"
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(0); }}
               />
             </div>
           </div>
           <div className="field">
-            <label htmlFor="led-type">Type</label>
-            <select id="led-type" className="select" value={filterType} onChange={(e) => { setFilterType(e.target.value); setPage(0); }}>
+            <select
+              id="led-type"
+              className="select"
+              aria-label="Type"
+              value={filterType}
+              onChange={(e) => { setFilterType(e.target.value); setPage(0); }}
+            >
               <option value="">All types</option>
               <option value="Expense">Expense</option>
               <option value="Income">Income</option>
@@ -216,26 +221,57 @@ export function LedgerPage({ data }: { data: AppData }) {
             </select>
           </div>
           <div className="field">
-            <label htmlFor="led-cat">Category</label>
-            <select id="led-cat" className="select" value={filterCat} onChange={(e) => { setFilterCat(e.target.value); setPage(0); }}>
+            <select
+              id="led-cat"
+              className="select"
+              aria-label="Category"
+              value={filterCat}
+              onChange={(e) => { setFilterCat(e.target.value); setPage(0); }}
+            >
               <option value="">All categories</option>
               {categories.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="led-from">From</label>
-            <input id="led-from" className="input" type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(0); }} />
+            <div className="mc-date-field">
+              <input
+                id="led-from"
+                className={`input ${!dateFrom ? 'is-empty' : ''}`}
+                type="date"
+                aria-label="From date"
+                value={dateFrom}
+                onChange={(e) => { setDateFrom(e.target.value); setPage(0); }}
+              />
+              {!dateFrom && (
+                <span className="mc-date-placeholder" aria-hidden="true">
+                  From date
+                </span>
+              )}
+            </div>
           </div>
           <div className="field">
-            <label htmlFor="led-to">To</label>
-            <input id="led-to" className="input" type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(0); }} />
+            <div className="mc-date-field">
+              <input
+                id="led-to"
+                className={`input ${!dateTo ? 'is-empty' : ''}`}
+                type="date"
+                aria-label="To date"
+                value={dateTo}
+                onChange={(e) => { setDateTo(e.target.value); setPage(0); }}
+              />
+              {!dateTo && (
+                <span className="mc-date-placeholder" aria-hidden="true">
+                  To date
+                </span>
+              )}
+            </div>
           </div>
           <div className="field">
-            <label htmlFor="led-sort">Sort by</label>
             <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
               <select
                 id="led-sort"
                 className="select"
+                aria-label="Sort by"
                 style={{ flex: 1, minWidth: 0 }}
                 value={sortBy}
                 onChange={(e) => {
@@ -245,11 +281,11 @@ export function LedgerPage({ data }: { data: AppData }) {
                   setPage(0);
                 }}
               >
-                <option value="date">Date</option>
-                <option value="amount">Amount</option>
-                <option value="category">Category</option>
-                <option value="description">Description</option>
-                <option value="type">Type</option>
+                <option value="date">Sort: Date</option>
+                <option value="amount">Sort: Amount</option>
+                <option value="category">Sort: Category</option>
+                <option value="description">Sort: Description</option>
+                <option value="type">Sort: Type</option>
               </select>
               <button
                 type="button"

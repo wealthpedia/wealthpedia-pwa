@@ -2306,14 +2306,20 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
   width: 100%;
   min-width: 0;
 }
-.mc-date-field .mc-input[type="date"].is-empty {
+.mc-date-field .mc-input[type="date"].is-empty,
+.mc-date-field .input[type="date"].is-empty {
   color: transparent;
 }
 .mc-date-field .mc-input[type="date"].is-empty::-webkit-datetime-edit,
 .mc-date-field .mc-input[type="date"].is-empty::-webkit-datetime-edit-text,
 .mc-date-field .mc-input[type="date"].is-empty::-webkit-datetime-edit-month-field,
 .mc-date-field .mc-input[type="date"].is-empty::-webkit-datetime-edit-day-field,
-.mc-date-field .mc-input[type="date"].is-empty::-webkit-datetime-edit-year-field {
+.mc-date-field .mc-input[type="date"].is-empty::-webkit-datetime-edit-year-field,
+.mc-date-field .input[type="date"].is-empty::-webkit-datetime-edit,
+.mc-date-field .input[type="date"].is-empty::-webkit-datetime-edit-text,
+.mc-date-field .input[type="date"].is-empty::-webkit-datetime-edit-month-field,
+.mc-date-field .input[type="date"].is-empty::-webkit-datetime-edit-day-field,
+.mc-date-field .input[type="date"].is-empty::-webkit-datetime-edit-year-field {
   color: transparent;
 }
 .mc-date-placeholder {
