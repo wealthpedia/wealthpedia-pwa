@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeAutoBudget } from '../autoBudget';
-import type { CalendarItem, PromiseItem, RetirementPlan, Transaction } from '../../types';
+import type { CalendarItem, Category, PromiseItem, RetirementPlan, Transaction } from '../../types';
 import { computeSpare, computeRoundUpMonth } from '../roundup';
 import { evaluatePromise } from '../promises';
 import { computeFutureValue, formatLifeHours } from '../worth';
@@ -11,6 +11,7 @@ import {
   evaluateCalendarItem,
   nextDueDate,
   countPaymentsLeft,
+  planAutoPostFixedItems,
 } from '../calendar';
 import { computeCashFlowForecast } from '../forecast';
 import { computeStreaks } from '../streaks';
@@ -418,4 +419,123 @@ describe('Section 15 Acceptance Tests', () => {
     expect(formatINRShort(2500000)).toBe('₹25.0 L');
     expect(formatINRShort(15000000)).toBe('₹1.5 Cr');
   });
+
+  it('Auto-post Fixed Money Calendar items on set date with catch-up, Once delete, and duplicate guard', () => {
+    const cats: Category[] = [
+      { id: 'c1', createdAt: 0, updatedAt: 0, name: 'House Rent', type: 'Expense', archived: false },
+      { id: 'c2', createdAt: 0, updatedAt: 0, name: 'Salary', type: 'Income', archived: false },
+      { id: 'c3', createdAt: 0, updatedAt: 0, name: 'Mutual Fund SIP', type: 'Investment', archived: false },
+      { id: 'c4', createdAt: 0, updatedAt: 0, name: 'Electricity', type: 'Expense', archived: false },
+    ];
+    const items: CalendarItem[] = [
+      // Missed 2 occurrences (Nov 1 & Dec 1); should catch up both and advance to Jan 1
+      makeCal({
+        id: 'rent',
+        name: 'House Rent',
+        kind: 'Out',
+        amount: 25000,
+        amountType: 'Fixed',
+        dueDate: '2026-11-01',
+        anchorDay: 1,
+        repeat: 'Monthly',
+        categoryName: 'House Rent',
+      }),
+      // Due today, Fixed Once; should post and delete
+      makeCal({
+        id: 'bonus',
+        name: 'Year-end Bonus',
+        kind: 'In',
+        amount: 50000,
+        amountType: 'Fixed',
+        dueDate: '2026-12-30',
+        repeat: 'Once',
+        categoryName: 'Salary',
+      }),
+      // Investment SIP due today, endDate = today; should post and delete
+      makeCal({
+        id: 'sip',
+        name: 'Index SIP',
+        kind: 'Out',
+        amount: 10000,
+        amountType: 'Fixed',
+        dueDate: '2026-12-30',
+        repeat: 'Monthly',
+        endDate: '2026-12-30',
+        categoryName: 'Mutual Fund SIP',
+      }),
+      // Variable due today; should NOT auto-post
+      makeCal({
+        id: 'eb',
+        name: 'Electricity Bill',
+        kind: 'Out',
+        amount: 3000,
+        amountType: 'Variable',
+        dueDate: '2026-12-30',
+        repeat: 'Monthly',
+        categoryName: 'Electricity',
+      }),
+      // Future Fixed item; should NOT auto-post
+      makeCal({
+        id: 'future',
+        name: 'Next Month Salary',
+        kind: 'In',
+        amount: 100000,
+        amountType: 'Fixed',
+        dueDate: '2027-01-01',
+        repeat: 'Monthly',
+        categoryName: 'Salary',
+      }),
+    ];
+
+    // Manual rent payment already logged for Nov 2 -> Nov 1 occurrence must be skipped
+    const existingTxs: Transaction[] = [
+      makeTx({
+        id: 'manual-nov-rent',
+        date: '2026-11-02',
+        description: 'Rent Nov',
+        amount: 25000,
+        categoryName: 'House Rent',
+        type: 'Expense',
+        source: 'manual',
+      }),
+    ];
+
+    const plan = planAutoPostFixedItems(items, existingTxs, cats, '2026-12-30', 123456);
+    expect(plan.skippedDuplicates).toBe(1);
+    expect(plan.toInsert.map((p) => `${p.date}:${p.description}:${p.type}:${p.amount}`)).toEqual([
+      '2026-12-01:House Rent:Expense:25000',
+      '2026-12-30:Year-end Bonus:Income:50000',
+      '2026-12-30:Index SIP:Investment:10000',
+    ]);
+    expect(plan.updates.map((u) => `${u.id}:${u.dueDate}`)).toEqual(['rent:2027-01-01']);
+    expect(plan.deletes.sort()).toEqual(['bonus', 'sip']);
+
+    // Idempotent second run produces zero inserts
+    const secondPlan = planAutoPostFixedItems(
+      items
+        .filter((i) => !plan.deletes.includes(i.id))
+        .map((i) => plan.updates.find((u) => u.id === i.id) ?? i),
+      [
+        ...existingTxs,
+        ...plan.toInsert.map((p, idx) =>
+          makeTx({
+            id: `posted-${idx}`,
+            date: p.date,
+            description: p.description,
+            amount: p.amount,
+            categoryName: p.categoryName,
+            type: p.type,
+            source: 'calendar',
+          })
+        ),
+      ],
+      cats,
+      '2026-12-30',
+      123457
+    );
+    expect(secondPlan.toInsert).toHaveLength(0);
+    expect(secondPlan.updates).toHaveLength(0);
+    expect(secondPlan.deletes).toHaveLength(0);
+  });
 });
+

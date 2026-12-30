@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ensureBaseRows } from './db';
+import { autoPostDueFixedCalendarItems, ensureBaseRows } from './db';
 import { useWealthpediaData } from './hooks/useWealthpediaData';
 import { useUIStore } from './store/uiStore';
 import { AppShell } from './components/AppShell';
@@ -26,11 +26,42 @@ import { SettingsPage } from './pages/SettingsPage';
 
 export function App() {
   const data = useWealthpediaData();
-  const { route, unlocked, setUnlocked } = useUIStore();
+  const { route, unlocked, setUnlocked, pushToast } = useUIStore();
 
   useEffect(() => {
-    ensureBaseRows();
-  }, []);
+    let active = true;
+    const runAutoPost = async () => {
+      try {
+        const res = await autoPostDueFixedCalendarItems();
+        if (active && res.postedCount > 0) {
+          pushToast({
+            text:
+              res.postedCount === 1
+                ? `Auto-posted "${res.postedItems[0].description}" to Ledger`
+                : `Auto-posted ${res.postedCount} fixed calendar items to Ledger`,
+            tone: 'ok',
+          });
+        }
+      } catch {
+        // Ignore transient storage errors
+      }
+    };
+
+    ensureBaseRows().then(() => {
+      if (active) runAutoPost();
+    });
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        runAutoPost();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [pushToast]);
 
   useEffect(() => {
     const pref = data?.settings.theme ?? 'system';

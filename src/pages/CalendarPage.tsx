@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import type { AppData } from './types';
 import type { CalendarItem, CalendarKind, RepeatType, SegmentType } from '../types';
-import { addTransaction, db } from '../db';
+import { addTransaction, autoPostDueFixedCalendarItems, db } from '../db';
 import {
   evaluateCalendarItem,
   nextDueDate,
@@ -175,11 +175,20 @@ export function CalendarPage({ data }: { data: AppData }) {
       categoryName,
     };
     await db.calendarItems.put(record);
-    showBanner(
-      editing
-        ? `Updated "${record.name}"`
-        : `Added "${record.name}" to Money Calendar`
-    );
+    let banner = editing
+      ? `Updated "${record.name}"`
+      : `Added "${record.name}" to Money Calendar`;
+    if (record.amountType === 'Fixed' && record.dueDate <= today) {
+      const res = await autoPostDueFixedCalendarItems(today);
+      if (res.postedCount === 1) {
+        banner = `Auto-posted "${res.postedItems[0].description}" (${formatINR(res.postedItems[0].amount, { privacy })}) to Ledger`;
+      } else if (res.postedCount > 1) {
+        banner = `Saved "${record.name}" & auto-posted ${res.postedCount} due entries to Ledger`;
+      } else if (res.skippedDuplicates > 0) {
+        banner = `Saved "${record.name}" (matching entry already in Ledger)`;
+      }
+    }
+    showBanner(banner);
     resetForm();
   };
 
@@ -442,41 +451,48 @@ export function CalendarPage({ data }: { data: AppData }) {
           </div>
 
           {/* Amount type & Ends on (optional) */}
-          <div className="mc-grid-2">
-            <div className="mc-field">
-              <label className="mc-label" htmlFor="mc-amount-type-select">Amount type</label>
-              <select
-                id="mc-amount-type-select"
-                className="mc-select"
-                value={amountType}
-                onChange={(e) => setAmountType(e.target.value as SegmentType)}
-              >
-                <option value="Fixed">Fixed (same every time)</option>
-                <option value="Variable">Variable (estimated)</option>
-              </select>
-            </div>
-            <div className="mc-field">
-              <label className="mc-label" htmlFor="mc-ends-on-input">Ends on (optional)</label>
-              <div className="mc-end-clear">
-                <input
-                  id="mc-ends-on-input"
-                  type="date"
-                  className="mc-input num"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
-                {endDate && (
-                  <button
-                    type="button"
-                    className="mc-end-clear-btn"
-                    aria-label="Clear end date"
-                    onClick={() => setEndDate('')}
-                  >
-                    <X size={12} />
-                  </button>
-                )}
+          <div className="mc-field">
+            <div className="mc-grid-2">
+              <div className="mc-field">
+                <label className="mc-label" htmlFor="mc-amount-type-select">Amount type</label>
+                <select
+                  id="mc-amount-type-select"
+                  className="mc-select"
+                  value={amountType}
+                  onChange={(e) => setAmountType(e.target.value as SegmentType)}
+                >
+                  <option value="Fixed">Fixed (same every time)</option>
+                  <option value="Variable">Variable (estimated)</option>
+                </select>
+              </div>
+              <div className="mc-field">
+                <label className="mc-label" htmlFor="mc-ends-on-input">Ends on (optional)</label>
+                <div className="mc-end-clear">
+                  <input
+                    id="mc-ends-on-input"
+                    type="date"
+                    className="mc-input num"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                  />
+                  {endDate && (
+                    <button
+                      type="button"
+                      className="mc-end-clear-btn"
+                      aria-label="Clear end date"
+                      onClick={() => setEndDate('')}
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
+            <p className="mc-helper">
+              {amountType === 'Fixed'
+                ? 'Fixed items auto-post to Ledger on the set date.'
+                : 'Variable items wait for you to enter the actual amount.'}
+            </p>
           </div>
 
           {formError && <p className="mc-error" role="alert">{formError}</p>}

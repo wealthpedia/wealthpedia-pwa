@@ -1,4 +1,4 @@
-import type { CalendarItem, RepeatType, Transaction } from '../types';
+import type { CalendarItem, Category, CategoryType, RepeatType, Transaction } from '../types';
 import { addDays, addMonthsToDate, diffDays, mean, round2 } from './format';
 
 export const REPEAT_PERIOD_MONTHS: Record<RepeatType, number> = {
@@ -210,3 +210,130 @@ export function getCalendarSummaryForMonth(
     setAsideThisMonth: round2(setAsideThisMonth),
   };
 }
+
+export interface PlannedAutoPostTx {
+  date: string;
+  description: string;
+  amount: number;
+  categoryName: string;
+  type: CategoryType;
+  source: 'calendar';
+}
+
+export interface AutoPostPlan {
+  toInsert: PlannedAutoPostTx[];
+  updates: CalendarItem[];
+  deletes: string[];
+  skippedDuplicates: number;
+}
+
+const MAX_AUTO_POST_CATCHUP = 60;
+
+/**
+ * Pure planner for auto-posting Fixed Money Calendar items whose dueDate <= today.
+ * - Catches up missed occurrences up to `today` (capped at MAX_AUTO_POST_CATCHUP per item).
+ * - Uses `nextDueDate` so `anchorDay` and `endDate` are respected.
+ * - Skips inserting a duplicate when an existing calendar entry or looks-paid match exists,
+ *   tracking used transaction IDs so a single ledger row cannot satisfy two occurrences.
+ * - Leaves Variable items and future items untouched.
+ */
+export function planAutoPostFixedItems(
+  calendarItems: CalendarItem[],
+  transactions: Transaction[],
+  categories: Category[],
+  today: string,
+  now = Date.now()
+): AutoPostPlan {
+  const toInsert: PlannedAutoPostTx[] = [];
+  const updates: CalendarItem[] = [];
+  const deletes: string[] = [];
+  let skippedDuplicates = 0;
+
+  const catTypeByName = new Map<string, CategoryType>(
+    categories.map((c) => [c.name, c.type])
+  );
+  const workingTxs: Transaction[] = [...transactions];
+  const usedTxIds = new Set<string>();
+
+  for (const item of calendarItems) {
+    if (item.amountType !== 'Fixed') continue;
+    if (!item.dueDate || item.dueDate > today) continue;
+    if (!(item.amount > 0)) continue;
+
+    let cursor: CalendarItem = { ...item };
+    let deleted = false;
+    let changed = false;
+    let count = 0;
+    const normName = item.name.trim().toLowerCase();
+
+    while (cursor.dueDate <= today && count < MAX_AUTO_POST_CATCHUP) {
+      if (cursor.endDate && cursor.dueDate > cursor.endDate) {
+        deleted = true;
+        changed = true;
+        break;
+      }
+
+      count += 1;
+      changed = true;
+
+      const availableTxs = workingTxs.filter((tx) => !usedTxIds.has(tx.id));
+      const exactMatch = availableTxs.find(
+        (tx) =>
+          tx.source === 'calendar' &&
+          tx.date === cursor.dueDate &&
+          tx.categoryName === cursor.categoryName &&
+          tx.description.trim().toLowerCase() === normName
+      );
+      const existingMatch =
+        exactMatch ?? findLooksPaidMatch(cursor, cursor.amount, availableTxs, today);
+
+      if (existingMatch) {
+        usedTxIds.add(existingMatch.id);
+        skippedDuplicates += 1;
+      } else {
+        const resolvedType: CategoryType =
+          catTypeByName.get(cursor.categoryName) ??
+          (cursor.kind === 'In' ? 'Income' : 'Expense');
+        const amount = round2(cursor.amount);
+        toInsert.push({
+          date: cursor.dueDate,
+          description: cursor.name.trim().slice(0, 200),
+          amount,
+          categoryName: cursor.categoryName,
+          type: resolvedType,
+          source: 'calendar',
+        });
+        const synthId = `autopost-${item.id}-${cursor.dueDate}-${count}`;
+        usedTxIds.add(synthId);
+        workingTxs.push({
+          id: synthId,
+          createdAt: now,
+          updatedAt: now,
+          date: cursor.dueDate,
+          description: cursor.name.trim().slice(0, 200),
+          amount,
+          categoryName: cursor.categoryName,
+          type: resolvedType,
+          verdict: null,
+          source: 'calendar',
+        });
+      }
+
+      const next = nextDueDate(cursor);
+      if (!next) {
+        deleted = true;
+        break;
+      }
+      cursor = { ...cursor, dueDate: next, updatedAt: now };
+    }
+
+    if (deleted) {
+      deletes.push(item.id);
+    } else if (changed && cursor.dueDate !== item.dueDate) {
+      updates.push({ ...cursor, updatedAt: now });
+    }
+  }
+
+  return { toInsert, updates, deletes, skippedDuplicates };
+}
+

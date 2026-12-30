@@ -13,7 +13,8 @@ import type {
   Transaction,
   WeeklyReview,
 } from '../types';
-import { uuid } from '../lib/format';
+import { todayISO, uuid } from '../lib/format';
+import { planAutoPostFixedItems } from '../lib/calendar';
 
 export class WealthpediaDB extends Dexie {
   categories!: Table<Category, string>;
@@ -226,3 +227,77 @@ export async function ensureGoalSavingsCategory(): Promise<void> {
     });
   }
 }
+
+export interface AutoPostResult {
+  postedCount: number;
+  skippedDuplicates: number;
+  postedItems: { description: string; amount: number; date: string }[];
+}
+
+let autoPostPromise: Promise<AutoPostResult> | null = null;
+
+/**
+ * Atomically auto-posts all due Fixed Money Calendar items (dueDate <= today)
+ * into the Ledger and advances/deletes their schedule rows.
+ */
+export async function autoPostDueFixedCalendarItems(
+  today = todayISO()
+): Promise<AutoPostResult> {
+  if (autoPostPromise) return autoPostPromise;
+
+  const run = async (): Promise<AutoPostResult> => {
+    const now = Date.now();
+    let result: AutoPostResult = {
+      postedCount: 0,
+      skippedDuplicates: 0,
+      postedItems: [],
+    };
+
+    await db.transaction('rw', db.calendarItems, db.transactions, db.categories, async () => {
+      const [calendarItems, transactions, categories] = await Promise.all([
+        db.calendarItems.toArray(),
+        db.transactions.toArray(),
+        db.categories.toArray(),
+      ]);
+      const plan = planAutoPostFixedItems(calendarItems, transactions, categories, today, now);
+      if (plan.toInsert.length > 0) {
+        const txRows: Transaction[] = plan.toInsert.map((p) => ({
+          id: uuid(),
+          createdAt: now,
+          updatedAt: now,
+          date: p.date,
+          description: p.description,
+          amount: p.amount,
+          categoryName: p.categoryName,
+          type: p.type,
+          verdict: null,
+          source: p.source,
+        }));
+        await db.transactions.bulkAdd(txRows);
+      }
+      if (plan.updates.length > 0) {
+        await db.calendarItems.bulkPut(plan.updates);
+      }
+      if (plan.deletes.length > 0) {
+        await db.calendarItems.bulkDelete(plan.deletes);
+      }
+      result = {
+        postedCount: plan.toInsert.length,
+        skippedDuplicates: plan.skippedDuplicates,
+        postedItems: plan.toInsert.map((p) => ({
+          description: p.description,
+          amount: p.amount,
+          date: p.date,
+        })),
+      };
+    });
+
+    return result;
+  };
+
+  autoPostPromise = run().finally(() => {
+    autoPostPromise = null;
+  });
+  return autoPostPromise;
+}
+
