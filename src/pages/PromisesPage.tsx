@@ -219,6 +219,20 @@ export function PromisesPage({ data }: { data: AppData }) {
           </div>
         ))}
       </div>
+
+      <div className="card card-compact stack-sm">
+        <div className="card-title" style={{ fontSize: 14 }}>How Promises works</div>
+        <p className="text-muted" style={{ fontSize: 12.5, lineHeight: 1.55 }}>
+          • Choose a spending category (or <strong>All spending</strong>), set a monthly limit, and
+          pick a penalty amount to invest into an Investment-type category.<br />
+          • Wealthpedia tracks your spending each month against the limit automatically, starting
+          from the month you create the promise.<br />
+          • Staying within the limit keeps your promise and grows your <strong>Kept streak</strong>{' '}
+          month by month.<br />
+          • Going over the limit marks that month as broken. Tap <strong>Pay</strong> to log the
+          penalty into your chosen Investment category in the Ledger.
+        </p>
+      </div>
     </div>
   );
 }
