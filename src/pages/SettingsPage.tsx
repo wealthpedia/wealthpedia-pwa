@@ -3,16 +3,18 @@ import {
   Activity,
   ArrowRight,
   Award,
+  BookOpen,
   CalendarClock,
   ChevronRight,
-  Download,
+  CloudDownload,
+  CloudUpload,
   Droplets,
-  FileSpreadsheet,
   Fingerprint,
   Flame,
   Handshake,
   Landmark,
   Lock,
+  Mail,
   PieChart,
   ReceiptText,
   Repeat,
@@ -20,7 +22,6 @@ import {
   Tag,
   Target,
   Trash2,
-  Upload,
 } from 'lucide-react';
 import type { AppData } from './types';
 import { clearAllData, hashPin, updateSettings } from '../db';
@@ -300,26 +301,38 @@ export function SettingsPage({ data }: { data: AppData }) {
         />
       )}
 
-      {/* Backup, Restore & Export */}
+      {/* Backup */}
       <div className="set-section-label">Backup</div>
-      <div className="card stack">
-        <div className="card-title">Backup, restore &amp; export</div>
-        <p className="text-muted" style={{ fontSize: 13.5 }}>
-          Last backup:{' '}
-          <strong>
-            {settings.lastBackupAt
-              ? new Date(settings.lastBackupAt).toLocaleDateString(getCurrencyLocale(), {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })
-              : 'Never'}
-          </strong>
-        </p>
-        <div className="row-wrap">
+      <div className="set-card">
+        <div className="set-row">
+          <div>
+            <div className="set-row-title">Automatic backup</div>
+            <div className="set-row-sub">Daily cloud sync at 2:00 AM</div>
+          </div>
           <button
-            className="btn btn-primary"
-            onClick={async () => {
+            type="button"
+            role="switch"
+            className="set-switch"
+            aria-label="Automatic backup"
+            aria-checked={Boolean(settings.autoBackupEnabled)}
+            onClick={() =>
+              updateSettings({
+                autoBackupEnabled: !settings.autoBackupEnabled,
+              })
+            }
+          >
+            <span className="set-switch-thumb" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="set-row-btn"
+          onClick={async () => {
+            const encrypted = window.confirm(
+              'Save an encrypted backup (AES-256-GCM)?\nClick Cancel for a plain JSON backup.'
+            );
+            if (encrypted) {
               const pass = window.prompt(
                 'Enter a passphrase (min 6 chars) to encrypt your backup (AES-256-GCM).\nCompatible with the native Wealthpedia Flutter SQLCipher app.'
               );
@@ -330,95 +343,165 @@ export function SettingsPage({ data }: { data: AppData }) {
               }
               const fn = await exportJsonBackup(pass);
               pushToast({ text: `Saved encrypted ${fn}`, tone: 'ok' });
-            }}
-          >
-            <Lock size={16} /> Encrypted backup (AES-256)
-          </button>
-
-          <button
-            className="btn"
-            onClick={async () => {
+            } else {
               const fn = await exportJsonBackup();
               pushToast({ text: `Saved ${fn}`, tone: 'ok' });
-            }}
-          >
-            <Download size={16} /> Plain JSON backup
-          </button>
+            }
+          }}
+        >
+          <span className="set-row-left">
+            <span className="set-row-icon"><CloudUpload size={20} /></span>
+            <span>
+              <div className="set-row-title">Back up now</div>
+              <div className="set-row-sub">
+                Last backup:{' '}
+                {settings.lastBackupAt
+                  ? new Date(settings.lastBackupAt).toLocaleDateString(getCurrencyLocale(), {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                  : 'Never'}
+              </div>
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-muted" />
+        </button>
 
-          <input
-            ref={jsonRef}
-            type="file"
-            accept=".json"
-            style={{ display: 'none' }}
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              let raw = await f.text();
-              if (isEncryptedBackupEnvelope(raw)) {
-                const pass = window.prompt('Enter the passphrase to decrypt this backup:');
-                if (!pass) return;
-                try {
-                  raw = await decryptBackupJson(raw, pass);
-                } catch {
-                  pushToast({ text: 'Wrong passphrase or corrupted backup.', tone: 'err' });
-                  return;
-                }
-              }
-              const res = validateBackupJson(raw);
-              if (!res.valid || !res.payload || !res.counts) {
-                pushToast({ text: res.error ?? 'Invalid backup file.', tone: 'err' });
+        <input
+          ref={jsonRef}
+          type="file"
+          accept=".json"
+          style={{ display: 'none' }}
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            let raw = await f.text();
+            if (isEncryptedBackupEnvelope(raw)) {
+              const pass = window.prompt('Enter the passphrase to decrypt this backup:');
+              if (!pass) return;
+              try {
+                raw = await decryptBackupJson(raw, pass);
+              } catch {
+                pushToast({ text: 'Wrong passphrase or corrupted backup.', tone: 'err' });
                 return;
               }
-              setBackupPreview({ payload: res.payload, counts: res.counts });
-            }}
-          />
-          <button className="btn" onClick={() => jsonRef.current?.click()}>
-            <Upload size={16} /> Restore backup
-          </button>
+            }
+            const res = validateBackupJson(raw);
+            if (!res.valid || !res.payload || !res.counts) {
+              pushToast({ text: res.error ?? 'Invalid backup file.', tone: 'err' });
+              return;
+            }
+            setBackupPreview({ payload: res.payload, counts: res.counts });
+          }}
+        />
+        <button
+          type="button"
+          className="set-row-btn"
+          onClick={() => jsonRef.current?.click()}
+        >
+          <span className="set-row-left">
+            <span className="set-row-icon"><CloudDownload size={20} /></span>
+            <span>
+              <div className="set-row-title">Restore from backup</div>
+              <div className="set-row-sub">Recover from latest cloud snapshot</div>
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-muted" />
+        </button>
+      </div>
 
+      {backupPreview && (
+        <div className="banner banner-warn" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+          <strong>Restore preview (will replace all local data):</strong>
+          <div className="row-wrap" style={{ fontSize: 13 }}>
+            {Object.entries(backupPreview.counts).map(([k, v]) => (
+              <span key={k} className="badge">{k}: {v}</span>
+            ))}
+          </div>
+          <div className="row-wrap">
+            <button
+              className="btn btn-sm btn-primary"
+              onClick={async () => {
+                await restoreBackupPayload(backupPreview.payload);
+                setBackupPreview(null);
+                pushToast({ text: 'Backup restored successfully.', tone: 'ok' });
+              }}
+            >
+              Replace all data &amp; restore
+            </button>
+            <button className="btn btn-sm btn-ghost" onClick={() => setBackupPreview(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {/* Help & Support */}
+      <div className="set-section-label">Help &amp; Support</div>
+      <div className="set-card">
+        <button
+          type="button"
+          className="set-row-btn"
+          onClick={() =>
+            pushToast({
+              text: 'All data stays offline on your device. Use Back up now regularly to keep a safe encrypted copy.',
+              tone: 'info',
+            })
+          }
+        >
+          <span className="set-row-left">
+            <span className="set-row-icon"><BookOpen size={20} /></span>
+            <span>
+              <div className="set-row-title">Help Centre</div>
+              <div className="set-row-sub">Guides and frequently asked questions</div>
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-muted" />
+        </button>
+
+        <button
+          type="button"
+          className="set-row-btn"
+          onClick={() => {
+            window.location.href = 'mailto:support@wealthpedia.app';
+          }}
+        >
+          <span className="set-row-left">
+            <span className="set-row-icon"><Mail size={20} /></span>
+            <span>
+              <div className="set-row-title">Contact Wealthpedia</div>
+              <div className="set-row-sub">support@wealthpedia.app</div>
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-muted" />
+        </button>
+
+        <div className="set-card-footer">
+          Your financial information never leaves your device.
+        </div>
+      </div>
+
+      <div className="card card-compact row-wrap" style={{ justifyContent: 'space-between' }}>
+        <span className="text-muted" style={{ fontSize: 12.5 }}>Export spreadsheets</span>
+        <div className="row-wrap">
           <button
-            className="btn"
+            className="btn btn-sm"
             onClick={async () => {
               const fn = await exportLedgerCsv();
               pushToast({ text: `Exported ${fn}`, tone: 'ok' });
             }}
           >
-            Export CSV ledger
+            CSV
           </button>
           <button
-            className="btn"
+            className="btn btn-sm"
             onClick={async () => {
               const fn = await exportAllTablesExcel();
               pushToast({ text: `Exported ${fn}`, tone: 'ok' });
             }}
           >
-            <FileSpreadsheet size={16} /> Export Excel
+            Excel
           </button>
         </div>
-
-        {backupPreview && (
-          <div className="banner banner-warn" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-            <strong>Restore preview (will replace all local data):</strong>
-            <div className="row-wrap" style={{ fontSize: 13 }}>
-              {Object.entries(backupPreview.counts).map(([k, v]) => (
-                <span key={k} className="badge">{k}: {v}</span>
-              ))}
-            </div>
-            <div className="row-wrap">
-              <button
-                className="btn btn-sm btn-primary"
-                onClick={async () => {
-                  await restoreBackupPayload(backupPreview.payload);
-                  setBackupPreview(null);
-                  pushToast({ text: 'Backup restored successfully.', tone: 'ok' });
-                }}
-              >
-                Replace all data &amp; restore
-              </button>
-              <button className="btn btn-sm btn-ghost" onClick={() => setBackupPreview(null)}>Cancel</button>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Data Reset */}

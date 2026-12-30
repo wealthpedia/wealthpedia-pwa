@@ -119,6 +119,7 @@ export interface AppSettings extends BaseRecord {
   unlockMethod?: 'pin' | 'password';
   weeklyHealthSummaryEnabled?: boolean;
   moneyCalendarAlertsEnabled?: boolean;
+  autoBackupEnabled?: boolean;
   privacyMode: boolean;
   leaksThreshold: 100 | 200 | 300 | 500;
   leaksIgnoredCategories: string[];
