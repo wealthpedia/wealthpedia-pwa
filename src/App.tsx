@@ -20,6 +20,7 @@ import { AutoBudgetPage } from './pages/AutoBudgetPage';
 import { RetirementPage } from './pages/RetirementPage';
 import { HealthScorePage } from './pages/HealthScorePage';
 import { CategoriesPage } from './pages/CategoriesPage';
+import { BackupPage } from './pages/BackupPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 export function App() {
@@ -129,6 +130,8 @@ export function App() {
         return <HealthScorePage data={data} />;
       case 'categories':
         return <CategoriesPage data={data} />;
+      case 'backup':
+        return <BackupPage data={data} />;
       case 'settings':
         return <SettingsPage data={data} />;
       default:

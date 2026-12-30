@@ -30,7 +30,6 @@ import { AppLockScreen } from '../components/AppLockScreen';
 import {
   decryptBackupJson,
   exportAllTablesExcel,
-  exportJsonBackup,
   exportLedgerCsv,
   isEncryptedBackupEnvelope,
   restoreBackupPayload,
@@ -328,26 +327,7 @@ export function SettingsPage({ data }: { data: AppData }) {
         <button
           type="button"
           className="set-row-btn"
-          onClick={async () => {
-            const encrypted = window.confirm(
-              'Save an encrypted backup (AES-256-GCM)?\nClick Cancel for a plain JSON backup.'
-            );
-            if (encrypted) {
-              const pass = window.prompt(
-                'Enter a passphrase (min 6 chars) to encrypt your backup (AES-256-GCM).\nCompatible with the native Wealthpedia Flutter SQLCipher app.'
-              );
-              if (pass === null) return;
-              if (pass.length < 6) {
-                pushToast({ text: 'Passphrase must be at least 6 characters.', tone: 'warn' });
-                return;
-              }
-              const fn = await exportJsonBackup(pass);
-              pushToast({ text: `Saved encrypted ${fn}`, tone: 'ok' });
-            } else {
-              const fn = await exportJsonBackup();
-              pushToast({ text: `Saved ${fn}`, tone: 'ok' });
-            }
-          }}
+          onClick={() => setRoute('backup')}
         >
           <span className="set-row-left">
             <span className="set-row-icon"><CloudUpload size={20} /></span>

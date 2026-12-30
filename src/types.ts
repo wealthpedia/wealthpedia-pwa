@@ -143,4 +143,5 @@ export type RouteId =
   | 'retirement'
   | 'health-score'
   | 'categories'
+  | 'backup'
   | 'settings';
