@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pencil, Search, Trash2, Undo2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Search, Trash2, Undo2, X } from 'lucide-react';
 import type { AppData } from './types';
 import type { Transaction, VerdictType } from '../types';
 import { db, ensureRefundCategory } from '../db';
@@ -8,6 +8,7 @@ import { formatDate, formatINR, formatINRShort, getCurrencyLocale, round2 } from
 import { buildQuickAddTemplates } from '../lib/ledger';
 
 const PAGE_SIZE = 100;
+type SortField = 'date' | 'amount' | 'category' | 'description' | 'type';
 
 export function LedgerPage({ data }: { data: AppData }) {
   const { transactions, categories, settings, today } = data;
@@ -19,13 +20,39 @@ export function LedgerPage({ data }: { data: AppData }) {
   const [filterCat, setFilterCat] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [sortBy, setSortBy] = useState<SortField>('date');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(0);
   const [ratingTxId, setRatingTxId] = useState<string | null>(null);
 
   const templates = useMemo(() => buildQuickAddTemplates(transactions, 8), [transactions]);
 
+  const handleSortField = (field: SortField) => {
+    if (sortBy === field) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(field);
+      setSortDir(field === 'date' || field === 'amount' ? 'desc' : 'asc');
+    }
+    setPage(0);
+  };
+
+  const sortDirLabel =
+    sortBy === 'date'
+      ? sortDir === 'desc'
+        ? 'Newest first'
+        : 'Oldest first'
+      : sortBy === 'amount'
+        ? sortDir === 'desc'
+          ? 'High → Low'
+          : 'Low → High'
+        : sortDir === 'asc'
+          ? 'A → Z'
+          : 'Z → A';
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const mult = sortDir === 'asc' ? 1 : -1;
     return transactions
       .filter((tx) => {
         if (q && !tx.description.toLowerCase().includes(q) && !tx.categoryName.toLowerCase().includes(q)) return false;
@@ -35,8 +62,30 @@ export function LedgerPage({ data }: { data: AppData }) {
         if (dateTo && tx.date > dateTo) return false;
         return true;
       })
-      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
-  }, [transactions, search, filterType, filterCat, dateFrom, dateTo]);
+      .sort((a, b) => {
+        let cmp = 0;
+        switch (sortBy) {
+          case 'date':
+            cmp = a.date.localeCompare(b.date);
+            break;
+          case 'amount':
+            cmp = a.amount - b.amount;
+            break;
+          case 'category':
+            cmp = a.categoryName.localeCompare(b.categoryName);
+            break;
+          case 'description':
+            cmp = a.description.localeCompare(b.description);
+            break;
+          case 'type':
+            cmp = a.type.localeCompare(b.type);
+            break;
+        }
+        if (cmp !== 0) return cmp * mult;
+        // Tie-breaker: latest entry first
+        return b.date.localeCompare(a.date) || b.createdAt - a.createdAt;
+      });
+  }, [transactions, search, filterType, filterCat, dateFrom, dateTo, sortBy, sortDir]);
 
   const totalsByType = useMemo(() => {
     let inc = 0, exp = 0, inv = 0;
@@ -58,7 +107,39 @@ export function LedgerPage({ data }: { data: AppData }) {
     setFilterCat('');
     setDateFrom('');
     setDateTo('');
+    setSortBy('date');
+    setSortDir('desc');
     setPage(0);
+  };
+
+  const renderSortHeader = (field: SortField, label: string, alignRight = false) => {
+    const active = sortBy === field;
+    const Icon = !active ? ArrowUpDown : sortDir === 'asc' ? ArrowUp : ArrowDown;
+    return (
+      <th className={alignRight ? 'right' : undefined}>
+        <button
+          type="button"
+          onClick={() => handleSortField(field)}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            background: 'none',
+            border: 'none',
+            padding: 0,
+            font: 'inherit',
+            fontWeight: 700,
+            color: active ? 'var(--accent, #29B6E8)' : 'inherit',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+          }}
+          aria-label={`Sort by ${label}`}
+        >
+          <span>{label}</span>
+          <Icon size={13} style={{ opacity: active ? 1 : 0.45 }} />
+        </button>
+      </th>
+    );
   };
 
   const handleDelete = async (tx: Transaction) => {
@@ -108,7 +189,7 @@ export function LedgerPage({ data }: { data: AppData }) {
         <button className="btn btn-primary" onClick={() => openAddEntry()}>Add entry</button>
       </div>
 
-      {/* Filters */}
+      {/* Filters & Sorting */}
       <div className="card stack">
         <div className="form-grid form-grid-3">
           <div className="field" style={{ position: 'relative' }}>
@@ -150,8 +231,42 @@ export function LedgerPage({ data }: { data: AppData }) {
             <label htmlFor="led-to">To</label>
             <input id="led-to" className="input" type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(0); }} />
           </div>
+          <div className="field">
+            <label htmlFor="led-sort">Sort by</label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <select
+                id="led-sort"
+                className="select"
+                style={{ flex: 1, minWidth: 0 }}
+                value={sortBy}
+                onChange={(e) => {
+                  const next = e.target.value as SortField;
+                  setSortBy(next);
+                  setSortDir(next === 'date' || next === 'amount' ? 'desc' : 'asc');
+                  setPage(0);
+                }}
+              >
+                <option value="date">Date</option>
+                <option value="amount">Amount</option>
+                <option value="category">Category</option>
+                <option value="description">Description</option>
+                <option value="type">Type</option>
+              </select>
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}
+                onClick={() => { setSortDir((d) => (d === 'asc' ? 'desc' : 'asc')); setPage(0); }}
+                aria-label="Toggle sort order"
+                title={`Sorted: ${sortDirLabel}. Tap to reverse.`}
+              >
+                {sortDir === 'desc' ? <ArrowDown size={14} /> : <ArrowUp size={14} />}
+                <span>{sortDirLabel}</span>
+              </button>
+            </div>
+          </div>
         </div>
-        {(search || filterType || filterCat || dateFrom || dateTo) && (
+        {(search || filterType || filterCat || dateFrom || dateTo || sortBy !== 'date' || sortDir !== 'desc') && (
           <div>
             <button className="btn btn-sm btn-ghost" onClick={clearFilters}>
               <X size={14} /> Clear filters
@@ -189,11 +304,11 @@ export function LedgerPage({ data }: { data: AppData }) {
           <table className="table">
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Description</th>
-                <th>Category</th>
-                <th>Type</th>
-                <th className="right">Amount</th>
+                {renderSortHeader('date', 'Date')}
+                {renderSortHeader('description', 'Description')}
+                {renderSortHeader('category', 'Category')}
+                {renderSortHeader('type', 'Type')}
+                {renderSortHeader('amount', 'Amount', true)}
                 <th className="right">Actions</th>
               </tr>
             </thead>
