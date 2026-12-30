@@ -174,9 +174,6 @@ export function SettingsPage({ data }: { data: AppData }) {
             />
           </div>
         )}
-        <div className="set-card-footer">
-          Web app alerts show as browser notifications when permitted and as banners on the Dashboard when you open the app.
-        </div>
       </div>
 
       {/* Backup */}
