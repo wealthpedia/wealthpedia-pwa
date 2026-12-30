@@ -8,6 +8,7 @@ import {
   Landmark,
   Lock,
   PieChart,
+  ReceiptText,
   Sparkles,
   Tag,
   Target,
@@ -32,7 +33,7 @@ import { getCurrencyCode, getCurrencyLocale, getCurrencySymbol } from '../lib/fo
 import { useUIStore } from '../store/uiStore';
 
 export function SettingsPage({ data }: { data: AppData }) {
-  const { settings, categories } = data;
+  const { settings, categories, transactions } = data;
   const pushToast = useUIStore((s) => s.pushToast);
   const setRoute = useUIStore((s) => s.setRoute);
 
@@ -63,6 +64,7 @@ export function SettingsPage({ data }: { data: AppData }) {
 
       <div className="menu-group-card" role="navigation" aria-label="Wealth and planning">
         {[
+          { id: 'ledger' as const, title: 'Ledger', sub: `${transactions.length} entries · Latest first`, icon: ReceiptText },
           { id: 'categories' as const, title: 'Categories', sub: `${activeCatCount} active`, icon: Tag },
           { id: 'calendar' as const, title: 'Money calendar', sub: 'Bills, salary, EMIs & SIPs', icon: CalendarClock },
           { id: 'goals' as const, title: 'Savings goals', sub: 'Targets & milestones', icon: Target },
