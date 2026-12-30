@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   ShoppingBag,
   Trash2,
+  TrendingDown,
   TrendingUp,
   Undo2,
   Wallet,
@@ -404,10 +405,15 @@ export function DashboardPage({ data }: { data: AppData }) {
                       : 'status-chip-neutral'
                 }`}
               >
-                <TrendingUp size={12} strokeWidth={2.2} />
+                {momDeltaPct < 0 ? (
+                  <TrendingDown size={12} strokeWidth={2.2} />
+                ) : (
+                  <TrendingUp size={12} strokeWidth={2.2} />
+                )}
                 {privacy
                   ? '••%'
-                  : `${momDeltaPct >= 0 ? '+' : ''}${Math.min(999, Math.max(-999, momDeltaPct)).toFixed(1)}%`}
+                  : `${momDeltaPct >= 0 ? '+' : ''}${Math.min(999, Math.max(-999, momDeltaPct)).toFixed(1)}%`}{' '}
+                vs last month
               </span>
             )}
           </div>
