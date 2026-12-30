@@ -8,7 +8,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Table2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Table2 } from 'lucide-react';
 import type { AppData } from './types';
 import { useUIStore } from '../store/uiStore';
 import { formatINR, formatMonth, formatMonthShort, mean } from '../lib/format';
@@ -42,6 +42,10 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
       ? current.total - prev.total
       : null;
 
+  const monthIdx = windowMonths.indexOf(selectedMonth);
+  const canPrevMonth = monthIdx > 0;
+  const canNextMonth = monthIdx >= 0 && monthIdx < windowMonths.length - 1;
+
   return (
     <div className="stack" style={{ gap: 18 }}>
       <div className="page-header">
@@ -61,20 +65,28 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
             strokeWidth={10}
             label="Money score (Momentum)"
           />
-          <div className="stack-sm" style={{ flex: 1, minWidth: 160 }}>
-            <select
-              className="select"
-              style={{ width: 'auto', alignSelf: 'flex-start', minHeight: 34, padding: '4px 10px', fontSize: 13 }}
-              aria-label="Select month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-            >
-              {[...windowMonths].reverse().map((m) => (
-                <option key={m} value={m}>
-                  {formatMonth(m)}
-                </option>
-              ))}
-            </select>
+          <div className="stack-sm" style={{ flex: 1, minWidth: 160, alignItems: 'flex-start', textAlign: 'left' }}>
+            <div className="an-month-picker" role="group" aria-label="Select month">
+              <button
+                type="button"
+                className="an-month-btn"
+                aria-label="Previous month"
+                disabled={!canPrevMonth}
+                onClick={() => canPrevMonth && setSelectedMonth(windowMonths[monthIdx - 1])}
+              >
+                <ChevronLeft size={14} strokeWidth={2.2} />
+              </button>
+              <span className="an-month-label" style={{ margin: 0 }}>{formatMonth(selectedMonth)}</span>
+              <button
+                type="button"
+                className="an-month-btn"
+                aria-label="Next month"
+                disabled={!canNextMonth}
+                onClick={() => canNextMonth && setSelectedMonth(windowMonths[monthIdx + 1])}
+              >
+                <ChevronRight size={14} strokeWidth={2.2} />
+              </button>
+            </div>
             <div className="row-wrap">
               <span style={{ fontSize: 22, fontWeight: 700 }}>
                 {current.insufficientData ? 'Building your Money Score' : current.band}
