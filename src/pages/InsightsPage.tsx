@@ -19,6 +19,7 @@ import {
   Handshake,
   Landmark,
   PieChart,
+  ReceiptText,
   Repeat,
   Sun,
   Table2,
@@ -32,6 +33,30 @@ import { formatINR, formatMonth, formatMonthShort, round2 } from '../lib/format'
 import { computeMonthlyTotals } from '../lib/ledger';
 import { computeRegretInsights } from '../lib/worth';
 import { computeLifestyleCreep } from '../lib/creep';
+import { computeAnalyticsSnapshot, type AnalyticsRange } from '../lib/analytics';
+
+const RANGE_OPTIONS: { key: AnalyticsRange; label: string }[] = [
+  { key: '1m', label: '1M' },
+  { key: '6m', label: '6M' },
+  { key: '1y', label: '1Y' },
+  { key: 'ytd', label: 'YTD' },
+];
+
+const EXPENSE_PIE_COLORS = [
+  'var(--err)',
+  'var(--accent-strong)',
+  'var(--accent)',
+  'var(--info)',
+  'var(--muted)',
+];
+const INCOME_PIE_COLORS = [
+  'var(--ok)',
+  'var(--accent)',
+  'var(--info)',
+  'var(--accent-strong)',
+  'var(--muted)',
+];
+const PIE_CIRC = 2 * Math.PI * 26;
 
 const ANALYTICS_HUB: { id: RouteId; title: string; sub: string; icon: typeof Award }[] = [
   { id: 'auto-budget', title: 'Budget', sub: '6-mo avg targets', icon: PieChart },
@@ -53,6 +78,7 @@ export function InsightsPage({ data }: { data: AppData }) {
   const {
     windowMonths,
     currentMonth,
+    today,
     transactions,
     calendarItems,
     settings,
@@ -63,7 +89,22 @@ export function InsightsPage({ data }: { data: AppData }) {
   const { selectedMonth } = useUIStore();
   const setRoute = useUIStore((s) => s.setRoute);
   const privacy = settings.privacyMode;
+  const [range, setRange] = useState<AnalyticsRange>('6m');
+  const [catTab, setCatTab] = useState<'income' | 'expense'>('expense');
   const [showRateTable, setShowRateTable] = useState(false);
+
+  const snapshot = useMemo(
+    () =>
+      computeAnalyticsSnapshot(
+        transactions,
+        calendarItems,
+        selectedMonth,
+        currentMonth,
+        today,
+        range
+      ),
+    [transactions, calendarItems, selectedMonth, currentMonth, today, range]
+  );
 
   const regret = useMemo(
     () =>
@@ -113,13 +154,336 @@ export function InsightsPage({ data }: { data: AppData }) {
   const bestMonth = [...nonZeroRates].sort((a, b) => b.rate - a.rate)[0];
   const worstMonth = [...nonZeroRates].sort((a, b) => a.rate - b.rate)[0];
 
+  const maxBarVal = Math.max(
+    1,
+    ...snapshot.bars.map((b) => Math.max(b.income, b.expense, b.invested))
+  );
+  const activeBreakdown =
+    catTab === 'income' ? snapshot.incomeBreakdown : snapshot.expenseBreakdown;
+  const activePalette = catTab === 'income' ? INCOME_PIE_COLORS : EXPENSE_PIE_COLORS;
+  const activeColorVar = catTab === 'income' ? 'var(--ok)' : 'var(--err)';
+  const countText =
+    activeBreakdown.totalCount === 0
+      ? 'No entries'
+      : activeBreakdown.totalCount <= 5
+        ? `Top ${activeBreakdown.totalCount} ${activeBreakdown.totalCount === 1 ? 'category' : 'categories'}`
+        : 'Top 5 categories';
+
+  let pieOffset = 0;
+
   return (
     <div className="stack" style={{ gap: 14 }}>
-      <div className="section-head-row" style={{ paddingTop: 2 }}>
+      {/* Page Title & Range Switcher */}
+      <div className="an-head-row">
         <h1 className="section-head-title" style={{ fontSize: 20 }}>Analytics</h1>
-        <span className="section-head-count">{formatMonth(selectedMonth)}</span>
+        <div className="an-range-group" role="group" aria-label="Timeframe">
+          {RANGE_OPTIONS.map((opt) => (
+            <button
+              key={opt.key}
+              type="button"
+              className={`an-range-btn ${range === opt.key ? 'active' : ''}`}
+              aria-pressed={range === opt.key}
+              onClick={() => setRange(opt.key)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
 
+      {/* Statement Summary Card */}
+      <section aria-label="Statement summary">
+        <article className="an-card">
+          <header className="an-stmt-head">
+            <div style={{ minWidth: 0 }}>
+              <h2 className="an-card-title">{snapshot.stmtTitle}</h2>
+              <p className="an-card-sub">{snapshot.stmtPeriod}</p>
+            </div>
+            {snapshot.savedPct !== null && (
+              <span
+                className={`an-pill ${snapshot.savedPct >= 0 ? 'an-pill-ok' : 'an-pill-err'}`}
+              >
+                {snapshot.savedPct.toFixed(1)}% saved
+              </span>
+            )}
+          </header>
+
+          <div className="an-stmt-rows">
+            <div className="an-stmt-row">
+              <span className="an-stmt-label">Total income</span>
+              <span className="an-stmt-val" style={{ color: 'var(--ok)' }}>
+                {formatINR(snapshot.income, { privacy, signed: snapshot.income > 0 })}
+              </span>
+            </div>
+            <div className="an-stmt-row">
+              <span className="an-stmt-label">Total expenses</span>
+              <span className="an-stmt-val" style={{ color: 'var(--err)' }}>
+                {formatINR(snapshot.expense > 0 ? -snapshot.expense : 0, { privacy })}
+              </span>
+            </div>
+            <div className="an-stmt-row">
+              <span className="an-stmt-label">Total invested</span>
+              <span className="an-stmt-val" style={{ color: 'var(--info)' }}>
+                {formatINR(snapshot.invested, { privacy })}
+              </span>
+            </div>
+          </div>
+
+          <footer className="an-stmt-foot">
+            <span className="an-stmt-foot-label">Net surplus</span>
+            <span
+              className="an-stmt-foot-val"
+              style={snapshot.surplus < 0 && !privacy ? { color: 'var(--err)' } : undefined}
+            >
+              {formatINR(snapshot.surplus, { privacy })}
+            </span>
+          </footer>
+        </article>
+      </section>
+
+      {/* Cashflow Trend Card */}
+      <section aria-label="Cashflow trend">
+        <article className="an-card">
+          <header className="row-between" style={{ gap: 8 }}>
+            <h2 className="an-card-title">Cashflow trend</h2>
+            {snapshot.trendSavedPct !== null && (
+              <span
+                className={`an-pill ${snapshot.trendSavedPct >= 0 ? 'an-pill-ok' : 'an-pill-err'}`}
+              >
+                {snapshot.trendSavedPct >= 0 ? '+' : ''}
+                {snapshot.trendSavedPct.toFixed(1)}% saved
+              </span>
+            )}
+          </header>
+
+          <div>
+            <svg
+              viewBox="0 0 326 118"
+              className="an-trend-svg"
+              role="img"
+              aria-label="Bar chart comparing income, expenses, and investments"
+            >
+              <line x1="0" y1="18" x2="326" y2="18" stroke="var(--surface-2)" strokeWidth="1" />
+              <line x1="0" y1="64" x2="326" y2="64" stroke="var(--surface-2)" strokeWidth="1" />
+              <line x1="0" y1="110" x2="326" y2="110" stroke="var(--border-strong)" strokeWidth="1" />
+              {snapshot.bars.map((b, i) => {
+                const count = Math.max(1, snapshot.bars.length);
+                const slotW = 326 / count;
+                const groupW = 34;
+                const x0 = Math.round(i * slotW + (slotW - groupW) / 2);
+                const incH = b.income > 0 ? Math.max(3, Math.round((b.income / maxBarVal) * 92)) : 0;
+                const expH = b.expense > 0 ? Math.max(3, Math.round((b.expense / maxBarVal) * 92)) : 0;
+                const invH = b.invested > 0 ? Math.max(3, Math.round((b.invested / maxBarVal) * 92)) : 0;
+                return (
+                  <g key={`${b.label}-${i}`}>
+                    {incH > 0 && (
+                      <rect x={x0} y={110 - incH} width="10" height={incH} rx="3" fill="var(--ok)" />
+                    )}
+                    {expH > 0 && (
+                      <rect x={x0 + 12} y={110 - expH} width="10" height={expH} rx="3" fill="var(--err)" />
+                    )}
+                    {invH > 0 && (
+                      <rect x={x0 + 24} y={110 - invH} width="10" height={invH} rx="3" fill="var(--info)" />
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+            <div
+              className="an-trend-labels"
+              style={{ gridTemplateColumns: `repeat(${Math.max(1, snapshot.bars.length)}, minmax(0, 1fr))` }}
+            >
+              {snapshot.bars.map((b, i) => (
+                <span
+                  key={`${b.label}-${i}`}
+                  className={`an-trend-label ${b.active ? 'active' : ''}`}
+                >
+                  {b.label}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="an-legend-row">
+            <span className="an-legend-item">
+              <span className="an-dot" style={{ background: 'var(--ok)' }} aria-hidden="true" />
+              <span>Income</span>
+            </span>
+            <span className="an-legend-item">
+              <span className="an-dot" style={{ background: 'var(--err)' }} aria-hidden="true" />
+              <span>Expense</span>
+            </span>
+            <span className="an-legend-item">
+              <span className="an-dot" style={{ background: 'var(--info)' }} aria-hidden="true" />
+              <span>Investment</span>
+            </span>
+          </div>
+        </article>
+      </section>
+
+      {/* Category Statement with Income / Expense Tabs & Top-5 Pie Chart */}
+      <section aria-label="Category statement">
+        <article className="an-card">
+          <header className="row-between" style={{ alignItems: 'baseline', gap: 8 }}>
+            <h2 className="an-card-title">Category statement</h2>
+            <span className="an-card-sub" style={{ margin: 0, fontSize: 12, fontWeight: 500 }}>
+              {countText}
+            </span>
+          </header>
+
+          <div className="an-cat-tabs" role="tablist" aria-label="Category statement type">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={catTab === 'income'}
+              className={`an-cat-tab ${catTab === 'income' ? 'active' : ''}`}
+              onClick={() => setCatTab('income')}
+            >
+              Income
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={catTab === 'expense'}
+              className={`an-cat-tab ${catTab === 'expense' ? 'active' : ''}`}
+              onClick={() => setCatTab('expense')}
+            >
+              Expense
+            </button>
+          </div>
+
+          {activeBreakdown.items.length === 0 ? (
+            <div className="text-muted" style={{ textAlign: 'center', padding: '18px 8px', fontSize: 13 }}>
+              No {catTab} entries for this period.
+            </div>
+          ) : (
+            <>
+              <div className="stack-sm" style={{ padding: '4px 0' }}>
+                <div className="an-pie-row">
+                  <div className="an-pie-wrap">
+                    <svg
+                      viewBox="0 0 120 120"
+                      className="an-pie-svg"
+                      role="img"
+                      aria-label={`${catTab === 'income' ? 'Income' : 'Expense'} top categories pie chart`}
+                    >
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="26"
+                        fill="none"
+                        stroke="var(--surface-2)"
+                        strokeWidth="52"
+                      />
+                      {activeBreakdown.items.map((item, idx) => {
+                        const len = (item.pct / 100) * PIE_CIRC;
+                        const dashOffset = -pieOffset;
+                        pieOffset += len;
+                        return (
+                          <circle
+                            key={item.name}
+                            cx="60"
+                            cy="60"
+                            r="26"
+                            fill="none"
+                            stroke={activePalette[idx % activePalette.length]}
+                            strokeWidth="52"
+                            strokeDasharray={`${len.toFixed(2)} ${PIE_CIRC.toFixed(2)}`}
+                            strokeDashoffset={dashOffset.toFixed(2)}
+                          />
+                        );
+                      })}
+                    </svg>
+                  </div>
+
+                  <div className="an-pie-legend">
+                    {activeBreakdown.items.map((item, idx) => (
+                      <div key={item.name} className="an-pie-legend-row">
+                        <div className="an-pie-legend-left">
+                          <span
+                            className="an-dot-lg"
+                            style={{ background: activePalette[idx % activePalette.length] }}
+                            aria-hidden="true"
+                          />
+                          <span className="an-pie-legend-name">{item.shortName}</span>
+                        </div>
+                        <span className="an-pie-legend-pct">{item.pct.toFixed(1)}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <p className="an-pie-summary">
+                  {activeBreakdown.items.length === 5
+                    ? `Top five categories (${activeBreakdown.topFivePct.toFixed(1)}%)`
+                    : `Top ${activeBreakdown.items.length} ${activeBreakdown.items.length === 1 ? 'category' : 'categories'} (${activeBreakdown.topFivePct.toFixed(1)}%)`}
+                </p>
+              </div>
+
+              <div className="an-cat-list">
+                {activeBreakdown.items.map((item, idx) => (
+                  <div key={item.name} className="an-cat-row">
+                    <div className="an-cat-row-left">
+                      <span
+                        className="an-dot"
+                        style={{ background: activePalette[idx % activePalette.length] }}
+                        aria-hidden="true"
+                      />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {item.name}
+                      </span>
+                    </div>
+                    <div className="an-cat-row-right">
+                      <span className="an-cat-row-pct">{item.pct.toFixed(1)}%</span>
+                      <span className="an-cat-row-amt" style={{ color: activeColorVar }}>
+                        {catTab === 'income'
+                          ? formatINR(item.amount, { privacy, signed: item.amount > 0 })
+                          : formatINR(item.amount > 0 ? -item.amount : 0, { privacy })}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          <footer className="an-stmt-foot">
+            <span className="an-card-sub" style={{ margin: 0, fontSize: 12.5, fontWeight: 600 }}>
+              {catTab === 'income' ? 'Total income' : 'Total expenses'}
+            </span>
+            <span className="an-stmt-val" style={{ color: activeColorVar, fontSize: 14.5 }}>
+              {catTab === 'income'
+                ? formatINR(activeBreakdown.total, { privacy, signed: activeBreakdown.total > 0 })
+                : formatINR(activeBreakdown.total > 0 ? -activeBreakdown.total : 0, { privacy })}
+            </span>
+          </footer>
+        </article>
+      </section>
+
+      {/* Money Calendar vs One-Time Split */}
+      <section aria-label="Money Calendar vs one-time breakdown" className="an-split-grid">
+        <article className="an-split-card">
+          <div className="an-split-head" style={{ color: 'var(--accent-strong)' }}>
+            <Repeat size={15} />
+            <span>Money Calendar</span>
+          </div>
+          <span className="an-split-val">{formatINR(snapshot.recurringAmount, { privacy })}</span>
+          <span className="an-split-note">
+            {snapshot.activeCalendarCount} active {snapshot.activeCalendarCount === 1 ? 'item' : 'items'}
+          </span>
+        </article>
+
+        <article className="an-split-card">
+          <div className="an-split-head" style={{ color: 'var(--ink-2)' }}>
+            <ReceiptText size={15} />
+            <span>One-time</span>
+          </div>
+          <span className="an-split-val">{formatINR(snapshot.onetimeAmount, { privacy })}</span>
+          <span className="an-split-note">{snapshot.onetimeNote}</span>
+        </article>
+      </section>
+
+      {/* Existing Tools & Metrics (kept below without removal) */}
       <section className="hub-grid" aria-label="All tools and views">
         {ANALYTICS_HUB.map((item) => {
           const Icon = item.icon;
