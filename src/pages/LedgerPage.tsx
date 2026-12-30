@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pencil, Search, Trash2, X } from 'lucide-react';
+import { Pencil, Search, Trash2, Undo2, X } from 'lucide-react';
 import type { AppData } from './types';
 import type { Transaction } from '../types';
 import { db } from '../db';
@@ -71,6 +71,29 @@ export function LedgerPage({ data }: { data: AppData }) {
         await db.transactions.put(tx);
       },
     });
+  };
+
+  const handleToggleVerdict = async (tx: Transaction) => {
+    if (tx.verdict) {
+      const prev = tx.verdict;
+      await db.transactions.update(tx.id, { verdict: null, updatedAt: Date.now() });
+      pushToast({
+        text: `Cleared verdict on "${tx.description}"`,
+        tone: 'info',
+        undoAction: async () => {
+          await db.transactions.update(tx.id, { verdict: prev, updatedAt: Date.now() });
+        },
+      });
+    } else {
+      await db.transactions.update(tx.id, { verdict: 'Worth it', updatedAt: Date.now() });
+      pushToast({
+        text: `Marked "${tx.description}" as Worth it`,
+        tone: 'ok',
+        undoAction: async () => {
+          await db.transactions.update(tx.id, { verdict: null, updatedAt: Date.now() });
+        },
+      });
+    }
   };
 
   return (
@@ -190,22 +213,21 @@ export function LedgerPage({ data }: { data: AppData }) {
                     <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{formatDate(tx.date)}</td>
                     <td>
                       <div style={{ fontWeight: 600 }}>{tx.description}</div>
-                      <div className="text-muted" style={{ fontSize: 12 }}>
-                        {tx.verdict && (
+                      {tx.verdict && (
+                        <div style={{ marginTop: 4 }}>
                           <span
-                            className={`badge ${
+                            className={`verdict-capsule ${
                               tx.verdict === 'Worth it'
-                                ? 'badge-ok'
+                                ? 'verdict-worth'
                                 : tx.verdict === 'Meh'
-                                  ? 'badge-warn'
-                                  : 'badge-err'
+                                  ? 'verdict-meh'
+                                  : 'verdict-regret'
                             }`}
-                            style={{ marginLeft: 6 }}
                           >
-                            Rated: {tx.verdict}
+                            {tx.verdict}
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </td>
                     <td>{tx.categoryName}</td>
                     <td>
@@ -234,7 +256,7 @@ export function LedgerPage({ data }: { data: AppData }) {
                       {tx.type === 'Income' ? '+' : ''}
                       {formatINR(tx.amount, { privacy, decimals: tx.amount % 1 !== 0 ? 2 : 0 })}
                     </td>
-                    <td className="right">
+                    <td className="right" style={{ whiteSpace: 'nowrap' }}>
                       <button
                         className="icon-btn surface"
                         aria-label={`Edit ${tx.description}`}
@@ -249,6 +271,16 @@ export function LedgerPage({ data }: { data: AppData }) {
                       >
                         <Trash2 size={15} />
                       </button>
+                      {tx.type === 'Expense' && (
+                        <button
+                          className="icon-btn surface"
+                          aria-label={tx.verdict ? `Clear verdict on ${tx.description}` : `Mark ${tx.description} Worth it`}
+                          title={tx.verdict ? `Undo verdict (${tx.verdict})` : 'Quick mark Worth it'}
+                          onClick={() => handleToggleVerdict(tx)}
+                        >
+                          <Undo2 size={15} />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))
