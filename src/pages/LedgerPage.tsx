@@ -220,7 +220,7 @@ export function LedgerPage({ data }: { data: AppData }) {
             <label htmlFor="led-cat">Category</label>
             <select id="led-cat" className="select" value={filterCat} onChange={(e) => { setFilterCat(e.target.value); setPage(0); }}>
               <option value="">All categories</option>
-              {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+              {categories.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
             </select>
           </div>
           <div className="field">

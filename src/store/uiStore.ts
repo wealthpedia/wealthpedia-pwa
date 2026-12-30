@@ -79,9 +79,11 @@ export const useUIStore = create<UIState>((set) => ({
   skipCheckIn: (txId) =>
     set((s) => ({ skippedCheckInIds: [...s.skippedCheckInIds, txId] })),
   pushToast: (msg) => {
+    // Only show errors and warnings; do not pop up messages on routine actions.
+    if (msg.tone !== 'err' && msg.tone !== 'warn') return;
     const id = `${Date.now()}-${Math.random()}`;
     set((s) => ({ toasts: [...s.toasts.slice(-2), { ...msg, id }] }));
-    const duration = msg.durationMs ?? (msg.undoAction ? 10000 : 3800);
+    const duration = msg.durationMs ?? 3800;
     setTimeout(() => {
       set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
     }, duration);
