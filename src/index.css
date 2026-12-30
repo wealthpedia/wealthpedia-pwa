@@ -2657,6 +2657,126 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
+/* Dashboard Due Today Schedule Card */
+.due-today-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  overflow: hidden;
+}
+[data-theme="dark"] .due-today-card {
+  border-color: var(--border);
+}
+.due-today-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px 8px;
+}
+.due-today-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.due-today-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.due-today-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  color: var(--accent-strong);
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .due-today-count {
+  color: var(--accent);
+}
+.due-today-hint {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.due-today-row {
+  appearance: none;
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--surface-2);
+  background: transparent;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 120ms ease-out;
+}
+[data-theme="dark"] .due-today-row {
+  border-top-color: var(--border);
+}
+.due-today-row:hover,
+.due-today-row:active {
+  background: var(--surface-2);
+}
+.due-today-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.due-today-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.due-today-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.due-today-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.due-today-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.due-today-amt {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.due-today-amt.inc {
+  color: var(--ok);
+}
+.due-today-amt.exp {
+  color: var(--err);
+}
+.due-today-amt.inv {
+  color: var(--ink);
+}
+
+
 
 
 

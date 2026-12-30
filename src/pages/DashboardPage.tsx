@@ -22,12 +22,19 @@ import { addTransaction, db, updateSettings } from '../db';
 import {
   addMonthsToMonth,
   formatCountdown,
+  formatDate,
   formatDateShort,
   formatINR,
   formatMonth,
   formatMonthShort,
   getCurrencySymbol,
 } from '../lib/format';
+import {
+  evaluateCalendarItem,
+  nextDueDate,
+  type CalendarItemView,
+} from '../lib/calendar';
+import { resolveCategoryIcon } from '../lib/categoryIcons';
 import { computeCashFlowForecast } from '../lib/forecast';
 import { computeMonthlyTotals } from '../lib/ledger';
 import { computeMoneyScore } from '../lib/score';
@@ -65,6 +72,7 @@ export function DashboardPage({ data }: { data: AppData }) {
     today,
     currentMonth,
     windowMonths,
+    categories,
     transactions,
     calendarItems,
     jarItems,
@@ -142,6 +150,21 @@ export function DashboardPage({ data }: { data: AppData }) {
   const forecast = useMemo(
     () => computeCashFlowForecast(transactions, calendarItems, today),
     [transactions, calendarItems, today]
+  );
+
+  const catByName = useMemo(
+    () => new Map(categories.map((c) => [c.name, c])),
+    [categories]
+  );
+
+  // Scheduled items due today or overdue (tap to post to Ledger & advance schedule)
+  const dueTodayItems = useMemo(
+    () =>
+      calendarItems
+        .filter((it) => it.dueDate && it.dueDate <= today)
+        .map((it) => evaluateCalendarItem(it, transactions, today))
+        .sort((a, b) => a.item.dueDate.localeCompare(b.item.dueDate)),
+    [calendarItems, transactions, today]
   );
 
   // All entries for the selected month (sorted newest first)
@@ -297,6 +320,43 @@ export function DashboardPage({ data }: { data: AppData }) {
     });
   };
 
+  const handlePostDueItem = async (v: CalendarItemView) => {
+    const snapItem = { ...v.item };
+    const next = nextDueDate(v.item);
+    let postedTxId: string | null = null;
+    await db.transaction('rw', db.transactions, db.calendarItems, async () => {
+      const tx = await addTransaction({
+        date: v.item.dueDate,
+        description: v.item.name,
+        amount: v.expected,
+        categoryName: v.item.categoryName,
+        verdict: null,
+        source: 'calendar',
+      });
+      postedTxId = tx.id;
+      if (!next) {
+        await db.calendarItems.delete(v.item.id);
+      } else {
+        await db.calendarItems.update(v.item.id, {
+          dueDate: next,
+          updatedAt: Date.now(),
+        });
+      }
+    });
+    pushToast({
+      text: next
+        ? `Posted "${v.item.name}" (${formatINR(v.expected, { privacy })}) · Next due ${formatDate(next)}`
+        : `Posted "${v.item.name}" (${formatINR(v.expected, { privacy })}) · Schedule finished`,
+      tone: 'ok',
+      undoAction: async () => {
+        await db.transaction('rw', db.transactions, db.calendarItems, async () => {
+          if (postedTxId) await db.transactions.delete(postedTxId);
+          await db.calendarItems.put(snapItem);
+        });
+      },
+    });
+  };
+
   return (
     <div className="stack" style={{ gap: 14 }}>
       {/* 1. Net Cashflow Hero Card (matches screen.png) */}
@@ -428,6 +488,58 @@ export function DashboardPage({ data }: { data: AppData }) {
           </div>
         )}
       </section>
+
+      {/* Due today scheduled items (tap to post to Ledger & advance schedule) */}
+      {isCurrentMonth && dueTodayItems.length > 0 && (
+        <section className="due-today-card" aria-label="Scheduled items due today">
+          <div className="due-today-head">
+            <div className="due-today-title-wrap">
+              <span className="due-today-title">Due today</span>
+              <span className="due-today-count">{dueTodayItems.length}</span>
+            </div>
+            <span className="due-today-hint">Tap to post</span>
+          </div>
+          {dueTodayItems.map((v) => {
+            const cat = catByName.get(v.item.categoryName);
+            const isIncome = v.item.kind === 'In';
+            const isInvestment = !isIncome && cat?.type === 'Investment';
+            const tone = isIncome ? 'inc' : isInvestment ? 'inv' : 'exp';
+            const Icon = resolveCategoryIcon(
+              cat?.id ?? '',
+              v.item.categoryName || v.item.name,
+              cat?.type ?? (isIncome ? 'Income' : 'Expense')
+            );
+            const signedAmt = formatINR(isIncome ? v.expected : -v.expected, {
+              privacy,
+              signed: true,
+            });
+            return (
+              <button
+                key={v.item.id}
+                type="button"
+                className="due-today-row"
+                onClick={() => handlePostDueItem(v)}
+              >
+                <div className="due-today-left">
+                  <div className={`cat-avatar cat-avatar-${tone}`}>
+                    <Icon size={18} strokeWidth={2} />
+                  </div>
+                  <div className="due-today-meta">
+                    <span className="due-today-name">{v.item.name}</span>
+                    <span className="due-today-sub">
+                      {v.countdownLabel} · {v.item.repeat}
+                    </span>
+                  </div>
+                </div>
+                <div className="due-today-right">
+                  <span className={`due-today-amt ${tone}`}>{signedAmt}</span>
+                  <ChevronRight size={16} className="text-muted" aria-hidden="true" />
+                </div>
+              </button>
+            );
+          })}
+        </section>
+      )}
 
       {/* Worth it? check-in (appears above Momentum when pending) */}
       {isCurrentMonth && pendingCheckIns.length > 0 && (
