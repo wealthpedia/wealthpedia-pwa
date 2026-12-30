@@ -13,6 +13,8 @@ import {
   Award,
   BookOpen,
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Droplets,
   Flame,
@@ -86,8 +88,11 @@ export function InsightsPage({ data }: { data: AppData }) {
     yearsToRetirement,
     retirementPlan,
   } = data;
-  const { selectedMonth } = useUIStore();
+  const { selectedMonth, setSelectedMonth } = useUIStore();
   const setRoute = useUIStore((s) => s.setRoute);
+  const monthIdx = windowMonths.indexOf(selectedMonth);
+  const canPrevMonth = monthIdx > 0;
+  const canNextMonth = monthIdx >= 0 && monthIdx < windowMonths.length - 1;
   const privacy = settings.privacyMode;
   const [range, setRange] = useState<AnalyticsRange>('6m');
   const [catTab, setCatTab] = useState<'income' | 'expense'>('expense');
@@ -196,7 +201,27 @@ export function InsightsPage({ data }: { data: AppData }) {
         <article className="an-card">
           <header className="an-stmt-head">
             <div style={{ minWidth: 0 }}>
-              <h2 className="an-card-title">{snapshot.stmtTitle}</h2>
+              <div className="an-month-picker" role="group" aria-label="Select month">
+                <button
+                  type="button"
+                  className="an-month-btn"
+                  aria-label="Previous month"
+                  disabled={!canPrevMonth}
+                  onClick={() => canPrevMonth && setSelectedMonth(windowMonths[monthIdx - 1])}
+                >
+                  <ChevronLeft size={14} strokeWidth={2.2} />
+                </button>
+                <h2 className="an-month-label" style={{ margin: 0 }}>{snapshot.stmtTitle}</h2>
+                <button
+                  type="button"
+                  className="an-month-btn"
+                  aria-label="Next month"
+                  disabled={!canNextMonth}
+                  onClick={() => canNextMonth && setSelectedMonth(windowMonths[monthIdx + 1])}
+                >
+                  <ChevronRight size={14} strokeWidth={2.2} />
+                </button>
+              </div>
               <p className="an-card-sub">{snapshot.stmtPeriod}</p>
             </div>
             {snapshot.savedPct !== null && (

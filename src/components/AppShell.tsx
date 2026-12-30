@@ -113,27 +113,23 @@ export function AppShell({ windowMonths, children }: AppShellProps) {
 
   return (
     <div className="app-root">
-      {route !== 'settings' && (
+      {route !== 'settings' && route !== 'insights' && (
         <header className={`topbar ${isMainTab ? 'topbar-clean' : 'topbar-sub'}`}>
           <div className="topbar-inner">
             {isMainTab ? (
               <>
-                {route === 'dashboard' ? (
-                  <button
-                    id="btn-home-logo"
-                    className="wordmark-btn"
-                    aria-label="Wealthpedia Overview"
-                    onClick={() => setRoute('dashboard')}
-                  >
-                    <img
-                      src="./wealthpedia-wordmark.png"
-                      alt="Wealthpedia"
-                      className="wordmark-img"
-                    />
-                  </button>
-                ) : (
-                  <div />
-                )}
+                <button
+                  id="btn-home-logo"
+                  className="wordmark-btn"
+                  aria-label="Wealthpedia Overview"
+                  onClick={() => setRoute('dashboard')}
+                >
+                  <img
+                    src="./wealthpedia-wordmark.png"
+                    alt="Wealthpedia"
+                    className="wordmark-img"
+                  />
+                </button>
 
                 <div className="month-pill" role="group" aria-label="Select month">
                   <button
