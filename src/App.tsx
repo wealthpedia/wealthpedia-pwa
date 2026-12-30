@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { autoPostDueFixedCalendarItems, ensureBaseRows } from './db';
 import { useWealthpediaData } from './hooks/useWealthpediaData';
+import { runScheduledNotificationChecks } from './lib/notifications';
 import { useUIStore } from './store/uiStore';
 import { AppShell } from './components/AppShell';
 import { EntryModal } from './components/EntryModal';
@@ -77,6 +78,23 @@ export function App() {
       return () => mq.removeEventListener('change', apply);
     }
   }, [data?.settings.theme]);
+
+  useEffect(() => {
+    if (!data) return;
+    const check = () => {
+      runScheduledNotificationChecks(data.settings, data.calendarItems, data.transactions);
+    };
+    check();
+    const timer = window.setInterval(check, 30_000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [data]);
 
   if (!data) {
     return (

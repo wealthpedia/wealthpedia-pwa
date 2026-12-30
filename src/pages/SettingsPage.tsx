@@ -31,6 +31,7 @@ import {
   type BackupPayload,
 } from '../lib/backup';
 import { getCurrencyLocale } from '../lib/format';
+import { formatTime12h, requestNotificationPermissionIfNeeded } from '../lib/notifications';
 import { useUIStore } from '../store/uiStore';
 
 export function SettingsPage({ data }: { data: AppData }) {
@@ -121,14 +122,80 @@ export function SettingsPage({ data }: { data: AppData }) {
             className="set-switch"
             aria-label="Money Calendar alerts"
             aria-checked={Boolean(settings.moneyCalendarAlertsEnabled)}
-            onClick={() =>
-              updateSettings({
-                moneyCalendarAlertsEnabled: !settings.moneyCalendarAlertsEnabled,
-              })
-            }
+            onClick={async () => {
+              const next = !settings.moneyCalendarAlertsEnabled;
+              await updateSettings({ moneyCalendarAlertsEnabled: next });
+              if (next) {
+                const perm = await requestNotificationPermissionIfNeeded();
+                if (perm === 'denied') {
+                  pushToast({
+                    text: 'Browser notifications are blocked. In-app alerts will still show on Dashboard.',
+                    tone: 'warn',
+                  });
+                }
+              }
+            }}
           >
             <span className="set-switch-thumb" />
           </button>
+        </div>
+        <div className="set-row">
+          <div>
+            <div className="set-row-title">Daily entry reminder</div>
+            <div className="set-row-sub">
+              {settings.dailyEntryReminderEnabled
+                ? `Every day at ${formatTime12h(settings.dailyEntryReminderTime ?? '20:00')}`
+                : 'Remind you to log your daily entries'}
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            className="set-switch"
+            aria-label="Daily entry reminder"
+            aria-checked={Boolean(settings.dailyEntryReminderEnabled)}
+            onClick={async () => {
+              const next = !settings.dailyEntryReminderEnabled;
+              await updateSettings({
+                dailyEntryReminderEnabled: next,
+                dailyEntryReminderTime: settings.dailyEntryReminderTime ?? '20:00',
+              });
+              if (next) {
+                const perm = await requestNotificationPermissionIfNeeded();
+                if (perm === 'denied') {
+                  pushToast({
+                    text: 'Browser notifications are blocked. In-app reminder will still show on Dashboard.',
+                    tone: 'warn',
+                  });
+                }
+              }
+            }}
+          >
+            <span className="set-switch-thumb" />
+          </button>
+        </div>
+        {settings.dailyEntryReminderEnabled && (
+          <div className="set-row">
+            <div>
+              <div className="set-row-title">Reminder time</div>
+              <div className="set-row-sub">If no entry is logged that day</div>
+            </div>
+            <input
+              type="time"
+              className="input num"
+              aria-label="Daily reminder time"
+              style={{ width: 120, padding: '6px 10px', fontSize: 13.5 }}
+              value={settings.dailyEntryReminderTime ?? '20:00'}
+              onChange={(e) => {
+                if (e.target.value) {
+                  updateSettings({ dailyEntryReminderTime: e.target.value });
+                }
+              }}
+            />
+          </div>
+        )}
+        <div className="set-card-footer">
+          Web app alerts show as browser notifications when permitted and as banners on the Dashboard when you open the app.
         </div>
       </div>
 

@@ -72,6 +72,8 @@ export function makeDefaultSettings(): AppSettings {
     unlockMethod: 'pin',
     weeklyHealthSummaryEnabled: false,
     moneyCalendarAlertsEnabled: false,
+    dailyEntryReminderEnabled: false,
+    dailyEntryReminderTime: '20:00',
     autoBackupEnabled: false,
     privacyMode: false,
     leaksThreshold: 200,

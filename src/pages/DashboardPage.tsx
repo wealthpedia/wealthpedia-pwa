@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   Banknote,
+  Bell,
+  CalendarClock,
   ChevronRight,
   Pencil,
   PiggyBank,
@@ -42,6 +44,7 @@ import { getPendingCheckInItems } from '../lib/worth';
 import { computeRoundUpHistory } from '../lib/roundup';
 import { evaluatePromise, getPromisePenaltyPrefix } from '../lib/promises';
 import { exportJsonBackup } from '../lib/backup';
+import { getCalendarItemsDueTomorrow, isDailyReminderDue } from '../lib/notifications';
 
 function txKindClass(tx: Transaction): 'exp' | 'inc' | 'inv' {
   if (tx.type === 'Income') return 'inc';
@@ -194,6 +197,19 @@ export function DashboardPage({ data }: { data: AppData }) {
         settings.roundUpBoost
       ),
     [transactions, settings.roundUpSinceMonth, currentMonth, settings.roundUpStep, settings.roundUpBoost]
+  );
+
+  const calendarAlertsTomorrow = useMemo(
+    () =>
+      settings.moneyCalendarAlertsEnabled
+        ? getCalendarItemsDueTomorrow(calendarItems, today)
+        : [],
+    [settings.moneyCalendarAlertsEnabled, calendarItems, today]
+  );
+
+  const dailyReminderDue = useMemo(
+    () => isDailyReminderDue(settings, transactions, today),
+    [settings, transactions, today]
   );
 
   const promiseViews = useMemo(
@@ -847,6 +863,49 @@ export function DashboardPage({ data }: { data: AppData }) {
       {/* Actionable Reminders (below the fold) */}
       {isCurrentMonth && (
         <div className="stack" style={{ gap: 10, marginTop: 4 }}>
+          {dailyReminderDue && (
+            <div className="card card-compact">
+              <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div className="row-wrap" style={{ gap: 8 }}>
+                  <Bell size={17} style={{ color: 'var(--accent-strong)' }} />
+                  <span style={{ fontSize: 13.5 }}>
+                    <strong>Daily reminder:</strong> No entries logged yet today.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => openAddEntry()}
+                >
+                  Add entry
+                </button>
+              </div>
+            </div>
+          )}
+
+          {calendarAlertsTomorrow.length > 0 && (
+            <div className="card card-compact">
+              <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div className="row-wrap" style={{ gap: 8 }}>
+                  <CalendarClock size={17} style={{ color: 'var(--accent-strong)' }} />
+                  <span style={{ fontSize: 13.5 }}>
+                    <strong>Due tomorrow:</strong>{' '}
+                    {calendarAlertsTomorrow.length === 1
+                      ? `${calendarAlertsTomorrow[0].name} (${formatINR(calendarAlertsTomorrow[0].amount, { privacy })})`
+                      : `${calendarAlertsTomorrow[0].name} (${formatINR(calendarAlertsTomorrow[0].amount, { privacy })}) +${calendarAlertsTomorrow.length - 1} more`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setRoute('calendar')}
+                >
+                  View
+                </button>
+              </div>
+            </div>
+          )}
+
           {settings.roundUpEnabled && roundUp.readyToSweep.length > 0 && (
             <div className="card card-compact">
               <div className="row-between" style={{ flexWrap: 'wrap' }}>
