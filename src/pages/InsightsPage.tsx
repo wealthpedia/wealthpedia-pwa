@@ -445,50 +445,102 @@ export function InsightsPage({ data }: { data: AppData }) {
       </section>
 
       {/* Regret Insights */}
-      <section className="card stack">
-        <div className="card-header" style={{ marginBottom: 0 }}>
-          <div>
-            <h2 className="card-title">Worth it? regret insights</h2>
-            <p className="card-desc">Across {regret.ratedCount} rated expenses</p>
-          </div>
-        </div>
-        <div className="an-split-grid">
-          <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
-            <div className="kpi-label">Regret rate</div>
-            <div className="kpi-value">{Math.round(regret.regretRate * 100)}%</div>
-            <div className="kpi-meta">{regret.regretCount} of {regret.ratedCount}</div>
-          </div>
-          <div className="card card-compact" style={{ background: 'var(--surface-2)' }}>
-            <div className="kpi-label">Regretted spend</div>
-            <div className="kpi-value text-err">{formatINR(regret.regrettedSpend, { privacy })}</div>
-          </div>
-        </div>
-        {regret.categories.length > 0 && (
-          <div className="stack">
-            {regret.categories.map((c) => {
-              const total = c.totalRated || 1;
-              return (
-                <div key={c.categoryName} className="stack-sm">
-                  <div className="row-between" style={{ fontSize: 13.5 }}>
-                    <strong>{c.categoryName}</strong>
-                    <span className="text-muted num">
-                      {c.regretCount} of {c.totalRated} regretted · {formatINR(c.regretAmount, { privacy })}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden', background: 'var(--surface-3)' }}>
-                    <div style={{ width: `${(c.worthItCount / total) * 100}%`, background: 'var(--ok)' }} />
-                    <div style={{ width: `${(c.mehCount / total) * 100}%`, background: 'var(--warn)' }} />
-                    <div style={{ width: `${(c.regretCount / total) * 100}%`, background: 'var(--err)' }} />
-                  </div>
+      {(() => {
+        const badCats = regret.categories
+          .filter((c) => c.regretCount > 0)
+          .sort((a, b) => b.regretAmount - a.regretAmount);
+        const goodCats = regret.categories.filter(
+          (c) => c.regretCount === 0 && c.totalRated > 0
+        );
+        const topCat = badCats[0];
+        const ratePct = Math.round(regret.regretRate * 100);
+        return (
+          <section className="card stack regret-card">
+            <div>
+              <h2 className="regret-title">Worth it? regret insights</h2>
+              <div className="regret-muted">{regret.ratedCount} rated expenses</div>
+            </div>
+            <div className="regret-hero">
+              <div className="regret-muted">Regretted spend</div>
+              <div className="regret-hero-amount">
+                {formatINR(regret.regrettedSpend, { privacy })}
+              </div>
+              <div>
+                <b>
+                  {regret.regretCount} of {regret.ratedCount} expenses ({ratePct}%)
+                </b>
+              </div>
+              {topCat && regret.regrettedSpend > 0 && (
+                <div>
+                  <b>
+                    {topCat.categoryName} is{' '}
+                    {Math.round((topCat.regretAmount / regret.regrettedSpend) * 100)}%
+                  </b>{' '}
+                  of it: {formatINR(topCat.regretAmount, { privacy })}
                 </div>
-              );
-            })}
-            <p className="text-muted" style={{ fontSize: 12.5 }}>
-              Cut the categories with the longest red bar first.
-            </p>
-          </div>
-        )}
-      </section>
+              )}
+            </div>
+            {regret.ratedCount > 0 && (
+              <div className="regret-legend">
+                <span className="regret-legend-item">
+                  <i className="regret-legend-dot worth" />
+                  Worth it
+                </span>
+                <span className="regret-legend-item">
+                  <i className="regret-legend-dot unsure" />
+                  Meh
+                </span>
+                <span className="regret-legend-item">
+                  <i className="regret-legend-dot regret" />
+                  Regret
+                </span>
+              </div>
+            )}
+            {badCats.map((c) => (
+              <div key={c.categoryName}>
+                <div className="regret-row-top">
+                  <span>{c.categoryName}</span>
+                  <span className="regret-row-amt">
+                    {formatINR(c.regretAmount, { privacy })}
+                  </span>
+                </div>
+                <div className="regret-muted regret-row-sub">
+                  {c.regretCount} of {c.totalRated} regretted
+                  {c.regretCount > 1
+                    ? ` · ${formatINR(c.regretAmount / c.regretCount, { privacy })} per regret`
+                    : ''}
+                </div>
+                <div
+                  className="regret-bar"
+                  role="img"
+                  aria-label={`${c.worthItCount} worth it, ${c.mehCount} meh, ${c.regretCount} regretted`}
+                >
+                  {c.worthItCount > 0 && (
+                    <span className="regret-seg worth" style={{ flex: c.worthItCount }} />
+                  )}
+                  {c.mehCount > 0 && (
+                    <span className="regret-seg unsure" style={{ flex: c.mehCount }} />
+                  )}
+                  {c.regretCount > 0 && (
+                    <span className="regret-seg regret" style={{ flex: c.regretCount }} />
+                  )}
+                </div>
+              </div>
+            ))}
+            {goodCats.length > 0 && (
+              <div className="regret-clean">
+                <strong className="regret-clean-title">
+                  ✓ No regrets in {goodCats.length}{' '}
+                  {goodCats.length === 1 ? 'category' : 'categories'}
+                </strong>
+                <div className="regret-muted">
+                  {goodCats.map((c) => `${c.categoryName} ${c.totalRated}`).join(' · ')}
+                </div>
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {/* Savings rate */}
       <section className="card stack">

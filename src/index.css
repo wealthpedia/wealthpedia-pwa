@@ -3551,6 +3551,112 @@ input[type="date"].record-input::-webkit-calendar-picker-indicator {
   align-items: center;
 }
 
+/* Regret insights card (regret-insights-card.html) */
+.regret-card {
+  gap: 16px;
+}
+.regret-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.regret-muted {
+  font-size: 12px;
+  color: var(--muted);
+}
+.regret-hero {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  font-size: 14px;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.regret-hero-amount {
+  font-size: 38px;
+  font-weight: 800;
+  color: var(--err);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  margin: 2px 0;
+}
+.regret-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.regret-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.regret-legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.regret-legend-dot.worth,
+.regret-seg.worth {
+  background: var(--ok);
+}
+.regret-legend-dot.unsure,
+.regret-seg.unsure {
+  background: var(--warn);
+}
+.regret-legend-dot.regret,
+.regret-seg.regret {
+  background: var(--err);
+}
+.regret-row-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.regret-row-amt {
+  color: var(--err);
+  font-variant-numeric: tabular-nums;
+}
+.regret-row-sub {
+  margin: 2px 0 6px;
+}
+.regret-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: transparent;
+}
+.regret-seg {
+  display: block;
+  min-width: 0;
+}
+.regret-clean {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.regret-clean-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ok);
+  margin-bottom: 3px;
+}
+
+
 
 
 
