@@ -137,19 +137,6 @@ export async function ensureBaseRows(): Promise<void> {
   }
 }
 
-export async function hashPin(pin: string): Promise<string> {
-  const enc = new TextEncoder().encode(`wealthpedia-v1:${pin}`);
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const buf = await crypto.subtle.digest('SHA-256', enc);
-    return Array.from(new Uint8Array(buf))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  let h = 0;
-  for (let i = 0; i < pin.length; i++) h = (h * 31 + pin.charCodeAt(i)) | 0;
-  return String(h);
-}
-
 export async function addTransaction(
   input: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt' | 'type'> & {
     type?: Transaction['type'];

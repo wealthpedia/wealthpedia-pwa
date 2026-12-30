@@ -29,7 +29,6 @@ interface UIState {
   entryPrefill: EntryModalPrefill | null;
   skippedCheckInIds: string[];
   toasts: ToastMessage[];
-  unlocked: boolean;
   setRoute: (route: RouteId) => void;
   goBack: () => void;
   setSelectedMonth: (month: string) => void;
@@ -39,7 +38,6 @@ interface UIState {
   skipCheckIn: (txId: string) => void;
   pushToast: (msg: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
-  setUnlocked: (unlocked: boolean) => void;
 }
 
 const MAIN_TABS = new Set<RouteId>(['dashboard', 'insights', 'settings']);
@@ -53,7 +51,6 @@ export const useUIStore = create<UIState>((set) => ({
   entryPrefill: null,
   skippedCheckInIds: [],
   toasts: [],
-  unlocked: false,
   setRoute: (route) => {
     set((s) => ({
       route,
@@ -90,5 +87,4 @@ export const useUIStore = create<UIState>((set) => ({
   },
   dismissToast: (id) =>
     set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
-  setUnlocked: (unlocked) => set({ unlocked }),
 }));

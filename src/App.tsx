@@ -5,7 +5,6 @@ import { useUIStore } from './store/uiStore';
 import { AppShell } from './components/AppShell';
 import { EntryModal } from './components/EntryModal';
 import { OnboardingScreen } from './components/OnboardingScreen';
-import { AppLockScreen } from './components/AppLockScreen';
 import { DashboardPage } from './pages/DashboardPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { InsightsPage } from './pages/InsightsPage';
@@ -26,7 +25,7 @@ import { SettingsPage } from './pages/SettingsPage';
 
 export function App() {
   const data = useWealthpediaData();
-  const { route, unlocked, setUnlocked, pushToast } = useUIStore();
+  const { route, pushToast } = useUIStore();
 
   useEffect(() => {
     let active = true;
@@ -84,16 +83,6 @@ export function App() {
       <div className="centered-screen">
         <div className="text-muted">Loading Wealthpedia…</div>
       </div>
-    );
-  }
-
-  if (data.settings.appLockEnabled && data.settings.appLockPinHash && !unlocked) {
-    return (
-      <AppLockScreen
-        expectedHash={data.settings.appLockPinHash}
-        mode={data.settings.unlockMethod ?? 'pin'}
-        onUnlock={() => setUnlocked(true)}
-      />
     );
   }
 
