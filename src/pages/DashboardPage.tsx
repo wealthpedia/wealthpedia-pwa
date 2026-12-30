@@ -64,7 +64,7 @@ function txKindClass(tx: Transaction): 'exp' | 'inc' | 'inv' {
 
 function formatActivityAmount(tx: Transaction, privacy: boolean): string {
   if (privacy) return `${getCurrencySymbol()}••••`;
-  const base = formatINR(tx.amount, { decimals: tx.amount % 1 === 0 ? 2 : 2 });
+  const base = formatINR(tx.amount);
   if (tx.type === 'Income') return `+${base}`;
   if (tx.type === 'Expense') return `-${base}`;
   return base;
@@ -381,7 +381,7 @@ export function DashboardPage({ data }: { data: AppData }) {
               className="hero-cashflow-value"
               style={selectedTotal.balance < 0 && !privacy ? { color: 'var(--err)' } : undefined}
             >
-              {formatINR(selectedTotal.balance, { decimals: 2, privacy })}
+              {formatINR(selectedTotal.balance, { privacy })}
             </div>
           </div>
 
