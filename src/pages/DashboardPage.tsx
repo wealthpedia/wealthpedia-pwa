@@ -28,6 +28,7 @@ import {
   formatINR,
   formatMonth,
   formatMonthShort,
+  getCurrencyLocale,
   getCurrencySymbol,
 } from '../lib/format';
 import {
@@ -852,7 +853,8 @@ export function DashboardPage({ data }: { data: AppData }) {
               className="btn btn-sm"
               onClick={() => setRoute('ledger')}
             >
-              View all {monthEntries.length} entries in Ledger
+              Open full Ledger ({transactions.length.toLocaleString(getCurrencyLocale())}{' '}
+              {transactions.length === 1 ? 'entry' : 'entries'})
               <ChevronRight size={15} />
             </button>
           </div>
