@@ -12,9 +12,6 @@ import {
   Award,
   ChevronLeft,
   ChevronRight,
-  Droplets,
-  Flame,
-  Handshake,
   ReceiptText,
   Repeat,
   Table2,
@@ -54,10 +51,6 @@ const PIE_CIRC = 2 * Math.PI * 26;
 
 const ANALYTICS_HUB: { id: RouteId; title: string; sub: string; icon: typeof Award }[] = [
   { id: 'monthly-score', title: 'Money score', sub: 'Momentum · 5 pillars', icon: Award },
-  { id: 'streaks', title: 'Streaks', sub: 'Daily heatmap', icon: Flame },
-  { id: 'small-leaks', title: 'Small leaks', sub: 'Micro spends', icon: Droplets },
-  { id: 'promises', title: 'Promises', sub: 'Habit rules', icon: Handshake },
-  { id: 'round-up', title: 'Round Up', sub: 'Spare change', icon: Repeat },
 ];
 
 export function InsightsPage({ data }: { data: AppData }) {
