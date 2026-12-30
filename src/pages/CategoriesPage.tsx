@@ -30,7 +30,7 @@ function typeClass(type: CategoryType): 'exp' | 'inc' | 'inv' {
 
 export function CategoriesPage({ data }: { data: AppData }) {
   const { categories } = data;
-  const { setRoute, goBack, pushToast } = useUIStore();
+  const { goBack, pushToast } = useUIStore();
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
@@ -73,22 +73,6 @@ export function CategoriesPage({ data }: { data: AppData }) {
 
   return (
     <div className="cat-page-inner">
-      {/* Top Brand Bar */}
-      <div className="cat-brand-bar">
-        <button
-          type="button"
-          className="wordmark-btn"
-          aria-label="Wealthpedia home"
-          onClick={() => setRoute('dashboard')}
-        >
-          <img
-            src="./wealthpedia-wordmark.png"
-            alt="Wealthpedia"
-            className="wordmark-img"
-          />
-        </button>
-      </div>
-
       {/* Contextual Task Flow Header */}
       <div className="cat-header">
         <div className="cat-header-left">

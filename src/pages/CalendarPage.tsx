@@ -128,7 +128,7 @@ function PlaceholderSelect({
 export function CalendarPage({ data }: { data: AppData }) {
   const { calendarItems, transactions, categories, today, settings } = data;
   const privacy = settings.privacyMode;
-  const { setRoute, goBack, pushToast } = useUIStore();
+  const { goBack, pushToast } = useUIStore();
   const topRef = useRef<HTMLDivElement>(null);
 
   const [editing, setEditing] = useState<CalendarItem | null>(null);
@@ -392,22 +392,6 @@ export function CalendarPage({ data }: { data: AppData }) {
 
   return (
     <div ref={topRef} className="cat-page-inner">
-      {/* Top Brand Bar */}
-      <div className="cat-brand-bar">
-        <button
-          type="button"
-          className="wordmark-btn"
-          aria-label="Wealthpedia home"
-          onClick={() => setRoute('dashboard')}
-        >
-          <img
-            src="./wealthpedia-wordmark.png"
-            alt="Wealthpedia"
-            className="wordmark-img"
-          />
-        </button>
-      </div>
-
       {/* Contextual Task Flow Header */}
       <div className="mc-header">
         <div className="mc-header-left">
