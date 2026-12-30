@@ -310,7 +310,6 @@ export function SettingsPage({ data }: { data: AppData }) {
               <option value="Expense">Expense</option>
               <option value="Income">Income</option>
               <option value="Investment">Investment</option>
-              <option value="Other">Other</option>
             </select>
             <button type="submit" className="btn btn-primary"><Plus size={16} /> Add</button>
           </div>

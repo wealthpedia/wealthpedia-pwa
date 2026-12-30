@@ -492,7 +492,11 @@ export function EntryModal({
                 className="record-add-cat-link"
                 onClick={() => {
                   setNewCatName('');
-                  setNewCatType(chosenCat?.type ?? 'Expense');
+                  setNewCatType(
+                    chosenCat?.type === 'Income' || chosenCat?.type === 'Investment'
+                        ? chosenCat.type
+                        : 'Expense'
+                  );
                   setNewCatError(null);
                   setAddCatOpen(true);
                 }}
@@ -630,7 +634,6 @@ export function EntryModal({
                   <option value="Expense">Expense</option>
                   <option value="Income">Income</option>
                   <option value="Investment">Investment</option>
-                  <option value="Other">Other</option>
                 </select>
               </div>
               {newCatError && (
