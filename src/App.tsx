@@ -89,6 +89,7 @@ export function App() {
     return (
       <AppLockScreen
         expectedHash={data.settings.appLockPinHash}
+        mode={data.settings.unlockMethod ?? 'pin'}
         onUnlock={() => setUnlocked(true)}
       />
     );

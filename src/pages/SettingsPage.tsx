@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import {
   Activity,
+  ArrowRight,
   Award,
   CalendarClock,
   ChevronRight,
   Download,
   Droplets,
   FileSpreadsheet,
+  Fingerprint,
   Flame,
   Handshake,
   Landmark,
@@ -21,8 +23,9 @@ import {
   Upload,
 } from 'lucide-react';
 import type { AppData } from './types';
-import { clearAllData } from '../db';
+import { clearAllData, hashPin, updateSettings } from '../db';
 import { loadDemoData } from '../db/seed';
+import { AppLockScreen } from '../components/AppLockScreen';
 import {
   decryptBackupJson,
   exportAllTablesExcel,
@@ -44,8 +47,45 @@ export function SettingsPage({ data }: { data: AppData }) {
   const jsonRef = useRef<HTMLInputElement>(null);
 
   const [backupPreview, setBackupPreview] = useState<{ payload: BackupPayload; counts: Record<string, number> } | null>(null);
+  const [previewLock, setPreviewLock] = useState(false);
 
   const activeCatCount = categories.filter((c) => !c.archived).length;
+  const unlockMethod = settings.unlockMethod ?? 'pin';
+  const hasSecret = Boolean(settings.appLockPinHash);
+
+  const promptSetSecret = async (method: 'pin' | 'password') => {
+    if (method === 'pin') {
+      const val = window.prompt('Set a 4-digit PIN (4–6 digits):');
+      if (val === null) return false;
+      const cleaned = val.trim().replace(/\D/g, '');
+      if (cleaned.length < 4 || cleaned.length > 6) {
+        pushToast({ text: 'PIN must be 4 to 6 digits.', tone: 'warn' });
+        return false;
+      }
+      await updateSettings({
+        appLockEnabled: true,
+        unlockMethod: 'pin',
+        appLockPinHash: await hashPin(cleaned),
+      });
+      pushToast({ text: 'PIN saved and App lock enabled.', tone: 'ok' });
+      return true;
+    } else {
+      const val = window.prompt('Set a password (at least 4 characters):');
+      if (val === null) return false;
+      const cleaned = val.trim();
+      if (cleaned.length < 4) {
+        pushToast({ text: 'Password must be at least 4 characters.', tone: 'warn' });
+        return false;
+      }
+      await updateSettings({
+        appLockEnabled: true,
+        unlockMethod: 'password',
+        appLockPinHash: await hashPin(cleaned),
+      });
+      pushToast({ text: 'Password saved and App lock enabled.', tone: 'ok' });
+      return true;
+    }
+  };
 
   return (
     <div className="stack" style={{ gap: 14 }}>
@@ -90,7 +130,178 @@ export function SettingsPage({ data }: { data: AppData }) {
         })}
       </div>
 
+      {/* Notifications */}
+      <div className="set-section-label">Notifications</div>
+      <div className="set-card">
+        <div className="set-row">
+          <div>
+            <div className="set-row-title">Weekly health summary</div>
+            <div className="set-row-sub">Every Sunday at 9:00 AM</div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            className="set-switch"
+            aria-label="Weekly health summary"
+            aria-checked={Boolean(settings.weeklyHealthSummaryEnabled)}
+            onClick={() =>
+              updateSettings({
+                weeklyHealthSummaryEnabled: !settings.weeklyHealthSummaryEnabled,
+              })
+            }
+          >
+            <span className="set-switch-thumb" />
+          </button>
+        </div>
+        <div className="set-row">
+          <div>
+            <div className="set-row-title">Money Calendar alerts</div>
+            <div className="set-row-sub">Notify 1 day before posting</div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            className="set-switch"
+            aria-label="Money Calendar alerts"
+            aria-checked={Boolean(settings.moneyCalendarAlertsEnabled)}
+            onClick={() =>
+              updateSettings({
+                moneyCalendarAlertsEnabled: !settings.moneyCalendarAlertsEnabled,
+              })
+            }
+          >
+            <span className="set-switch-thumb" />
+          </button>
+        </div>
+      </div>
+
+      {/* Security */}
+      <div className="set-section-label">Security</div>
+      <div className="set-card">
+        <div className="set-row">
+          <div className="set-row-left">
+            <span className="set-row-icon"><Lock size={20} /></span>
+            <div>
+              <div className="set-row-title">App lock</div>
+              <div className="set-row-sub">Require unlock on launch</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            className="set-switch"
+            aria-label="App lock"
+            aria-checked={settings.appLockEnabled}
+            onClick={async () => {
+              if (!settings.appLockEnabled && !hasSecret) {
+                await promptSetSecret(unlockMethod);
+              } else {
+                await updateSettings({ appLockEnabled: !settings.appLockEnabled });
+              }
+            }}
+          >
+            <span className="set-switch-thumb" />
+          </button>
+        </div>
+
+        <div className="set-row-col">
+          <div className="set-row-top">
+            <div className="set-row-left">
+              <span className="set-row-icon" style={{ fontWeight: 800, fontSize: 16, letterSpacing: 1 }}>
+                ***
+              </span>
+              <div>
+                <div className="set-row-title">Unlock method</div>
+                <div className="set-row-sub">
+                  {hasSecret
+                    ? unlockMethod === 'pin'
+                      ? '4-digit PIN set'
+                      : 'Password set'
+                    : unlockMethod === 'pin'
+                      ? 'No PIN set'
+                      : 'No password set'}
+                </div>
+              </div>
+            </div>
+            <div className="set-seg" role="group" aria-label="Unlock method">
+              <button
+                type="button"
+                className={`set-seg-btn ${unlockMethod === 'pin' ? 'active' : ''}`}
+                onClick={() => updateSettings({ unlockMethod: 'pin' })}
+              >
+                PIN
+              </button>
+              <button
+                type="button"
+                className={`set-seg-btn ${unlockMethod === 'password' ? 'active' : ''}`}
+                onClick={() => updateSettings({ unlockMethod: 'password' })}
+              >
+                Password
+              </button>
+            </div>
+          </div>
+          <div className="set-links-row">
+            <button
+              type="button"
+              className="set-link-btn"
+              onClick={() => promptSetSecret(unlockMethod)}
+            >
+              {hasSecret
+                ? unlockMethod === 'pin'
+                  ? 'Change PIN'
+                  : 'Change Password'
+                : unlockMethod === 'pin'
+                  ? 'Set PIN'
+                  : 'Set Password'}
+            </button>
+            <button
+              type="button"
+              className="set-link-btn"
+              onClick={() => setPreviewLock(true)}
+            >
+              Preview lock screen <ArrowRight size={14} />
+            </button>
+          </div>
+        </div>
+
+        <div className="set-row">
+          <div className="set-row-left">
+            <span className="set-row-icon"><Fingerprint size={20} /></span>
+            <div>
+              <div className="set-row-title">Biometrics</div>
+              <div className="set-row-sub">Face ID or fingerprint</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            className="set-switch"
+            aria-label="Biometrics"
+            aria-checked={Boolean(settings.biometricsEnabled)}
+            onClick={() =>
+              updateSettings({
+                biometricsEnabled: !settings.biometricsEnabled,
+                appLockEnabled: !settings.biometricsEnabled ? true : settings.appLockEnabled,
+              })
+            }
+          >
+            <span className="set-switch-thumb" />
+          </button>
+        </div>
+      </div>
+
+      {previewLock && (
+        <AppLockScreen
+          expectedHash={settings.appLockPinHash ?? ''}
+          mode={unlockMethod}
+          preview
+          onUnlock={() => setPreviewLock(false)}
+          onClosePreview={() => setPreviewLock(false)}
+        />
+      )}
+
       {/* Backup, Restore & Export */}
+      <div className="set-section-label">Backup</div>
       <div className="card stack">
         <div className="card-title">Backup, restore &amp; export</div>
         <p className="text-muted" style={{ fontSize: 13.5 }}>
