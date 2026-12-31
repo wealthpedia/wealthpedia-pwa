@@ -126,11 +126,11 @@ export function PromisesPage({ data }: { data: AppData }) {
         <div className="form-grid form-grid-2">
           <div className="field">
             <label>goes over ({getCurrencySymbol()} a month)</label>
-            <input className="input num" type="number" min="1" value={limit} onChange={(e) => setLimit(e.target.value)} required />
+            <input className="input num" type="number" inputMode="decimal" min="1" value={limit} onChange={(e) => setLimit(e.target.value)} required />
           </div>
           <div className="field">
             <label>I&apos;ll invest ({getCurrencySymbol()})</label>
-            <input className="input num" type="number" min="1" value={penalty} onChange={(e) => setPenalty(e.target.value)} required />
+            <input className="input num" type="number" inputMode="decimal" min="1" value={penalty} onChange={(e) => setPenalty(e.target.value)} required />
           </div>
         </div>
 

@@ -60,6 +60,7 @@ export function HealthScorePage({ data }: { data: AppData }) {
             <input
               className="input num"
               type="number"
+              inputMode="decimal"
               min={0}
               value={healthProfile.emergencyFund === 'auto' ? 0 : healthProfile.emergencyFund}
               onChange={(e) => update({ emergencyFund: Number(e.target.value) || 0 })}
@@ -70,6 +71,7 @@ export function HealthScorePage({ data }: { data: AppData }) {
             <input
               className="input num"
               type="number"
+              inputMode="decimal"
               min={0}
               value={healthProfile.lifeCover}
               onChange={(e) => update({ lifeCover: Number(e.target.value) || 0 })}
@@ -80,6 +82,7 @@ export function HealthScorePage({ data }: { data: AppData }) {
             <input
               className="input num"
               type="number"
+              inputMode="decimal"
               min={0}
               value={healthProfile.healthCover}
               onChange={(e) => update({ healthCover: Number(e.target.value) || 0 })}

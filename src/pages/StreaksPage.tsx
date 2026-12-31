@@ -269,6 +269,7 @@ export function StreaksPage({ data }: { data: AppData }) {
           <input
             className="input num"
             type="number"
+            inputMode="decimal"
             min={1}
             placeholder={`Fixed amount ${getCurrencySymbol()}`}
             style={{ width: 160, minHeight: 36 }}

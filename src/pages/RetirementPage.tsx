@@ -105,6 +105,7 @@ export function RetirementPage({ data }: { data: AppData }) {
             <input
               className="input num"
               type="number"
+              inputMode="numeric"
               min={30}
               max={85}
               value={retirementPlan.retirementAge}
@@ -116,6 +117,7 @@ export function RetirementPage({ data }: { data: AppData }) {
             <input
               className="input num"
               type="number"
+              inputMode="numeric"
               min={50}
               max={105}
               value={retirementPlan.lifeExpectancy}
@@ -127,6 +129,7 @@ export function RetirementPage({ data }: { data: AppData }) {
             <input
               className="input num"
               type="number"
+              inputMode="decimal"
               min={0}
               value={retirementPlan.existingInvestment}
               onChange={(e) => update({ existingInvestment: Number(e.target.value) || 0 })}
@@ -137,6 +140,7 @@ export function RetirementPage({ data }: { data: AppData }) {
             <input
               className="input num"
               type="number"
+              inputMode="decimal"
               step="0.5"
               value={Math.round(retirementPlan.inflation * 1000) / 10}
               onChange={(e) => update({ inflation: (Number(e.target.value) || 0) / 100 })}
@@ -147,6 +151,7 @@ export function RetirementPage({ data }: { data: AppData }) {
             <input
               className="input num"
               type="number"
+              inputMode="decimal"
               step="0.5"
               value={Math.round(retirementPlan.preRetirementReturn * 1000) / 10}
               onChange={(e) => update({ preRetirementReturn: (Number(e.target.value) || 0) / 100 })}
@@ -157,6 +162,7 @@ export function RetirementPage({ data }: { data: AppData }) {
             <input
               className="input num"
               type="number"
+              inputMode="decimal"
               step="0.5"
               value={Math.round(retirementPlan.postRetirementReturn * 1000) / 10}
               onChange={(e) => update({ postRetirementReturn: (Number(e.target.value) || 0) / 100 })}
@@ -167,6 +173,7 @@ export function RetirementPage({ data }: { data: AppData }) {
             <input
               className="input num"
               type="number"
+              inputMode="decimal"
               placeholder={`Auto (${Math.round(result.currentMonthlyExpense)})`}
               value={retirementPlan.currentMonthlyExpense === 'auto' ? '' : retirementPlan.currentMonthlyExpense}
               onChange={(e) =>

@@ -748,6 +748,7 @@ export function CalendarPage({ data }: { data: AppData }) {
                 <input
                   className="input num"
                   type="number"
+                  inputMode="decimal"
                   step="0.01"
                   min="0.01"
                   value={payAmount}
