@@ -2,7 +2,6 @@ import { db, makeDefaultHealthProfile, makeDefaultRetirementPlan, makeDefaultSet
 import type {
   CalendarItem,
   Category,
-  Goal,
   PromiseItem,
   Transaction,
 } from '../types';
@@ -43,7 +42,6 @@ const BASE_CATEGORIES: Omit<Category, 'id' | 'createdAt' | 'updatedAt' | 'archiv
   { name: 'PPF Account', type: 'Investment' },
   { name: 'Mutual Fund SIP', type: 'Investment' },
   { name: 'Investment', type: 'Investment' },
-  { name: 'Goal Savings', type: 'Investment' },
   { name: 'Self Transfer', type: 'Other' },
 ];
 
@@ -310,36 +308,6 @@ export async function loadDemoData(): Promise<void> {
     },
   ];
 
-  const goals: Goal[] = [
-    {
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      name: 'Emergency Fund',
-      target: 600000,
-      saved: 420000,
-      targetDate: addMonthsToDate(today, 6),
-    },
-    {
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      name: 'Goa Family Vacation',
-      target: 120000,
-      saved: 72000,
-      targetDate: addMonthsToDate(today, 4),
-    },
-    {
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      name: 'New Phone',
-      target: 80000,
-      saved: 80000,
-      targetDate: null,
-    },
-  ];
-
   const promises: PromiseItem[] = [
     {
       id: uuid(),
@@ -359,7 +327,6 @@ export async function loadDemoData(): Promise<void> {
       db.categories,
       db.transactions,
       db.calendarItems,
-      db.goals,
       db.promises,
       db.streakCheckIns,
       db.fasts,
@@ -372,7 +339,6 @@ export async function loadDemoData(): Promise<void> {
         db.categories.clear(),
         db.transactions.clear(),
         db.calendarItems.clear(),
-        db.goals.clear(),
         db.promises.clear(),
         db.streakCheckIns.clear(),
         db.fasts.clear(),
@@ -380,7 +346,6 @@ export async function loadDemoData(): Promise<void> {
       await db.categories.bulkAdd(categories);
       await db.transactions.bulkAdd(transactions);
       await db.calendarItems.bulkAdd(calendarItems);
-      await db.goals.bulkAdd(goals);
       await db.promises.bulkAdd(promises);
 
       const ret = makeDefaultRetirementPlan();

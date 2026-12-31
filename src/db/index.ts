@@ -4,7 +4,6 @@ import type {
   CalendarItem,
   Category,
   FastItem,
-  Goal,
   HealthProfile,
   PromiseItem,
   RetirementPlan,
@@ -19,7 +18,6 @@ export class WealthpediaDB extends Dexie {
   transactions!: Table<Transaction, string>;
   retirementPlan!: Table<RetirementPlan, string>;
   healthProfile!: Table<HealthProfile, string>;
-  goals!: Table<Goal, string>;
   promises!: Table<PromiseItem, string>;
   streakCheckIns!: Table<StreakCheckIn, string>;
   fasts!: Table<FastItem, string>;
@@ -181,7 +179,6 @@ export async function clearAllData(): Promise<void> {
     [
       db.categories,
       db.transactions,
-      db.goals,
       db.promises,
       db.streakCheckIns,
       db.fasts,
@@ -191,7 +188,6 @@ export async function clearAllData(): Promise<void> {
       await Promise.all([
         db.categories.clear(),
         db.transactions.clear(),
-        db.goals.clear(),
         db.promises.clear(),
         db.streakCheckIns.clear(),
         db.fasts.clear(),
@@ -200,21 +196,6 @@ export async function clearAllData(): Promise<void> {
     }
   );
   await updateSettings({ onboardingDone: false });
-}
-
-export async function ensureGoalSavingsCategory(): Promise<void> {
-  const exists = await db.categories.where('name').equals('Goal Savings').first();
-  if (!exists) {
-    const now = Date.now();
-    await db.categories.add({
-      id: uuid(),
-      createdAt: now,
-      updatedAt: now,
-      name: 'Goal Savings',
-      type: 'Investment',
-      archived: false,
-    });
-  }
 }
 
 export async function ensureRefundCategory(): Promise<string> {

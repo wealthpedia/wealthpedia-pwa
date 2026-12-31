@@ -46,7 +46,7 @@ export function OnboardingScreen() {
               setBusy(true);
               await seedStarterCategoriesOnly();
               pushToast({
-                text: 'Starter categories added, including Goal Savings.',
+                text: 'Starter categories added.',
                 tone: 'ok',
               });
               setBusy(false);

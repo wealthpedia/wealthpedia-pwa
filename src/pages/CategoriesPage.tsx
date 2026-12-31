@@ -31,7 +31,7 @@ function protectedCategoryReason(cat: Category): string | null {
     return 'Linked to refund';
   }
   if (cat.type === 'Investment' && n === 'goal savings') {
-    return 'Linked to goals';
+    return null;
   }
   return null;
 }

@@ -66,13 +66,6 @@ export interface HealthProfile extends BaseRecord {
   emergencyFund: number | 'auto';
 }
 
-export interface Goal extends BaseRecord {
-  name: string;
-  target: number;
-  saved: number;
-  targetDate: string | null; // YYYY-MM-DD
-}
-
 export interface PromiseItem extends BaseRecord {
   watchedCategory: string; // Expense category name or "All Want spending"
   limit: number;
@@ -138,7 +131,6 @@ export type RouteId =
   | 'streaks'
   | 'ledger'
   | 'small-leaks'
-  | 'goals'
   | 'promises'
   | 'round-up'
   | 'auto-budget'

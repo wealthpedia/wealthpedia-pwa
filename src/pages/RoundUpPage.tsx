@@ -197,7 +197,7 @@ export function RoundUpPage({ data }: { data: AppData }) {
           Ledger.<br />
           • The spare change is multiplied by your <strong>Boost multiplier</strong> (1×, 2×, or 3×)
           to build your monthly jar.<br />
-          • Transfers like goals, promises, and previous round-ups are skipped so you never round up
+          • Transfers like promises and previous round-ups are skipped so you never round up
           your own savings.<br />
           • Once a month ends, tap <strong>Sweep</strong> to log the jar total into your chosen
           Investment category.

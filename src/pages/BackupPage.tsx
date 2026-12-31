@@ -45,7 +45,7 @@ const FORMATS: FormatOption[] = [
 ];
 
 export function BackupPage({ data }: { data: AppData }) {
-  const { settings, transactions, categories, goals, calendarItems, promises } = data;
+  const { settings, transactions, categories, calendarItems, promises } = data;
   const setRoute = useUIStore((s) => s.setRoute);
   const pushToast = useUIStore((s) => s.pushToast);
 
@@ -63,10 +63,10 @@ export function BackupPage({ data }: { data: AppData }) {
 
   const approxKb = useMemo(() => {
     const bytes = new Blob([
-      JSON.stringify({ transactions, categories, goals, calendarItems, promises, settings }),
+      JSON.stringify({ transactions, categories, calendarItems, promises, settings }),
     ]).size;
     return Math.max(1, Math.round(bytes / 1024));
-  }, [transactions, categories, goals, calendarItems, promises, settings]);
+  }, [transactions, categories, calendarItems, promises, settings]);
 
   const lastBackupText = justBackedUp
     ? 'Last backup: Just now'
@@ -164,7 +164,7 @@ export function BackupPage({ data }: { data: AppData }) {
           <span className="bak-size-pill num">{approxKb} KB</span>
         </div>
 
-        <div className="bak-stats-grid">
+        <div className="bak-stats-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
           <div className="bak-stat-tile">
             <span className="bak-stat-label">Entries</span>
             <span className="bak-stat-val num">{transactions.length}</span>
@@ -172,10 +172,6 @@ export function BackupPage({ data }: { data: AppData }) {
           <div className="bak-stat-tile">
             <span className="bak-stat-label">Categories</span>
             <span className="bak-stat-val num">{activeCategories}</span>
-          </div>
-          <div className="bak-stat-tile">
-            <span className="bak-stat-label">Goals</span>
-            <span className="bak-stat-val num">{goals.length}</span>
           </div>
         </div>
       </section>

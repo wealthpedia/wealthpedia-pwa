@@ -184,7 +184,6 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     transactions,
     retirementPlan,
     healthProfile,
-    goals,
     promises,
     streakCheckIns,
     fasts,
@@ -195,7 +194,6 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     db.transactions.toArray(),
     db.retirementPlan.toArray(),
     db.healthProfile.toArray(),
-    db.goals.toArray(),
     db.promises.toArray(),
     db.streakCheckIns.toArray(),
     db.fasts.toArray(),
@@ -211,7 +209,6 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
       transactions: (transactions as unknown as Record<string, unknown>[]).map(({ segment: _s, head: _h, ...rest }) => rest),
       retirementPlan: normalizeForExport('retirementPlan', retirementPlan as unknown as Record<string, unknown>[]),
       healthProfile: normalizeForExport('healthProfile', healthProfile as unknown as Record<string, unknown>[]),
-      goals: goals as unknown as Record<string, unknown>[],
       promises: normalizeForExport('promises', promises as unknown as Record<string, unknown>[]),
       streakCheckIns: streakCheckIns as unknown as Record<string, unknown>[],
       fasts: fasts as unknown as Record<string, unknown>[],
@@ -367,7 +364,6 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       db.transactions,
       db.retirementPlan,
       db.healthProfile,
-      db.goals,
       db.promises,
       db.streakCheckIns,
       db.fasts,
@@ -380,7 +376,6 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
         db.transactions.clear(),
         db.retirementPlan.clear(),
         db.healthProfile.clear(),
-        db.goals.clear(),
         db.promises.clear(),
         db.streakCheckIns.clear(),
         db.fasts.clear(),
@@ -391,7 +386,6 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       if (t.transactions?.length) await db.transactions.bulkPut(t.transactions as never[]);
       if (t.retirementPlan?.length) await db.retirementPlan.bulkPut(t.retirementPlan as never[]);
       if (t.healthProfile?.length) await db.healthProfile.bulkPut(t.healthProfile as never[]);
-      if (t.goals?.length) await db.goals.bulkPut(t.goals as never[]);
       if (t.promises?.length) await db.promises.bulkPut(t.promises as never[]);
       if (t.streakCheckIns?.length) await db.streakCheckIns.bulkPut(t.streakCheckIns as never[]);
       if (t.fasts?.length) await db.fasts.bulkPut(t.fasts as never[]);

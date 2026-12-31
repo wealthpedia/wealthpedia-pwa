@@ -19,7 +19,6 @@ const ROUTE_TITLES: Partial<Record<RouteId, string>> = {
   streaks: 'Streaks',
   ledger: 'Ledger',
   'small-leaks': 'Small leaks',
-  goals: 'Savings goals',
   promises: 'Promises',
   'round-up': 'Round Up',
   'auto-budget': 'Budget',

@@ -141,7 +141,7 @@ const FAQS: FaqItem[] = [
     topic: 'security',
     question: 'Does my financial data ever leave my device?',
     answer:
-      'No. Wealthpedia is 100% offline-first. Your ledger, categories, goals, and settings are stored strictly on your device — no servers, accounts, or tracking.',
+      'No. Wealthpedia is 100% offline-first. Your ledger, categories, and settings are stored strictly on your device — no servers, accounts, or tracking.',
     icon: ShieldCheck,
   },
   {

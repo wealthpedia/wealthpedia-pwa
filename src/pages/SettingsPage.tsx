@@ -17,7 +17,6 @@ import {
   Repeat,
   Sparkles,
   Tag,
-  Target,
   Trash2,
 } from 'lucide-react';
 import type { AppData } from './types';
@@ -57,7 +56,6 @@ export function SettingsPage({ data }: { data: AppData }) {
           { id: 'ledger' as const, title: 'Ledger', sub: `${transactions.length} entries · Latest first`, icon: ReceiptText },
           { id: 'categories' as const, title: 'Categories', sub: `${activeCatCount} active`, icon: Tag },
           { id: 'calendar' as const, title: 'Money calendar', sub: 'Bills, salary, EMIs & SIPs', icon: CalendarClock },
-          { id: 'goals' as const, title: 'Savings goals', sub: 'Targets & milestones', icon: Target },
           { id: 'auto-budget' as const, title: 'Budget', sub: 'Past 6 months average targets', icon: PieChart },
           { id: 'promises' as const, title: 'Promises', sub: 'Habit rules', icon: Handshake },
           { id: 'round-up' as const, title: 'Round Up', sub: 'Spare change', icon: Repeat },

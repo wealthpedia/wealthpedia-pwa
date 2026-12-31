@@ -13,7 +13,6 @@ import { MonthlyScorePage } from './pages/MonthlyScorePage';
 import { StreaksPage } from './pages/StreaksPage';
 import { LedgerPage } from './pages/LedgerPage';
 import { SmallLeaksPage } from './pages/SmallLeaksPage';
-import { GoalsPage } from './pages/GoalsPage';
 import { PromisesPage } from './pages/PromisesPage';
 import { RoundUpPage } from './pages/RoundUpPage';
 import { AutoBudgetPage } from './pages/AutoBudgetPage';
@@ -124,8 +123,6 @@ export function App() {
         return <LedgerPage data={data} />;
       case 'small-leaks':
         return <SmallLeaksPage data={data} />;
-      case 'goals':
-        return <GoalsPage data={data} />;
       case 'promises':
         return <PromisesPage data={data} />;
       case 'round-up':
