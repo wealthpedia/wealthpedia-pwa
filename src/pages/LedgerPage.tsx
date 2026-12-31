@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Search, Trash2, Undo2, X } from 'lucide-react';
 import type { AppData } from './types';
 import type { Transaction, VerdictType } from '../types';
 import { db, ensureRefundCategory } from '../db';
 import { useUIStore } from '../store/uiStore';
-import { formatDate, formatINR, formatINRShort, getCurrencyLocale } from '../lib/format';
+import { daysInMonth, formatDate, formatINR, formatINRShort, getCurrencyLocale } from '../lib/format';
 import { buildQuickAddTemplates } from '../lib/ledger';
 
 const PAGE_SIZE = 100;
@@ -12,7 +12,7 @@ type SortField = 'date' | 'amount' | 'category' | 'description' | 'type';
 
 export function LedgerPage({ data }: { data: AppData }) {
   const { transactions, categories, settings, today } = data;
-  const { openAddEntry, pushToast } = useUIStore();
+  const { openAddEntry, pushToast, ledgerPrefill, clearLedgerPrefill } = useUIStore();
   const privacy = settings.privacyMode;
 
   const [search, setSearch] = useState('');
@@ -24,6 +24,21 @@ export function LedgerPage({ data }: { data: AppData }) {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(0);
   const [ratingTxId, setRatingTxId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ledgerPrefill) return;
+    if (ledgerPrefill.category) {
+      setFilterCat(ledgerPrefill.category);
+    }
+    if (ledgerPrefill.month) {
+      const m = ledgerPrefill.month;
+      const dim = daysInMonth(m);
+      setDateFrom(`${m}-01`);
+      setDateTo(`${m}-${String(dim).padStart(2, '0')}`);
+    }
+    setPage(0);
+    clearLedgerPrefill();
+  }, [ledgerPrefill, clearLedgerPrefill]);
 
   const templates = useMemo(() => buildQuickAddTemplates(transactions, 8), [transactions]);
 

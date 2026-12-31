@@ -42,7 +42,7 @@ function getCategoryIcon(name: string, type: 'Expense' | 'Income') {
 
 export function AutoBudgetPage({ data }: { data: AppData }) {
   const { transactions, currentMonth, settings, today } = data;
-  const { selectedMonth } = useUIStore();
+  const { selectedMonth, openLedger } = useUIStore();
   const privacy = settings.privacyMode;
 
   const [tab, setTab] = useState<'Income' | 'Expense'>('Expense');
@@ -395,23 +395,39 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
 
                 {isOpen && (
                   <div
-                    className="row-wrap"
                     style={{
-                      gap: 6,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8,
                       paddingTop: 8,
                       borderTop: '1px solid var(--border)',
                     }}
                   >
-                    {item.history.map((h) => (
-                      <span
-                        key={h.month}
-                        className={`badge ${h.amount > 0 ? 'badge-info' : ''}`}
-                        style={{ fontSize: 11 }}
+                    <div className="row-wrap" style={{ gap: 6 }}>
+                      {item.history.map((h) => (
+                        <span
+                          key={h.month}
+                          className={`badge ${h.amount > 0 ? 'badge-info' : ''}`}
+                          style={{ fontSize: 11 }}
+                        >
+                          {formatMonthShort(h.month)}:{' '}
+                          {h.amount > 0 ? formatINRShort(h.amount, privacy) : '—'}
+                        </span>
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        style={{ fontSize: 12, padding: '4px 10px' }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openLedger({ category: item.categoryName, month: selectedMonth });
+                        }}
                       >
-                        {formatMonthShort(h.month)}:{' '}
-                        {h.amount > 0 ? formatINRShort(h.amount, privacy) : '—'}
-                      </span>
-                    ))}
+                        View entries →
+                      </button>
+                    </div>
                   </div>
                 )}
               </article>

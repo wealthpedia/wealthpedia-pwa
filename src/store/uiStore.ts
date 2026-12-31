@@ -26,6 +26,7 @@ interface UIState {
   selectedMonth: string;
   entryModalOpen: boolean;
   entryPrefill: EntryModalPrefill | null;
+  ledgerPrefill: { category?: string; month?: string } | null;
   skippedCheckInIds: string[];
   toasts: ToastMessage[];
   setRoute: (route: RouteId) => void;
@@ -33,6 +34,8 @@ interface UIState {
   setSelectedMonth: (month: string) => void;
   openAddEntry: (prefill?: EntryModalPrefill) => void;
   closeEntryModal: () => void;
+  openLedger: (prefill?: { category?: string; month?: string }) => void;
+  clearLedgerPrefill: () => void;
   skipCheckIn: (txId: string) => void;
   pushToast: (msg: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
@@ -46,6 +49,7 @@ export const useUIStore = create<UIState>((set) => ({
   selectedMonth: currentMonthISO(),
   entryModalOpen: false,
   entryPrefill: null,
+  ledgerPrefill: null,
   skippedCheckInIds: [],
   toasts: [],
   setRoute: (route) => {
@@ -67,6 +71,11 @@ export const useUIStore = create<UIState>((set) => ({
   openAddEntry: (prefill) =>
     set({ entryModalOpen: true, entryPrefill: prefill ?? null }),
   closeEntryModal: () => set({ entryModalOpen: false, entryPrefill: null }),
+  openLedger: (prefill) => {
+    set({ route: 'ledger', ledgerPrefill: prefill ?? null });
+    if (typeof window !== 'undefined') window.scrollTo(0, 0);
+  },
+  clearLedgerPrefill: () => set({ ledgerPrefill: null }),
   skipCheckIn: (txId) =>
     set((s) => ({ skippedCheckInIds: [...s.skippedCheckInIds, txId] })),
   pushToast: (msg) => {
