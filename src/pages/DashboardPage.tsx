@@ -159,11 +159,11 @@ export function DashboardPage({ data }: { data: AppData }) {
     [categories]
   );
 
-  // Scheduled items due today or overdue (tap to post to Ledger & advance schedule)
+  // Variable scheduled items due today or overdue (Fixed items auto-post directly to Ledger)
   const dueTodayItems = useMemo(
     () =>
       calendarItems
-        .filter((it) => it.dueDate && it.dueDate <= today)
+        .filter((it) => it.amountType === 'Variable' && it.dueDate && it.dueDate <= today)
         .map((it) => evaluateCalendarItem(it, transactions, today))
         .sort((a, b) => a.item.dueDate.localeCompare(b.item.dueDate)),
     [calendarItems, transactions, today]
@@ -564,7 +564,7 @@ export function DashboardPage({ data }: { data: AppData }) {
                   {totalOccurrences}
                 </span>
               </div>
-              <span className="due-today-hint">Tap to post</span>
+              <span className="due-today-hint">Tap to confirm &amp; post</span>
             </div>
             {dueTodayItems.map((v) => {
               const cat = catByName.get(v.item.categoryName);
