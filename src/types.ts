@@ -108,7 +108,7 @@ export interface AppSettings extends BaseRecord {
   workHoursPerMonth: number;
   dailyLine: number | 'auto';
   roundUpEnabled: boolean;
-  roundUpStep: 10 | 50 | 100 | 500;
+  roundUpStep: number;
   roundUpBoost: 1 | 2 | 3;
   roundUpCategory: string;
   roundUpSinceMonth: string | null;
@@ -123,7 +123,7 @@ export interface AppSettings extends BaseRecord {
   dailyEntryReminderTime?: string;
   autoBackupEnabled?: boolean;
   privacyMode: boolean;
-  leaksThreshold: 100 | 200 | 300 | 500;
+  leaksThreshold: number;
   leaksIgnoredCategories: string[];
   lastBackupAt: number | null;
   backupBannerDismissedAt: number | null;

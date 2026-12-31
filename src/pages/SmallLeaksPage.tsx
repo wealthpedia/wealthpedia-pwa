@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -23,6 +23,20 @@ export function SmallLeaksPage({ data }: { data: AppData }) {
   const pushToast = useUIStore((s) => s.pushToast);
 
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [thresholdDraft, setThresholdDraft] = useState(String(settings.leaksThreshold));
+
+  useEffect(() => {
+    setThresholdDraft(String(settings.leaksThreshold));
+  }, [settings.leaksThreshold]);
+
+  const commitThreshold = (raw: string) => {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n > 0) {
+      updateSettings({ leaksThreshold: n });
+    } else {
+      setThresholdDraft(String(settings.leaksThreshold));
+    }
+  };
 
   const summary = useMemo(
     () =>
@@ -70,17 +84,32 @@ export function SmallLeaksPage({ data }: { data: AppData }) {
           <h1 className="page-title">Small leaks</h1>
           <p className="page-subtitle">Small spends that quietly add up to a yearly bill.</p>
         </div>
-        <div className="seg-group" aria-label="Small leak threshold">
-          {([100, 200, 300, 500] as const).map((th) => (
-            <button
-              key={th}
-              className={`seg-btn ${settings.leaksThreshold === th ? 'active' : ''}`}
-              onClick={() => updateSettings({ leaksThreshold: th })}
-            >
-              ≤ {getCurrencySymbol()}{th}
-            </button>
-          ))}
-        </div>
+        <label className="row-wrap" style={{ gap: 6, flexWrap: 'nowrap' }} aria-label="Small leak threshold">
+          <span className="text-muted" style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>
+            Under {getCurrencySymbol()}
+          </span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min="0.01"
+            step="any"
+            className="input num"
+            style={{ width: 96, padding: '6px 10px', fontSize: 14 }}
+            value={thresholdDraft}
+            onChange={(e) => {
+              const v = e.target.value;
+              setThresholdDraft(v);
+              const n = Number(v);
+              if (Number.isFinite(n) && n > 0) {
+                updateSettings({ leaksThreshold: n });
+              }
+            }}
+            onBlur={() => commitThreshold(thresholdDraft)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur();
+            }}
+          />
+        </label>
       </div>
 
       <div className="kpi-grid-4">

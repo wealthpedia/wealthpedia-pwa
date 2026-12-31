@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { AppData } from './types';
 import { addTransaction, updateSettings } from '../db';
 import { computeRoundUpHistory } from '../lib/roundup';
@@ -9,6 +9,20 @@ export function RoundUpPage({ data }: { data: AppData }) {
   const { transactions, categories, settings, currentMonth, today } = data;
   const privacy = settings.privacyMode;
   const pushToast = useUIStore((s) => s.pushToast);
+
+  const [stepDraft, setStepDraft] = useState(String(settings.roundUpStep));
+  useEffect(() => {
+    setStepDraft(String(settings.roundUpStep));
+  }, [settings.roundUpStep]);
+
+  const commitStep = (raw: string) => {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n > 0) {
+      updateSettings({ roundUpStep: n });
+    } else {
+      setStepDraft(String(settings.roundUpStep));
+    }
+  };
 
   const invCats = categories.filter((c) => c.type === 'Investment' && !c.archived);
 
@@ -96,14 +110,34 @@ export function RoundUpPage({ data }: { data: AppData }) {
       <div className="card stack" style={{ gap: 12 }}>
         <div className="an-split-grid" style={{ gap: 10 }}>
           <div className="field">
-            <label>Round up to nearest</label>
-            <select
-              className="select"
-              value={settings.roundUpStep}
-              onChange={(e) => updateSettings({ roundUpStep: Number(e.target.value) as 10 | 50 | 100 | 500 })}
-            >
-              {[10, 50, 100, 500].map((s) => <option key={s} value={s}>{getCurrencySymbol()}{s}</option>)}
-            </select>
+            <label htmlFor="roundup-step">Round up to nearest</label>
+            <div className="row-wrap" style={{ gap: 6, flexWrap: 'nowrap' }}>
+              <span className="text-muted" style={{ fontSize: 14, fontWeight: 600 }}>
+                {getCurrencySymbol()}
+              </span>
+              <input
+                id="roundup-step"
+                type="number"
+                inputMode="decimal"
+                min="0.01"
+                step="any"
+                className="input num"
+                placeholder="e.g. 5"
+                value={stepDraft}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setStepDraft(v);
+                  const n = Number(v);
+                  if (Number.isFinite(n) && n > 0) {
+                    updateSettings({ roundUpStep: n });
+                  }
+                }}
+                onBlur={() => commitStep(stepDraft)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur();
+                }}
+              />
+            </div>
           </div>
           <div className="field">
             <label>Boost multiplier</label>
@@ -158,8 +192,9 @@ export function RoundUpPage({ data }: { data: AppData }) {
       <div className="card card-compact stack-sm">
         <div className="card-title" style={{ fontSize: 14 }}>How Round Up works</div>
         <p className="text-muted" style={{ fontSize: 12.5, lineHeight: 1.55 }}>
-          • Each eligible expense is rounded up virtually to your chosen step (for example, 10, 50,
-          100, or 500) without changing the logged expense amount in your Ledger.<br />
+          • Each eligible expense is rounded up virtually to any amount you enter (for example,
+          1, 5, 10, or 100 in your currency) without changing the logged expense amount in your
+          Ledger.<br />
           • The spare change is multiplied by your <strong>Boost multiplier</strong> (1×, 2×, or 3×)
           to build your monthly jar.<br />
           • Transfers like goals, promises, and previous round-ups are skipped so you never round up
