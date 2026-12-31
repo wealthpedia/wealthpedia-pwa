@@ -215,7 +215,7 @@ export function DashboardPage({ data }: { data: AppData }) {
     [promises, transactions, currentMonth]
   );
   const alertPromises = promiseViews.filter(
-    (v) => v.unpaidMonths.length > 0 || v.currentRatio >= 0.8
+    (v) => v.unpaidMonths.length > 0 || (!v.currentPaid && v.currentRatio >= 0.8)
   );
 
   const handleDeleteTx = async (tx: Transaction) => {
