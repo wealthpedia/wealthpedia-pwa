@@ -14,6 +14,7 @@ import {
   TrendingUp,
   Undo2,
   Wallet,
+  X,
 } from 'lucide-react';
 import type { AppData } from './types';
 import type { Transaction, VerdictType } from '../types';
@@ -83,6 +84,9 @@ export function DashboardPage({ data }: { data: AppData }) {
   const isCurrentMonth = selectedMonth === currentMonth;
   const prevMonth = addMonthsToMonth(selectedMonth, -1);
   const [ratingTxId, setRatingTxId] = useState<string | null>(null);
+  const [confirmDue, setConfirmDue] = useState<CalendarItemView | null>(null);
+  const [confirmAmount, setConfirmAmount] = useState('');
+  const [confirmDate, setConfirmDate] = useState('');
 
   const monthlyTotals = useMemo(
     () =>
@@ -280,8 +284,14 @@ export function DashboardPage({ data }: { data: AppData }) {
     });
   };
 
-  const handlePostDueItem = async (v: CalendarItemView) => {
+  const handlePostDueItem = async (
+    v: CalendarItemView,
+    overrideAmount?: number,
+    overrideDate?: string
+  ) => {
     const snapItem = { ...v.item };
+    const postAmount = Math.round((overrideAmount ?? v.expected) * 100) / 100;
+    const postDate = overrideDate ?? v.item.dueDate;
     const next = nextDueDate(v.item);
     const resolvedType =
       catByName.get(v.item.categoryName)?.type ??
@@ -295,9 +305,9 @@ export function DashboardPage({ data }: { data: AppData }) {
         db.categories,
         async () => {
           const tx = await addTransaction({
-            date: v.item.dueDate,
+            date: postDate,
             description: v.item.name,
-            amount: v.expected,
+            amount: postAmount,
             categoryName: v.item.categoryName,
             type: resolvedType,
             verdict: null,
@@ -316,8 +326,8 @@ export function DashboardPage({ data }: { data: AppData }) {
       );
       pushToast({
         text: next
-          ? `Posted "${v.item.name}" (${formatINR(v.expected, { privacy })}) · Next due ${formatDate(next)}`
-          : `Posted "${v.item.name}" (${formatINR(v.expected, { privacy })}) · Schedule finished`,
+          ? `Posted "${v.item.name}" (${formatINR(postAmount, { privacy })}) · Next due ${formatDate(next)}`
+          : `Posted "${v.item.name}" (${formatINR(postAmount, { privacy })}) · Schedule finished`,
         tone: 'ok',
         undoAction: async () => {
           await db.transaction('rw', db.transactions, db.calendarItems, async () => {
@@ -333,6 +343,27 @@ export function DashboardPage({ data }: { data: AppData }) {
         tone: 'err',
       });
     }
+  };
+
+  const handleTapDueItem = (v: CalendarItemView) => {
+    if (v.item.amountType === 'Variable') {
+      setConfirmDue(v);
+      setConfirmAmount(v.expected > 0 ? String(v.expected) : '');
+      setConfirmDate(v.item.dueDate);
+      return;
+    }
+    void handlePostDueItem(v);
+  };
+
+  const handleConfirmDueSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!confirmDue) return;
+    const amt = Number(confirmAmount);
+    if (!(amt > 0)) return;
+    const target = confirmDue;
+    const dateToPost = confirmDate || target.item.dueDate;
+    setConfirmDue(null);
+    await handlePostDueItem(target, amt, dateToPost);
   };
 
   return (
@@ -557,7 +588,7 @@ export function DashboardPage({ data }: { data: AppData }) {
                   key={v.item.id}
                   type="button"
                   className="due-today-row"
-                  onClick={() => handlePostDueItem(v)}
+                  onClick={() => handleTapDueItem(v)}
                 >
                   <div className="due-today-left">
                     <div className={`cat-avatar cat-avatar-${tone}`}>
@@ -956,6 +987,71 @@ export function DashboardPage({ data }: { data: AppData }) {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {confirmDue && (
+        <div
+          className="modal-backdrop"
+          onClick={(e) => e.target === e.currentTarget && setConfirmDue(null)}
+        >
+          <div className="modal" role="dialog" aria-modal="true">
+            <div className="modal-header">
+              <h2 className="modal-title">
+                {confirmDue.item.kind === 'In' ? 'Confirm received' : 'Confirm amount'}:{' '}
+                {confirmDue.item.name}
+              </h2>
+              <button
+                type="button"
+                className="icon-btn surface"
+                aria-label="Close"
+                onClick={() => setConfirmDue(null)}
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <form className="stack" onSubmit={handleConfirmDueSubmit}>
+              <div className="field">
+                <label>
+                  Amount ({getCurrencySymbol()}) · usually ~
+                  {formatINR(confirmDue.expected, { privacy })}
+                </label>
+                <input
+                  className="input num"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0.01"
+                  value={confirmAmount}
+                  onChange={(e) => setConfirmAmount(e.target.value)}
+                  required
+                  autoFocus
+                />
+              </div>
+              <div className="field">
+                <label>Date</label>
+                <input
+                  className="input"
+                  type="date"
+                  value={confirmDate}
+                  onChange={(e) => setConfirmDate(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setConfirmDue(null)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Post to Ledger
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>
