@@ -7,6 +7,7 @@ import {
   Pencil,
   PiggyBank,
   Repeat,
+  ShieldCheck,
   ShoppingBag,
   Trash2,
   TrendingDown,
@@ -336,8 +337,33 @@ export function DashboardPage({ data }: { data: AppData }) {
 
   return (
     <div className="stack" style={{ gap: 14 }}>
-      {/* 1. Net Cashflow Hero Card (matches screen.png) */}
+      {/* 1. Balance Hero Card (matches reference design) */}
       <section className="hero-cashflow-card" aria-label="Balance summary">
+        <svg
+          className="hero-wave-bg"
+          viewBox="0 0 240 120"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="wpHeroWaveGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1e88ff" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#1e88ff" stopOpacity="0.01" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M 8 118 C 36 112, 46 86, 70 84 C 92 82, 102 60, 128 58 C 154 56, 166 44, 192 40 C 212 37, 224 18, 240 14 L 240 120 L 8 120 Z"
+            fill="url(#wpHeroWaveGrad)"
+          />
+          <path
+            d="M 8 118 C 36 112, 46 86, 70 84 C 92 82, 102 60, 128 58 C 154 56, 166 44, 192 40 C 212 37, 224 18, 240 14"
+            fill="none"
+            stroke="#1e88ff"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </svg>
+
         <div className="hero-cashflow-top">
           <div style={{ minWidth: 0 }}>
             <div className="hero-cashflow-label">Balance</div>
@@ -349,45 +375,50 @@ export function DashboardPage({ data }: { data: AppData }) {
             </div>
           </div>
 
-          <div className="hero-pills-wrap">
-            {savedPct !== null && (
+          {savedPct !== null && (
+            <div className="hero-pills-wrap">
               <span
                 className={`status-chip ${
                   savedPct >= 0 ? 'status-chip-ok' : 'status-chip-err'
                 }`}
               >
-                <PiggyBank size={12} strokeWidth={2.2} />
-                {privacy ? '••%' : `${savedPct.toFixed(1)}%`} saved
+                <PiggyBank size={14} strokeWidth={2.3} />
+                {privacy ? '••%' : `${savedPct.toFixed(1)}%`} Savings Rate
               </span>
-            )}
-            {momDeltaPct !== null && (
-              <span
-                className={`status-chip ${
-                  momDeltaPct > 0
-                    ? 'status-chip-neutral'
-                    : momDeltaPct < 0
-                      ? 'status-chip-err'
-                      : 'status-chip-neutral'
-                }`}
-              >
-                {momDeltaPct < 0 ? (
-                  <TrendingDown size={12} strokeWidth={2.2} />
-                ) : (
-                  <TrendingUp size={12} strokeWidth={2.2} />
-                )}
-                {privacy
-                  ? '••%'
-                  : `${momDeltaPct >= 0 ? '+' : ''}${Math.min(999, Math.max(-999, momDeltaPct)).toFixed(1)}%`}{' '}
-                vs last month
-              </span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
+        {momDeltaPct !== null && (
+          <div className="hero-delta-row">
+            <span
+              className={`status-chip ${
+                momDeltaPct > 0
+                  ? 'status-chip-ok'
+                  : momDeltaPct < 0
+                    ? 'status-chip-err'
+                    : 'status-chip-neutral'
+              }`}
+            >
+              {momDeltaPct < 0 ? (
+                <TrendingDown size={14} strokeWidth={2.3} />
+              ) : (
+                <TrendingUp size={14} strokeWidth={2.3} />
+              )}
+              {privacy
+                ? '••%'
+                : `${momDeltaPct >= 0 ? '+' : ''}${Math.min(999, Math.max(-999, momDeltaPct)).toFixed(1)}%`}{' '}
+              <span style={{ fontWeight: 500, opacity: 0.85 }}>vs last month</span>
+            </span>
+          </div>
+        )}
+
         <div className="flow-tiles-3">
-          <div className="flow-tile flow-tile-in">
+          <div className="flow-tile">
             <div className="flow-tile-head">
-              <span className="flow-dot flow-dot-in" />
+              <span className="flow-icon-badge flow-icon-in" aria-hidden="true">
+                <Wallet size={14} strokeWidth={2.2} />
+              </span>
               <span>Income</span>
             </div>
             <div className="flow-tile-val">
@@ -395,19 +426,23 @@ export function DashboardPage({ data }: { data: AppData }) {
             </div>
           </div>
 
-          <div className="flow-tile flow-tile-exp">
+          <div className="flow-tile">
             <div className="flow-tile-head">
-              <span className="flow-dot flow-dot-exp" />
-              <span>Expense</span>
+              <span className="flow-icon-badge flow-icon-exp" aria-hidden="true">
+                {getCurrencySymbol()}
+              </span>
+              <span>Expenses</span>
             </div>
             <div className="flow-tile-val">
               {formatINR(selectedTotal.expense, { privacy })}
             </div>
           </div>
 
-          <div className="flow-tile flow-tile-inv">
+          <div className="flow-tile">
             <div className="flow-tile-head">
-              <span className="flow-dot flow-dot-inv" />
+              <span className="flow-icon-badge flow-icon-inv" aria-hidden="true">
+                <TrendingUp size={14} strokeWidth={2.3} />
+              </span>
               <span>Invested</span>
             </div>
             <div className="flow-tile-val">
@@ -417,13 +452,14 @@ export function DashboardPage({ data }: { data: AppData }) {
         </div>
 
         {isCurrentMonth && (
-          <div className="hero-safe-spend" aria-label="Safe spend">
+          <div className="hero-safe-spend" aria-label="Safe Spend">
             <div className="hero-safe-left">
               <div className="hero-safe-icon" aria-hidden="true">
-                <Wallet size={16} strokeWidth={2.2} />
+                <ShieldCheck size={24} strokeWidth={2.2} />
               </div>
+              <div className="hero-safe-divider" aria-hidden="true" />
               <div style={{ minWidth: 0 }}>
-                <div className="hero-safe-label">Safe spend</div>
+                <div className="hero-safe-label">Safe Spend</div>
                 <div className="hero-safe-sub">
                   {forecast.expectedIncome <= 0
                     ? 'Add income to estimate'
@@ -444,7 +480,7 @@ export function DashboardPage({ data }: { data: AppData }) {
                           ? 'var(--err)'
                           : forecast.level === 'tight'
                             ? 'var(--warn)'
-                            : 'var(--ok)',
+                            : '#15803d',
                     }
                   : undefined
               }
