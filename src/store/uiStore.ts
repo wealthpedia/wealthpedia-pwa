@@ -24,7 +24,6 @@ interface UIState {
   route: RouteId;
   lastTab: 'dashboard' | 'insights' | 'settings';
   selectedMonth: string;
-  drawerOpen: boolean;
   entryModalOpen: boolean;
   entryPrefill: EntryModalPrefill | null;
   skippedCheckInIds: string[];
@@ -32,7 +31,6 @@ interface UIState {
   setRoute: (route: RouteId) => void;
   goBack: () => void;
   setSelectedMonth: (month: string) => void;
-  setDrawerOpen: (open: boolean) => void;
   openAddEntry: (prefill?: EntryModalPrefill) => void;
   closeEntryModal: () => void;
   skipCheckIn: (txId: string) => void;
@@ -46,7 +44,6 @@ export const useUIStore = create<UIState>((set) => ({
   route: 'dashboard',
   lastTab: 'dashboard',
   selectedMonth: currentMonthISO(),
-  drawerOpen: false,
   entryModalOpen: false,
   entryPrefill: null,
   skippedCheckInIds: [],
@@ -57,19 +54,16 @@ export const useUIStore = create<UIState>((set) => ({
       lastTab: MAIN_TABS.has(route)
         ? (route as 'dashboard' | 'insights' | 'settings')
         : s.lastTab,
-      drawerOpen: false,
     }));
     if (typeof window !== 'undefined') window.scrollTo(0, 0);
   },
   goBack: () => {
     set((s) => ({
       route: s.lastTab,
-      drawerOpen: false,
     }));
     if (typeof window !== 'undefined') window.scrollTo(0, 0);
   },
   setSelectedMonth: (selectedMonth) => set({ selectedMonth }),
-  setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   openAddEntry: (prefill) =>
     set({ entryModalOpen: true, entryPrefill: prefill ?? null }),
   closeEntryModal: () => set({ entryModalOpen: false, entryPrefill: null }),
