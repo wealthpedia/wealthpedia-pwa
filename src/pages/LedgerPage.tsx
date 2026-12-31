@@ -4,7 +4,7 @@ import type { AppData } from './types';
 import type { Transaction, VerdictType } from '../types';
 import { db, ensureRefundCategory } from '../db';
 import { useUIStore } from '../store/uiStore';
-import { daysInMonth, formatDate, formatINR, formatINRShort, getCurrencyLocale } from '../lib/format';
+import { formatDate, formatINR, formatINRShort, getCurrencyLocale } from '../lib/format';
 import { buildQuickAddTemplates } from '../lib/ledger';
 
 const PAGE_SIZE = 100;
@@ -30,11 +30,11 @@ export function LedgerPage({ data }: { data: AppData }) {
     if (ledgerPrefill.category) {
       setFilterCat(ledgerPrefill.category);
     }
-    if (ledgerPrefill.month) {
-      const m = ledgerPrefill.month;
-      const dim = daysInMonth(m);
-      setDateFrom(`${m}-01`);
-      setDateTo(`${m}-${String(dim).padStart(2, '0')}`);
+    if (ledgerPrefill.dateFrom) {
+      setDateFrom(ledgerPrefill.dateFrom);
+    }
+    if (ledgerPrefill.dateTo) {
+      setDateTo(ledgerPrefill.dateTo);
     }
     setPage(0);
     clearLedgerPrefill();

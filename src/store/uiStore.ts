@@ -26,7 +26,7 @@ interface UIState {
   selectedMonth: string;
   entryModalOpen: boolean;
   entryPrefill: EntryModalPrefill | null;
-  ledgerPrefill: { category?: string; month?: string } | null;
+  ledgerPrefill: { category?: string; dateFrom?: string; dateTo?: string } | null;
   skippedCheckInIds: string[];
   toasts: ToastMessage[];
   setRoute: (route: RouteId) => void;
@@ -34,7 +34,7 @@ interface UIState {
   setSelectedMonth: (month: string) => void;
   openAddEntry: (prefill?: EntryModalPrefill) => void;
   closeEntryModal: () => void;
-  openLedger: (prefill?: { category?: string; month?: string }) => void;
+  openLedger: (prefill?: { category?: string; dateFrom?: string; dateTo?: string }) => void;
   clearLedgerPrefill: () => void;
   skipCheckIn: (txId: string) => void;
   pushToast: (msg: Omit<ToastMessage, 'id'>) => void;

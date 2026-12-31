@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import type { AppData } from './types';
 import { useUIStore } from '../store/uiStore';
-import { formatINR, formatINRShort, formatMonthShort } from '../lib/format';
+import { daysInMonth, formatINR, formatINRShort, formatMonthShort } from '../lib/format';
 import { computeAutoBudget } from '../lib/autoBudget';
 import { BudgetSummaryCard, OvershootBar } from '../components/BudgetSummaryCard';
 
@@ -422,7 +422,11 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
                         style={{ fontSize: 12, padding: '4px 10px' }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          openLedger({ category: item.categoryName });
+                          openLedger({
+                            category: item.categoryName,
+                            dateFrom: `${summary.referenceMonths[0]}-01`,
+                            dateTo: `${selectedMonth}-${String(daysInMonth(selectedMonth)).padStart(2, '0')}`,
+                          });
                         }}
                       >
                         View entries →
