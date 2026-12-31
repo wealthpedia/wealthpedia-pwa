@@ -422,7 +422,7 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
                         style={{ fontSize: 12, padding: '4px 10px' }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          openLedger({ category: item.categoryName, month: selectedMonth });
+                          openLedger({ category: item.categoryName });
                         }}
                       >
                         View entries →
