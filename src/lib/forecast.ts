@@ -6,6 +6,7 @@ import {
   median,
   round2,
 } from './format';
+import { computeExpectedAmount, nextDueDate } from './calendar';
 import {
   computeMonthlyTotals,
   getRecurringOutCategories,
@@ -73,27 +74,26 @@ export function computeCashFlowForecast(
       .reduce((s, tx) => s + tx.amount, 0)
   );
 
-  const catsInLast3 = new Set(
-    transactions
-      .filter((tx) => last3.includes(tx.date.slice(0, 7)))
-      .map((tx) => tx.categoryName)
-  );
-  const catsThisMonth = new Set(
-    transactions
-      .filter((tx) => tx.date.slice(0, 7) === month)
-      .map((tx) => tx.categoryName)
-  );
-
-  const pendingRecurringItems = calendarItems.filter(
-    (item) =>
-      item.kind === 'Out' &&
-      (item.repeat === 'Monthly' || item.repeat === 'Weekly') &&
-      catsInLast3.has(item.categoryName) &&
-      !catsThisMonth.has(item.categoryName)
-  );
-  const recurringStillDue = round2(
-    pendingRecurringItems.reduce((s, item) => s + item.amount, 0)
-  );
+  // Sum every pending (unposted) Money Calendar Out occurrence due on or before month end.
+  const monthEnd = `${month}-${String(totalDays).padStart(2, '0')}`;
+  const pendingRecurringItems: CalendarItem[] = [];
+  let recurringStillDue = 0;
+  for (const item of calendarItems) {
+    if (item.kind !== 'Out' || !item.dueDate) continue;
+    const expectedAmt = computeExpectedAmount(item, transactions);
+    let cursor: CalendarItem | null = item;
+    let count = 0;
+    let included = false;
+    while (cursor && cursor.dueDate <= monthEnd && count < 60) {
+      recurringStillDue += expectedAmt;
+      included = true;
+      count += 1;
+      const next = nextDueDate(cursor);
+      cursor = next ? { ...cursor, dueDate: next } : null;
+    }
+    if (included) pendingRecurringItems.push(item);
+  }
+  recurringStillDue = round2(recurringStillDue);
 
   const usualVariableLeft = round2(Math.max(0, usualMonthVariable - variableSoFar));
   const medianIncome = median(fullTotals.map((t) => t.income));
