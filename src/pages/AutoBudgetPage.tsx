@@ -18,7 +18,7 @@ import type { AppData } from './types';
 import { useUIStore } from '../store/uiStore';
 import { formatINR, formatINRShort, formatMonthShort } from '../lib/format';
 import { computeAutoBudget } from '../lib/autoBudget';
-import { BudgetSummaryCard } from '../components/BudgetSummaryCard';
+import { BudgetSummaryCard, OvershootBar } from '../components/BudgetSummaryCard';
 
 function getCategoryIcon(name: string, type: 'Expense' | 'Income') {
   const n = name.toLowerCase();
@@ -175,39 +175,40 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
             const iconFg = isExpense ? '#BF0715' : '#006E2D';
 
             let badgeText = 'No history';
-            let badgeBg = '#EAEEF3';
-            let badgeFg = '#3D484E';
-            let barColor = '#94A3B8';
+            let badgeBg = 'rgba(128,128,128,0.12)';
+            let badgeFg = 'var(--muted)';
+            let badgeBorder = 'rgba(128,128,128,0.2)';
 
             if (item.monthsUsed > 0) {
               if (isExpense) {
                 if (itemDiff === 0) {
                   badgeText = 'On budget';
-                  badgeBg = '#C6FFC8';
+                  badgeBg = 'rgba(0,110,45,0.12)';
                   badgeFg = '#006E2D';
-                  barColor = '#29B6E8';
+                  badgeBorder = 'rgba(0,110,45,0.24)';
                 } else if (itemDiff > 0) {
                   badgeText = `${formatINR(itemDiff, { privacy })} left`;
-                  badgeBg = '#C6FFC8';
-                  badgeFg = '#006E2D';
-                  barColor = '#29B6E8';
+                  badgeBg = 'rgba(41,182,232,0.12)';
+                  badgeFg = '#29B6E8';
+                  badgeBorder = 'rgba(41,182,232,0.25)';
                 } else {
                   badgeText = `${formatINR(Math.abs(itemDiff), { privacy })} over`;
-                  badgeBg = '#FFEDEA';
-                  badgeFg = '#BF0715';
-                  barColor = '#BF0715';
+                  badgeBg = 'rgba(217,45,32,0.10)';
+                  badgeFg = '#D92D20';
+                  badgeBorder = 'rgba(217,45,32,0.22)';
                 }
               } else {
                 if (itemDiff <= 0) {
                   badgeText = 'Target met';
-                  badgeBg = '#C6FFC8';
+                  badgeBg = 'rgba(0,110,45,0.12)';
                   badgeFg = '#006E2D';
+                  badgeBorder = 'rgba(0,110,45,0.24)';
                 } else {
                   badgeText = `${formatINR(itemDiff, { privacy })} to go`;
-                  badgeBg = '#EFF4F8';
-                  badgeFg = '#006685';
+                  badgeBg = 'rgba(41,182,232,0.12)';
+                  badgeFg = '#29B6E8';
+                  badgeBorder = 'rgba(41,182,232,0.25)';
                 }
-                barColor = '#006E2D';
               }
             }
 
@@ -290,6 +291,7 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
                       fontWeight: 600,
                       background: badgeBg,
                       color: badgeFg,
+                      border: `1px solid ${badgeBorder}`,
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
                     }}
@@ -299,25 +301,13 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
                 </div>
 
                 {item.monthsUsed > 0 && (
-                  <div
-                    style={{
-                      height: 8,
-                      width: '100%',
-                      borderRadius: 9999,
-                      background: '#EAEEF3',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div
-                      style={{
-                        height: '100%',
-                        width: `${Math.min(100, Math.max(0, itemPct)).toFixed(1)}%`,
-                        borderRadius: 9999,
-                        background: barColor,
-                        transition: 'width 200ms ease-out',
-                      }}
-                    />
-                  </div>
+                  <OvershootBar
+                    pct={itemPct}
+                    isExpense={isExpense}
+                    isOver={isExpense && itemDiff < 0}
+                    height={8}
+                    showLabel
+                  />
                 )}
 
                 {isOpen && (

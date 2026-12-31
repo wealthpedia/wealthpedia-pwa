@@ -1,6 +1,101 @@
 import { ChevronRight } from 'lucide-react';
 import { formatINR } from '../lib/format';
 
+interface OvershootBarProps {
+  pct: number;
+  isExpense: boolean;
+  isOver: boolean;
+  height?: number;
+  showLabel?: boolean;
+}
+
+export function OvershootBar({
+  pct,
+  isExpense,
+  isOver,
+  height = 12,
+  showLabel = true,
+}: OvershootBarProps) {
+  const scaleMax = isOver ? Math.max(120, Math.ceil(pct / 10) * 10) : 100;
+  const baseWidth = isOver
+    ? (100 / scaleMax) * 100
+    : Math.min(100, Math.max(0, (pct / scaleMax) * 100));
+  const overWidth = isOver ? Math.max(0, ((pct - 100) / scaleMax) * 100) : 0;
+  const tickLeft = (100 / scaleMax) * 100;
+  const baseBarColor = isExpense ? '#29B6E8' : '#006E2D';
+  const topPad = isOver && showLabel ? 16 : isOver ? 4 : 2;
+
+  return (
+    <div style={{ position: 'relative', paddingTop: topPad, paddingBottom: isOver ? 4 : 2 }}>
+      {isOver && showLabel && (
+        <span
+          className="num"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: `${tickLeft}%`,
+            transform: 'translateX(-50%)',
+            fontSize: 10.5,
+            fontWeight: 600,
+            color: 'var(--muted)',
+            lineHeight: 1,
+          }}
+        >
+          100%
+        </span>
+      )}
+      <div
+        style={{
+          position: 'relative',
+          height,
+          width: '100%',
+          borderRadius: 9999,
+          background: 'rgba(128,128,128,0.14)',
+          overflow: 'hidden',
+          display: 'flex',
+        }}
+      >
+        <div
+          style={{
+            height: '100%',
+            width: `${baseWidth.toFixed(2)}%`,
+            background: baseBarColor,
+            borderRadius: isOver ? '9999px 0 0 9999px' : 9999,
+            transition: 'width 220ms ease-out',
+          }}
+        />
+        {isOver && (
+          <div
+            style={{
+              height: '100%',
+              width: `${overWidth.toFixed(2)}%`,
+              background: '#D92D20',
+              borderRadius: '0 9999px 9999px 0',
+              transition: 'width 220ms ease-out',
+            }}
+          />
+        )}
+      </div>
+      {isOver && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            top: topPad - 3,
+            bottom: 1,
+            left: `${tickLeft}%`,
+            width: 2,
+            borderRadius: 9999,
+            background: 'var(--ink, #111827)',
+            opacity: 0.72,
+            transform: 'translateX(-50%)',
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 interface BudgetSummaryCardProps {
   title?: string;
   isExpense?: boolean;
