@@ -65,52 +65,12 @@ export function AppShell({ windowMonths, children }: AppShellProps) {
     }
   };
 
-  if (route === 'categories' || route === 'calendar') {
-    return (
-      <div className="app-root">
-        <main className="cat-page-shell">{children}</main>
-        {toasts.length > 0 && (
-          <div className="toast-stack" role="status" aria-live="polite">
-            {toasts.map((t) => (
-              <div key={t.id} className="toast">
-                <span>{t.text}</span>
-                <div className="row-wrap" style={{ gap: 6 }}>
-                  {t.undoAction && (
-                    <button
-                      className="btn btn-sm"
-                      style={{
-                        background: 'rgba(255,255,255,0.14)',
-                        color: '#fff',
-                        borderColor: 'rgba(255,255,255,0.2)',
-                      }}
-                      onClick={async () => {
-                        await t.undoAction?.();
-                        dismissToast(t.id);
-                      }}
-                    >
-                      <Undo2 size={14} /> Undo
-                    </button>
-                  )}
-                  <button
-                    className="icon-btn"
-                    style={{ width: 32, height: 32, color: '#fff' }}
-                    aria-label="Dismiss message"
-                    onClick={() => dismissToast(t.id)}
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
+  const isCustomHeaderRoute = route === 'categories' || route === 'calendar';
+  const hideTopBar = route === 'settings' || route === 'insights' || isCustomHeaderRoute;
 
   return (
     <div className="app-root">
-      {route !== 'settings' && route !== 'insights' && (
+      {!hideTopBar && (
         <header className={`topbar ${isMainTab ? 'topbar-clean' : 'topbar-sub'}`}>
           <div className="topbar-inner">
             {isMainTab ? (
@@ -171,7 +131,7 @@ export function AppShell({ windowMonths, children }: AppShellProps) {
         </header>
       )}
 
-      <main className="page-shell">{children}</main>
+      <main className={isCustomHeaderRoute ? 'cat-page-shell' : 'page-shell'}>{children}</main>
 
       {(route === 'dashboard' || route === 'ledger') && (
         <button
