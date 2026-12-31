@@ -165,7 +165,6 @@ function normalizeForImport(table: string, rows: Record<string, unknown>[]): Rec
     if (table === 'settings') {
       if (out.dailyLine === null) out.dailyLine = 'auto';
       out.roundUpEnabled = Boolean(out.roundUpEnabled);
-      out.appLockEnabled = Boolean(out.appLockEnabled);
       out.privacyMode = Boolean(out.privacyMode);
       out.onboardingDone = Boolean(out.onboardingDone);
       for (const k of ['leaksIgnoredCategories']) {
@@ -307,7 +306,7 @@ export async function exportJsonBackup(passphrase?: string): Promise<string> {
     file,
     isEnc ? 'Wealthpedia Encrypted Backup' : 'Wealthpedia Backup'
   );
-  await updateSettings({ lastBackupAt: Date.now(), backupBannerDismissedAt: null });
+  await updateSettings({ lastBackupAt: Date.now() });
   return filename;
 }
 

@@ -547,6 +547,12 @@ export function DashboardPage({ data }: { data: AppData }) {
                   <span className="hero-safe-unit">/day</span>
                 </>
               )}
+              <ChevronRight
+                size={18}
+                strokeWidth={2.4}
+                aria-hidden="true"
+                style={{ color: 'var(--accent)', flexShrink: 0, marginLeft: 2 }}
+              />
             </div>
           </button>
         )}

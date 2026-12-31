@@ -45,6 +45,10 @@ export class WealthpediaDB extends Dexie {
       jarItems: null,
       weeklyReviews: null,
     });
+    // Drop deprecated savings goals store for existing users.
+    this.version(3).stores({
+      goals: null,
+    });
   }
 }
 
@@ -64,20 +68,13 @@ export function makeDefaultSettings(): AppSettings {
     roundUpCategory: 'PPF Account',
     roundUpSinceMonth: null,
     theme: 'system',
-    appLockEnabled: false,
-    appLockPinHash: null,
-    biometricsEnabled: false,
-    unlockMethod: 'pin',
-    weeklyHealthSummaryEnabled: false,
     moneyCalendarAlertsEnabled: false,
     dailyEntryReminderEnabled: false,
     dailyEntryReminderTime: '20:00',
-    autoBackupEnabled: false,
     privacyMode: false,
     leaksThreshold: 200,
     leaksIgnoredCategories: [],
     lastBackupAt: null,
-    backupBannerDismissedAt: null,
     onboardingDone: false,
   };
 }

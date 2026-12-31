@@ -110,7 +110,7 @@ export function BackupPage({ data }: { data: AppData }) {
     const { file, title, kb } = readyFile;
     const result = await shareFileOrDownload(file, title);
     if (result === 'cancelled') return;
-    await updateSettings({ lastBackupAt: Date.now(), backupBannerDismissedAt: null });
+    await updateSettings({ lastBackupAt: Date.now() });
     setJustBackedUp(true);
     setDoneMsg(
       result === 'shared'
@@ -127,7 +127,7 @@ export function BackupPage({ data }: { data: AppData }) {
     if (!readyFile) return;
     const { file, kb } = readyFile;
     downloadBlob(file, file.name);
-    await updateSettings({ lastBackupAt: Date.now(), backupBannerDismissedAt: null });
+    await updateSettings({ lastBackupAt: Date.now() });
     setJustBackedUp(true);
     setDoneMsg(`Downloaded ${file.name} (${kb} KB) to your Downloads folder.`);
     pushToast({ text: `Downloaded ${file.name}`, tone: 'ok' });

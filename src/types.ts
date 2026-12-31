@@ -106,20 +106,13 @@ export interface AppSettings extends BaseRecord {
   roundUpCategory: string;
   roundUpSinceMonth: string | null;
   theme: ThemePreference;
-  appLockEnabled: boolean;
-  appLockPinHash: string | null;
-  biometricsEnabled?: boolean;
-  unlockMethod?: 'pin' | 'password';
-  weeklyHealthSummaryEnabled?: boolean;
   moneyCalendarAlertsEnabled?: boolean;
   dailyEntryReminderEnabled?: boolean;
   dailyEntryReminderTime?: string;
-  autoBackupEnabled?: boolean;
   privacyMode: boolean;
   leaksThreshold: number;
   leaksIgnoredCategories: string[];
   lastBackupAt: number | null;
-  backupBannerDismissedAt: number | null;
   onboardingDone: boolean;
 }
 

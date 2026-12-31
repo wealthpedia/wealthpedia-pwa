@@ -19,7 +19,6 @@ describe('Cross-compatible AES-256-GCM Encrypted Backups', () => {
             id: 'default',
             dailyLine: null,
             roundUpEnabled: 1,
-            appLockEnabled: 0,
             privacyMode: 0,
             onboardingDone: 1,
             leaksIgnoredCategories: 'Travel||Gifts',
