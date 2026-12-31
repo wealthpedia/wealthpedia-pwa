@@ -184,36 +184,9 @@ export function BudgetSummaryCard({
   const cardInner = (
     <>
       <div className="row-between" style={{ alignItems: 'center', gap: 8 }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            minWidth: 0,
-          }}
-        >
-          {onClick && (
-            <span
-              aria-hidden="true"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 24,
-                height: 24,
-                borderRadius: 9999,
-                background: 'rgba(41,182,232,0.12)',
-                color: '#29B6E8',
-                flexShrink: 0,
-              }}
-            >
-              <ChevronRight size={15} strokeWidth={2.4} />
-            </span>
-          )}
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-            {resolvedTitle}
-          </span>
-        </div>
+        <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+          {resolvedTitle}
+        </span>
         <span
           style={{
             fontSize: 11.5,
@@ -385,13 +358,26 @@ export function BudgetSummaryCard({
           borderRadius: 16,
           padding: 16,
           display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
+          alignItems: 'center',
+          gap: 12,
           cursor: 'pointer',
           color: 'inherit',
         }}
       >
-        {cardInner}
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          {cardInner}
+        </div>
+        <span className="dash-score-chevron" aria-hidden="true">
+          <ChevronRight size={22} strokeWidth={2.4} />
+        </span>
       </button>
     );
   }
