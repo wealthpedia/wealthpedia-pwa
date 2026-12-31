@@ -46,6 +46,7 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
   const privacy = settings.privacyMode;
 
   const [tab, setTab] = useState<'Income' | 'Expense'>('Expense');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'alert' | 'ok'>('all');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const summary = useMemo(
@@ -55,6 +56,40 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
 
   const isExpense = tab === 'Expense';
   const items = isExpense ? summary.expenses : summary.incomes;
+  const isItemAlert = (it: typeof items[number]) => {
+    if (it.monthsUsed <= 0) return false;
+    const d = Math.round(it.budget) - Math.round(it.actual);
+    return isExpense ? d < 0 : d > 0;
+  };
+  const isItemOk = (it: typeof items[number]) => {
+    if (it.monthsUsed <= 0) return false;
+    const d = Math.round(it.budget) - Math.round(it.actual);
+    return isExpense ? d >= 0 : d <= 0;
+  };
+  const alertCount = items.filter(isItemAlert).length;
+  const okCount = items.filter(isItemOk).length;
+  const visibleItems = useMemo(() => {
+    const filtered =
+      statusFilter === 'alert'
+        ? items.filter(isItemAlert)
+        : statusFilter === 'ok'
+          ? items.filter(isItemOk)
+          : items;
+    return [...filtered].sort((a, b) => {
+      const aAlert = isItemAlert(a) ? 0 : a.monthsUsed > 0 ? 1 : 2;
+      const bAlert = isItemAlert(b) ? 0 : b.monthsUsed > 0 ? 1 : 2;
+      if (aAlert !== bAlert) return aAlert - bAlert;
+      if (aAlert === 0) {
+        const aGap = Math.abs(Math.round(a.actual) - Math.round(a.budget));
+        const bGap = Math.abs(Math.round(b.actual) - Math.round(b.budget));
+        if (aGap !== bGap) return bGap - aGap;
+      }
+      const aPct = a.pctUsed ?? 0;
+      const bPct = b.pctUsed ?? 0;
+      if (aPct !== bPct) return bPct - aPct;
+      return b.actual - a.actual;
+    });
+  }, [items, statusFilter, isExpense]);
   const totalActual = isExpense ? summary.totalExpenseActual : summary.totalIncomeActual;
   const budgetedActual = isExpense
     ? summary.totalExpenseBudgetedActual
@@ -157,14 +192,62 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
         />
       </section>
 
-      {/* Per-Category Budget Cards (exact budget.html layout + expandable 6-mo chips) */}
+      {/* Compact filter pills (over-budget categories sorted to top automatically) */}
+      {items.length > 0 && (
+        <div
+          role="group"
+          aria-label="Filter categories by status"
+          style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+        >
+          {(
+            [
+              { id: 'all', label: `All (${items.length})` },
+              {
+                id: 'alert',
+                label: isExpense ? `Over (${alertCount})` : `To go (${alertCount})`,
+              },
+              {
+                id: 'ok',
+                label: isExpense ? `On track (${okCount})` : `Met (${okCount})`,
+              },
+            ] as const
+          ).map((f) => {
+            const active = statusFilter === f.id;
+            const activeColor = f.id === 'alert' && isExpense ? '#D92D20' : '#29B6E8';
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setStatusFilter(f.id)}
+                style={{
+                  border: `1px solid ${active ? activeColor : 'var(--border)'}`,
+                  borderRadius: 9999,
+                  padding: '5px 12px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  background: active ? activeColor : 'transparent',
+                  color: active ? (f.id === 'alert' && isExpense ? '#fff' : '#001F2A') : 'var(--muted)',
+                  cursor: 'pointer',
+                  transition: 'all 120ms ease-out',
+                }}
+              >
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Per-Category Budget Cards (sorted over-budget first + expandable 6-mo chips) */}
       <section aria-label="Category budgets" className="stack" style={{ gap: 10 }}>
-        {items.length === 0 ? (
+        {visibleItems.length === 0 ? (
           <div className="card empty-state" style={{ padding: '24px 16px' }}>
-            No {tab.toLowerCase()} transactions recorded yet.
+            {items.length === 0
+              ? `No ${tab.toLowerCase()} transactions recorded yet.`
+              : `No categories match this filter.`}
           </div>
         ) : (
-          items.map((item) => {
+          visibleItems.map((item) => {
             const key = `${item.type}:${item.categoryName}`;
             const isOpen = expanded.has(key);
             const Icon = getCategoryIcon(item.categoryName, item.type);

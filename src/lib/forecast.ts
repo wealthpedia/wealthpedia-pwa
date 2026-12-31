@@ -196,12 +196,19 @@ export function computeSpendingAlerts(
     }
   }
 
+  let totalMonthSpend = 0;
+  for (const v of monthSpend.values()) totalMonthSpend += v;
+
   const alerts: SpendingAlert[] = [];
   for (const [categoryName, rawAmt] of monthSpend) {
     const amount = round2(rawAmt);
     const usual = round2((histSpend.get(categoryName) ?? 0) / historyMonths.length);
     const diff = round2(amount - usual);
-    if (diff >= 2000 && (usual === 0 || amount >= 1.5 * usual)) {
+    const isSignificantSpike =
+      usual > 0
+        ? amount >= 1.5 * usual
+        : totalMonthSpend > 0 && amount >= 0.05 * totalMonthSpend;
+    if (diff > 0 && isSignificantSpike) {
       alerts.push({
         categoryName,
         amount,

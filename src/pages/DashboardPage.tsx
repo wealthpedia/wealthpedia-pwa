@@ -89,6 +89,7 @@ export function DashboardPage({ data }: { data: AppData }) {
   const [confirmDue, setConfirmDue] = useState<CalendarItemView | null>(null);
   const [confirmAmount, setConfirmAmount] = useState('');
   const [confirmDate, setConfirmDate] = useState('');
+  const [showSafeBreakdown, setShowSafeBreakdown] = useState(false);
 
   const monthlyTotals = useMemo(
     () =>
@@ -490,7 +491,13 @@ export function DashboardPage({ data }: { data: AppData }) {
         </div>
 
         {isCurrentMonth && (
-          <div className="hero-safe-spend" aria-label="Safe Spend">
+          <button
+            type="button"
+            className="hero-safe-spend"
+            aria-label="Safe Spend — tap for breakdown"
+            onClick={() => setShowSafeBreakdown(true)}
+            style={{ width: '100%', textAlign: 'left', border: 'none', cursor: 'pointer' }}
+          >
             <div className="hero-safe-left">
               <div className="hero-safe-icon" aria-hidden="true">
                 <ShieldCheck size={24} strokeWidth={2.2} />
@@ -541,7 +548,7 @@ export function DashboardPage({ data }: { data: AppData }) {
                 </>
               )}
             </div>
-          </div>
+          </button>
         )}
       </section>
 
@@ -1092,6 +1099,124 @@ export function DashboardPage({ data }: { data: AppData }) {
           </div>
         </div>
       )}
+
+      {showSafeBreakdown && (() => {
+        const plannedInvestLeft = Math.max(
+          0,
+          forecast.expectedInvest - forecast.currentInvestment
+        );
+        return (
+          <div
+            className="modal-backdrop"
+            onClick={(e) => e.target === e.currentTarget && setShowSafeBreakdown(false)}
+          >
+            <div className="modal" role="dialog" aria-modal="true" aria-label="Safe Spend breakdown">
+              <div className="modal-header">
+                <h2 className="modal-title">Safe Spend breakdown</h2>
+                <button
+                  type="button"
+                  className="icon-btn surface"
+                  aria-label="Close"
+                  onClick={() => setShowSafeBreakdown(false)}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <div className="stack" style={{ gap: 10 }}>
+                <div className="row-between" style={{ fontSize: 13.5 }}>
+                  <span className="text-muted">Expected income</span>
+                  <strong className="num">{formatINR(forecast.expectedIncome, { privacy })}</strong>
+                </div>
+                <div className="row-between" style={{ fontSize: 13.5 }}>
+                  <span className="text-muted">− Spent so far</span>
+                  <span className="num">{formatINR(forecast.currentExpense, { privacy })}</span>
+                </div>
+                <div className="row-between" style={{ fontSize: 13.5 }}>
+                  <span className="text-muted">− Invested so far</span>
+                  <span className="num">{formatINR(forecast.currentInvestment, { privacy })}</span>
+                </div>
+                <div className="row-between" style={{ fontSize: 13.5 }}>
+                  <span className="text-muted">
+                    − Scheduled bills left
+                    {forecast.pendingRecurringItems.length > 0
+                      ? ` (${forecast.pendingRecurringItems.length})`
+                      : ''}
+                  </span>
+                  <span className="num">{formatINR(forecast.recurringStillDue, { privacy })}</span>
+                </div>
+                {plannedInvestLeft > 0 && (
+                  <div className="row-between" style={{ fontSize: 13.5 }}>
+                    <span className="text-muted">− Planned investing left</span>
+                    <span className="num">{formatINR(plannedInvestLeft, { privacy })}</span>
+                  </div>
+                )}
+                {forecast.pendingRecurringItems.length > 0 && (
+                  <div
+                    style={{
+                      fontSize: 11.5,
+                      color: 'var(--muted)',
+                      padding: '8px 10px',
+                      borderRadius: 10,
+                      background: 'rgba(128,128,128,0.08)',
+                    }}
+                  >
+                    Pending:{' '}
+                    {forecast.pendingRecurringItems.map((it) => it.name).join(', ')}
+                  </div>
+                )}
+                <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }} className="stack-sm">
+                  <div className="row-between" style={{ fontSize: 14 }}>
+                    <strong>Safe remaining</strong>
+                    <strong className="num">{formatINR(forecast.safeRemaining, { privacy })}</strong>
+                  </div>
+                  <div className="row-between" style={{ fontSize: 13 }}>
+                    <span className="text-muted">Days remaining</span>
+                    <span className="num">{forecast.daysRemaining}</span>
+                  </div>
+                </div>
+                <div
+                  style={{
+                    borderTop: '1px solid var(--border)',
+                    paddingTop: 10,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <strong style={{ fontSize: 15 }}>
+                    {forecast.safePerDay === null ? 'Safe today' : 'Daily safe limit'}
+                  </strong>
+                  <strong
+                    className="num"
+                    style={{
+                      fontSize: 18,
+                      color:
+                        privacy
+                          ? 'inherit'
+                          : forecast.level === 'short'
+                            ? 'var(--err)'
+                            : forecast.level === 'tight'
+                              ? 'var(--warn)'
+                              : '#15803d',
+                    }}
+                  >
+                    {formatINR(forecast.safePerDay ?? forecast.safeRemaining, { privacy })}
+                  </strong>
+                </div>
+                <div className="modal-footer" style={{ paddingTop: 4 }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setShowSafeBreakdown(false)}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
