@@ -18,6 +18,7 @@ import type { AppData } from './types';
 import { useUIStore } from '../store/uiStore';
 import { formatINR, formatINRShort, formatMonthShort } from '../lib/format';
 import { computeAutoBudget } from '../lib/autoBudget';
+import { BudgetSummaryCard } from '../components/BudgetSummaryCard';
 
 function getCategoryIcon(name: string, type: 'Expense' | 'Income') {
   const n = name.toLowerCase();
@@ -67,7 +68,6 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
   const hasBudget = totalTarget > 0;
   const displayTarget = Math.round(totalTarget);
   const displayActual = Math.round(hasBudget ? budgetedActual : totalActual);
-  const diff = displayTarget - displayActual;
   const pct = hasBudget ? (budgetedActual / totalTarget) * 100 : 0;
   const rangeLabel = `${formatMonthShort(summary.referenceMonths[0])} – ${formatMonthShort(summary.referenceMonths[5])}`;
 
@@ -79,28 +79,6 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
       return next;
     });
   };
-
-  const summaryPill = () => {
-    if (!hasBudget) {
-      return { text: 'No history', bg: 'var(--bg-subtle, #EAEEF3)', fg: 'var(--muted)' };
-    }
-    if (isExpense) {
-      if (diff === 0) return { text: 'On budget', bg: '#C6FFC8', fg: '#006E2D' };
-      return diff > 0
-        ? { text: `${formatINR(diff, { privacy })} left`, bg: '#C6FFC8', fg: '#006E2D' }
-        : { text: `${formatINR(Math.abs(diff), { privacy })} over`, bg: '#FFEDEA', fg: '#BF0715' };
-    }
-    return diff <= 0
-      ? { text: 'Target met', bg: '#C6FFC8', fg: '#006E2D' }
-      : { text: `${formatINR(diff, { privacy })} to go`, bg: '#EFF4F8', fg: '#006685' };
-  };
-
-  const pill = summaryPill();
-  const summaryBarColor = isExpense
-    ? diff >= 0
-      ? '#29B6E8'
-      : '#BF0715'
-    : '#006E2D';
 
   return (
     <div className="stack" style={{ gap: 14 }}>
@@ -157,100 +135,26 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
         })}
       </div>
 
-      {/* Overall Budget Summary Card (exact budget.html layout) */}
+      {/* Overall Budget Summary Card (Option A · Two-tone overshoot bar) */}
       <section aria-label="Budget summary">
-        <article
-          className="card"
-          style={{
-            borderRadius: 16,
-            padding: 16,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-          }}
-        >
-          <div className="row-between" style={{ alignItems: 'center', gap: 10 }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)' }}>
-                {!hasBudget
-                  ? 'No prior history yet'
-                  : `${isExpense ? 'Spent of ' : 'Earned of '}${formatINR(displayTarget, { privacy })}${isExpense ? ' budget' : ' target'}`}
-              </div>
-              <div
-                className="num"
-                style={{
-                  fontSize: 22,
-                  fontWeight: 700,
-                  letterSpacing: '-0.2px',
-                  marginTop: 2,
-                }}
-              >
-                {formatINR(displayActual, { privacy })}
-              </div>
-            </div>
-            <span
-              className="num"
-              style={{
-                borderRadius: 9999,
-                padding: '5px 10px',
-                fontSize: 12,
-                fontWeight: 600,
-                background: pill.bg,
-                color: pill.fg,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {pill.text}
-            </span>
-          </div>
-
-          <div
-            style={{
-              height: 10,
-              width: '100%',
-              borderRadius: 9999,
-              background: '#EAEEF3',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                height: '100%',
-                width: `${Math.min(100, Math.max(0, pct)).toFixed(1)}%`,
-                borderRadius: 9999,
-                background: summaryBarColor,
-                transition: 'width 200ms ease-out',
-              }}
-            />
-          </div>
-
-          <div className="row-between" style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)' }}>
-            <span className="num">
-              {pct.toFixed(1)}%{isExpense ? ' used' : ' reached'}
-            </span>
-            <span>
-              {unbudgetedCount > 0
-                ? `${budgetedCount} budgeted · ${unbudgetedCount} new`
-                : `${items.length} ${items.length === 1 ? 'category' : 'categories'}`}
-            </span>
-          </div>
-
-          {hasBudget && unbudgetedActual > 0 && (
-            <div
-              className="num"
-              style={{
-                fontSize: 11.5,
-                color: 'var(--muted)',
-                paddingTop: 6,
-                borderTop: '1px solid var(--border)',
-              }}
-            >
-              Total incl. new {unbudgetedCount === 1 ? 'category' : 'categories'}:{' '}
-              <strong>{formatINR(Math.round(totalActual), { privacy })}</strong> (+
-              {formatINR(Math.round(unbudgetedActual), { privacy })} with no prior history)
-            </div>
-          )}
-        </article>
+        <BudgetSummaryCard
+          isExpense={isExpense}
+          hasBudget={hasBudget}
+          displayTarget={displayTarget}
+          displayActual={displayActual}
+          pct={pct}
+          categoriesLabel={
+            unbudgetedCount > 0
+              ? `${budgetedCount} budgeted · ${unbudgetedCount} new`
+              : `${items.length} ${items.length === 1 ? 'category' : 'categories'}`
+          }
+          privacy={privacy}
+          footerNote={
+            hasBudget && unbudgetedActual > 0
+              ? `Total incl. new ${unbudgetedCount === 1 ? 'category' : 'categories'}: ${formatINR(Math.round(totalActual), { privacy })} (+${formatINR(Math.round(unbudgetedActual), { privacy })} with no prior history)`
+              : undefined
+          }
+        />
       </section>
 
       {/* Per-Category Budget Cards (exact budget.html layout + expandable 6-mo chips) */}

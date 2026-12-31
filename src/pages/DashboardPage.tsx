@@ -44,6 +44,8 @@ import { getPendingCheckInItems } from '../lib/worth';
 import { computeRoundUpHistory } from '../lib/roundup';
 import { evaluatePromise, getPromisePenaltyPrefix } from '../lib/promises';
 import { getCalendarItemsDueTomorrow, isDailyReminderDue } from '../lib/notifications';
+import { computeAutoBudget } from '../lib/autoBudget';
+import { BudgetSummaryCard } from '../components/BudgetSummaryCard';
 
 function txKindClass(tx: Transaction): 'exp' | 'inc' | 'inv' {
   if (tx.type === 'Income') return 'inc';
@@ -152,6 +154,11 @@ export function DashboardPage({ data }: { data: AppData }) {
   const forecast = useMemo(
     () => computeCashFlowForecast(transactions, calendarItems, today),
     [transactions, calendarItems, today]
+  );
+
+  const budgetSummary = useMemo(
+    () => computeAutoBudget(selectedMonth, transactions, currentMonth, today),
+    [selectedMonth, transactions, currentMonth, today]
   );
 
   const catByName = useMemo(
@@ -720,6 +727,37 @@ export function DashboardPage({ data }: { data: AppData }) {
               <ChevronRight size={22} strokeWidth={2.4} />
             </span>
           </button>
+        );
+      })()}
+
+      {/* 2b. Monthly Budget Summary Card (Option A · Two-tone overshoot bar) */}
+      {(() => {
+        const expItems = budgetSummary.expenses;
+        const hasBudget = budgetSummary.totalExpenseBudget > 0;
+        const displayTarget = Math.round(budgetSummary.totalExpenseBudget);
+        const displayActual = Math.round(
+          hasBudget ? budgetSummary.totalExpenseBudgetedActual : budgetSummary.totalExpenseActual
+        );
+        const pct = hasBudget
+          ? (budgetSummary.totalExpenseBudgetedActual / budgetSummary.totalExpenseBudget) * 100
+          : 0;
+        const budgetedCount = expItems.filter((it) => it.monthsUsed > 0).length;
+        const unbudgetedCount = expItems.length - budgetedCount;
+        const categoriesLabel =
+          unbudgetedCount > 0
+            ? `${budgetedCount} budgeted · ${unbudgetedCount} new`
+            : `${expItems.length} ${expItems.length === 1 ? 'category' : 'categories'}`;
+        return (
+          <BudgetSummaryCard
+            isExpense
+            hasBudget={hasBudget}
+            displayTarget={displayTarget}
+            displayActual={displayActual}
+            pct={pct}
+            categoriesLabel={categoriesLabel}
+            privacy={privacy}
+            onClick={() => setRoute('auto-budget')}
+          />
         );
       })()}
 
