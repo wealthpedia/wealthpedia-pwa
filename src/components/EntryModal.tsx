@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Calculator,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -13,6 +14,7 @@ import {
 import type { AppSettings, Category, Transaction } from '../types';
 import { addTransaction, db } from '../db';
 import { useUIStore } from '../store/uiStore';
+import { CalculatorSheet } from './CalculatorSheet';
 import {
   formatINR,
   formatINRShort,
@@ -63,6 +65,9 @@ export function EntryModal({
 
   // Full-screen "Add category" page state
   const [addCatOpen, setAddCatOpen] = useState(false);
+
+  // Bottom-sheet calculator state
+  const [calcOpen, setCalcOpen] = useState(false);
 
   const amountRef = useRef<HTMLInputElement>(null);
   const catWrapRef = useRef<HTMLDivElement>(null);
@@ -319,7 +324,7 @@ export function EntryModal({
             handleSave(false);
           }}
         >
-          {/* Amount Field + Repeat Icon Button */}
+          {/* Amount Field + Calculator Icon Button */}
           <div className="record-amount-row">
             <div className="record-amount-wrap">
               <span className="record-currency-prefix" aria-hidden="true">
@@ -344,21 +349,16 @@ export function EntryModal({
                 required
               />
             </div>
-            {!editing && (
-              <button
-                type="button"
-                id="toggle-repeat-btn"
-                className="record-repeat-btn"
-                aria-label="Open Money Calendar to add scheduled entry"
-                title="Add scheduled entry in Money Calendar"
-                onClick={() => {
-                  closeEntryModal();
-                  setRoute('calendar');
-                }}
-              >
-                <Repeat size={19} />
-              </button>
-            )}
+            <button
+              type="button"
+              id="open-calc-btn"
+              className="record-repeat-btn"
+              aria-label="Open calculator"
+              title="Open calculator"
+              onClick={() => setCalcOpen(true)}
+            >
+              <Calculator size={19} />
+            </button>
           </div>
 
           {/* Description Input (directly after Amount) */}
@@ -549,17 +549,34 @@ export function EntryModal({
             </div>
           </div>
 
-          {/* Date Picker Input */}
-          <div style={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
-            <input
-              id="entry-date"
-              className="record-input num"
-              type="date"
-              aria-label="Date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
+          {/* Date Picker Input + Repeat Icon Button */}
+          <div className="record-amount-row">
+            <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+              <input
+                id="entry-date"
+                className="record-input num"
+                type="date"
+                aria-label="Date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </div>
+            {!editing && (
+              <button
+                type="button"
+                id="toggle-repeat-btn"
+                className="record-repeat-btn"
+                aria-label="Open Money Calendar to add scheduled entry"
+                title="Add scheduled entry in Money Calendar"
+                onClick={() => {
+                  closeEntryModal();
+                  setRoute('calendar');
+                }}
+              >
+                <Repeat size={19} />
+              </button>
+            )}
           </div>
 
           {error && (
@@ -621,6 +638,19 @@ export function EntryModal({
             setCatOpen(false);
             setCatQuery('');
             setError(null);
+          }}
+        />
+      )}
+
+      {/* Bottom-sheet Calculator */}
+      {calcOpen && (
+        <CalculatorSheet
+          initialValue={amount}
+          onCancel={() => setCalcOpen(false)}
+          onDone={(val) => {
+            setAmount(val);
+            setSavedBanner(null);
+            setCalcOpen(false);
           }}
         />
       )}
