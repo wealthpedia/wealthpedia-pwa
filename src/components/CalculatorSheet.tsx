@@ -170,38 +170,56 @@ export function CalculatorSheet({
     }
   };
 
-  const numBtnStyle: React.CSSProperties = {
-    height: 64,
-    border: 'none',
-    background: 'var(--card)',
+  const baseBtnStyle: React.CSSProperties = {
+    height: 54,
+    borderRadius: 14,
+    border: '1px solid var(--border)',
+    background: 'var(--surface)',
     color: 'var(--ink)',
-    fontSize: 22,
-    fontWeight: 500,
+    fontSize: 20,
+    fontWeight: 600,
     cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    transition: 'transform 80ms ease, background 120ms ease',
   };
 
   const topBtnStyle: React.CSSProperties = {
-    ...numBtnStyle,
-    background: 'rgba(128,128,128,0.08)',
-    fontSize: 20,
-    fontWeight: 600,
+    ...baseBtnStyle,
+    background: 'var(--surface-2)',
+    color: 'var(--ink-2)',
+    fontSize: 17,
+    fontWeight: 700,
   };
 
   const opBtnStyle: React.CSSProperties = {
-    ...numBtnStyle,
-    background: '#11161c',
+    ...baseBtnStyle,
+    border: '1px solid transparent',
+    background: 'var(--accent-soft)',
+    color: 'var(--accent-strong)',
+    fontSize: 22,
+    fontWeight: 700,
+  };
+
+  const eqBtnStyle: React.CSSProperties = {
+    ...baseBtnStyle,
+    border: '1px solid transparent',
+    background: 'var(--accent-strong)',
     color: '#ffffff',
-    fontSize: 24,
-    fontWeight: 500,
+    fontSize: 22,
+    fontWeight: 700,
   };
 
   return (
     <div
       className="modal-backdrop"
-      style={{ alignItems: 'flex-end', padding: 0, zIndex: 1100 }}
+      style={{
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 16,
+        zIndex: 1100,
+      }}
       onClick={(e) => e.target === e.currentTarget && onCancel()}
     >
       <div
@@ -210,26 +228,25 @@ export function CalculatorSheet({
         aria-label="Calculator"
         style={{
           width: '100%',
-          maxWidth: 460,
-          margin: '0 auto',
-          background: 'var(--card)',
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
-          overflow: 'hidden',
-          boxShadow: '0 -10px 40px rgba(0,0,0,0.22)',
+          maxWidth: 360,
+          background: 'var(--surface)',
+          borderRadius: 22,
+          border: '1px solid var(--border)',
+          padding: 14,
+          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.24)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
         }}
       >
         {/* Top Cancel / Done bar */}
-        <div
-          className="row-between"
-          style={{ padding: '14px 16px 6px' }}
-        >
+        <div className="row-between">
           <button
             type="button"
             onClick={onCancel}
             style={{
               border: '1px solid var(--border)',
-              background: 'var(--card)',
+              background: 'var(--surface-2)',
               color: 'var(--ink)',
               borderRadius: 999,
               padding: '7px 16px',
@@ -240,13 +257,16 @@ export function CalculatorSheet({
           >
             Cancel
           </button>
+          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-2)' }}>
+            Calculator
+          </span>
           <button
             type="button"
             onClick={handleDone}
             style={{
-              border: '1px solid var(--border)',
-              background: 'var(--card)',
-              color: 'var(--ink)',
+              border: 'none',
+              background: 'var(--accent-strong)',
+              color: '#ffffff',
               borderRadius: 999,
               padding: '7px 18px',
               fontSize: 13.5,
@@ -261,19 +281,22 @@ export function CalculatorSheet({
         {/* Display */}
         <div
           style={{
-            padding: '18px 20px 16px',
+            background: 'var(--surface-2)',
+            border: '1px solid var(--border)',
+            borderRadius: 16,
+            padding: '14px 16px',
             textAlign: 'right',
-            minHeight: 96,
+            minHeight: 82,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'flex-end',
-            gap: 4,
+            gap: 2,
           }}
         >
           <div
             className="num"
             style={{
-              fontSize: expr.length > 14 ? 26 : 36,
+              fontSize: expr.length > 14 ? 22 : 30,
               fontWeight: 700,
               lineHeight: 1.15,
               color: 'var(--ink)',
@@ -285,9 +308,9 @@ export function CalculatorSheet({
           <div
             className="num"
             style={{
-              fontSize: 15,
+              fontSize: 13.5,
               color: 'var(--muted)',
-              minHeight: 20,
+              minHeight: 18,
             }}
           >
             {liveValue !== null ? liveValue.toLocaleString(undefined, { maximumFractionDigits: 2 }) : ''}
@@ -299,7 +322,7 @@ export function CalculatorSheet({
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-            borderTop: '1px solid var(--border)',
+            gap: 8,
           }}
         >
           <button type="button" style={topBtnStyle} onClick={() => setExpr('')}>C</button>
@@ -309,30 +332,30 @@ export function CalculatorSheet({
             style={topBtnStyle}
             onClick={() => setExpr((prev) => prev.slice(0, -1))}
           >
-            <ArrowLeft size={20} />
+            <ArrowLeft size={19} />
           </button>
           <button type="button" style={topBtnStyle} onClick={() => append('%')}>%</button>
           <button type="button" style={opBtnStyle} onClick={() => append('÷')}>÷</button>
 
-          <button type="button" style={numBtnStyle} onClick={() => append('7')}>7</button>
-          <button type="button" style={numBtnStyle} onClick={() => append('8')}>8</button>
-          <button type="button" style={numBtnStyle} onClick={() => append('9')}>9</button>
+          <button type="button" style={baseBtnStyle} onClick={() => append('7')}>7</button>
+          <button type="button" style={baseBtnStyle} onClick={() => append('8')}>8</button>
+          <button type="button" style={baseBtnStyle} onClick={() => append('9')}>9</button>
           <button type="button" style={opBtnStyle} onClick={() => append('×')}>×</button>
 
-          <button type="button" style={numBtnStyle} onClick={() => append('4')}>4</button>
-          <button type="button" style={numBtnStyle} onClick={() => append('5')}>5</button>
-          <button type="button" style={numBtnStyle} onClick={() => append('6')}>6</button>
+          <button type="button" style={baseBtnStyle} onClick={() => append('4')}>4</button>
+          <button type="button" style={baseBtnStyle} onClick={() => append('5')}>5</button>
+          <button type="button" style={baseBtnStyle} onClick={() => append('6')}>6</button>
           <button type="button" style={opBtnStyle} onClick={() => append('−')}>−</button>
 
-          <button type="button" style={numBtnStyle} onClick={() => append('1')}>1</button>
-          <button type="button" style={numBtnStyle} onClick={() => append('2')}>2</button>
-          <button type="button" style={numBtnStyle} onClick={() => append('3')}>3</button>
+          <button type="button" style={baseBtnStyle} onClick={() => append('1')}>1</button>
+          <button type="button" style={baseBtnStyle} onClick={() => append('2')}>2</button>
+          <button type="button" style={baseBtnStyle} onClick={() => append('3')}>3</button>
           <button type="button" style={opBtnStyle} onClick={() => append('+')}>+</button>
 
-          <div style={{ background: 'var(--card)' }} />
-          <button type="button" style={numBtnStyle} onClick={() => append('0')}>0</button>
-          <button type="button" style={numBtnStyle} onClick={() => append('.')}>.</button>
-          <button type="button" style={opBtnStyle} onClick={handleEquals}>=</button>
+          <div />
+          <button type="button" style={baseBtnStyle} onClick={() => append('0')}>0</button>
+          <button type="button" style={baseBtnStyle} onClick={() => append('.')}>.</button>
+          <button type="button" style={eqBtnStyle} onClick={handleEquals}>=</button>
         </div>
       </div>
     </div>
