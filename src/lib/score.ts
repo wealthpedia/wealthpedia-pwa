@@ -232,33 +232,15 @@ export function computeMoneyScore(
   const curExp = sumByType(transactions, month, 'Expense', maxDayOpt);
   const curInv = sumByType(transactions, month, 'Investment', maxDayOpt);
 
-  let weightedInc = 0;
-  let weightedExp = 0;
-  let weightedInv = 0;
-  let totalWeight = 0;
-  let windowLabel: string;
-
-  if (isCurrent && validPrev3.length > 0) {
-    for (const m of validPrev3) {
-      weightedInc += sumByType(transactions, m, 'Income');
-      weightedExp += sumByType(transactions, m, 'Expense');
-      weightedInv += sumByType(transactions, m, 'Investment');
-      totalWeight += 1;
-    }
-    if (curInc > 0 || curExp > 0 || curInv > 0) {
-      weightedInc += curInc * dayRatio;
-      weightedExp += curExp * dayRatio;
-      weightedInv += curInv * dayRatio;
-      totalWeight += dayRatio;
-    }
-    windowLabel = `Rolling ${validPrev3.length} completed mo + Day ${elapsedDays}/${totalDays}`;
-  } else {
-    weightedInc = curInc;
-    weightedExp = curExp;
-    weightedInv = curInv;
-    totalWeight = monthHasAnyTx(transactions, month) ? 1 : 0;
-    windowLabel = formatMonthShort(month);
-  }
+  // Every month is scored strictly from its own actual transactions (zero 3-month blending).
+  // Current month is marked provisional as "In progress · Day X/Y" until month close.
+  const weightedInc = curInc;
+  const weightedExp = curExp;
+  const weightedInv = curInv;
+  const totalWeight = monthHasAnyTx(transactions, month) ? 1 : 0;
+  const windowLabel = isCurrent
+    ? `In progress · Day ${elapsedDays}/${totalDays}`
+    : formatMonthShort(month);
 
   const hasIncome = weightedInc > 0;
 

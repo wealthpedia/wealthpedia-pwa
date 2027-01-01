@@ -137,14 +137,16 @@ export function DashboardPage({ data }: { data: AppData }) {
       ? ((selectedTotal.balance - prevTotal.balance) / Math.abs(prevTotal.balance)) * 100
       : null;
 
-  // Money score (Momentum) — 5-pillar transaction-driven formula (money-score-v1)
+  // Money score — always default to the latest completed month on Dashboard so numbers are final & real
+  const scoreMonth = isCurrentMonth ? addMonthsToMonth(currentMonth, -1) : selectedMonth;
+  const scorePrevMonth = addMonthsToMonth(scoreMonth, -1);
   const scoreResult = useMemo(
-    () => computeMoneyScore(selectedMonth, transactions, currentMonth, today),
-    [selectedMonth, transactions, currentMonth, today]
+    () => computeMoneyScore(scoreMonth, transactions, currentMonth, today),
+    [scoreMonth, transactions, currentMonth, today]
   );
   const prevScoreResult = useMemo(
-    () => computeMoneyScore(prevMonth, transactions, currentMonth, today),
-    [prevMonth, transactions, currentMonth, today]
+    () => computeMoneyScore(scorePrevMonth, transactions, currentMonth, today),
+    [scorePrevMonth, transactions, currentMonth, today]
   );
   const scoreDelta =
     !scoreResult.insufficientData && !prevScoreResult.insufficientData
@@ -727,13 +729,13 @@ export function DashboardPage({ data }: { data: AppData }) {
           scoreDelta === null
             ? ''
             : scoreDelta > 0
-              ? ` · ▲ ${scoreDelta} this month`
+              ? ` · ▲ ${scoreDelta}`
               : scoreDelta < 0
-                ? ` · ▼ ${Math.abs(scoreDelta)} this month`
+                ? ` · ▼ ${Math.abs(scoreDelta)}`
                 : '';
         const statusText = scoreResult.insufficientData
-          ? 'Building your score'
-          : `${scoreResult.band}${trend}`;
+          ? `${formatMonthShort(scoreMonth)} · Building`
+          : `${formatMonthShort(scoreMonth)} · ${scoreResult.band}${trend}`;
         return (
           <button
             type="button"

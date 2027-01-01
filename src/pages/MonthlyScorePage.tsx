@@ -17,7 +17,12 @@ import { ScoreRing } from '../components/ScoreRing';
 
 export function MonthlyScorePage({ data }: { data: AppData }) {
   const { windowMonths, currentMonth, transactions, settings, today } = data;
-  const { selectedMonth, setSelectedMonth } = useUIStore();
+  const { selectedMonth: globalSelectedMonth } = useUIStore();
+  const defaultScoreMonth =
+    globalSelectedMonth === currentMonth && windowMonths.length >= 2
+      ? windowMonths[windowMonths.length - 2]
+      : globalSelectedMonth;
+  const [selectedMonth, setSelectedMonth] = useState(defaultScoreMonth);
   const [showTable, setShowTable] = useState(false);
   const privacy = settings.privacyMode;
 
@@ -339,6 +344,9 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
       <div className="card stack-sm">
         <div className="card-title">How Money score is calculated</div>
         <p className="text-muted" style={{ fontSize: 13.5, lineHeight: 1.6 }}>
+          • <strong>Monthly finality:</strong> Each month is scored strictly from its own actual
+          transactions. The Dashboard defaults to the latest completed month; selecting the current
+          month shows an in-progress preview.<br />
           • <strong>Savings efficiency (30 pts):</strong> Income retained after expenses.<br />
           • <strong>Spending discipline (25 pts):</strong> 3-mo category pace (15, lump-sum bills
           checked vs full monthly avg) &amp; spending trend vs income (10, rolling 30d vs prior 30d).<br />
