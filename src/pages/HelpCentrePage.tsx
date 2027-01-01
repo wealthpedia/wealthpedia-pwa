@@ -153,11 +153,11 @@ const FAQS: FaqItem[] = [
     icon: CloudUpload,
   },
   {
-    id: 'restore-legacy',
+    id: 'restore-wpbak',
     topic: 'backup',
-    question: 'Can I restore an older .json backup?',
+    question: 'Which backup files can I restore?',
     answer:
-      'Yes. Tap Restore from backup in Settings and pick either a new .wpbak file or a legacy .json backup. You will see a full preview of record counts before anything is replaced.',
+      'Tap Restore from backup in Settings and select an encrypted .wpbak backup file. You will see a full preview of record counts before anything is replaced. Excel exports (.xlsx) are export-only and cannot be restored.',
     icon: CloudUpload,
   },
   {

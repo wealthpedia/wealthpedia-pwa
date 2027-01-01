@@ -318,11 +318,16 @@ export function SettingsPage({ data }: { data: AppData }) {
         <input
           ref={jsonRef}
           type="file"
-          accept=".wpbak,.json"
+          accept=".wpbak"
           style={{ display: 'none' }}
           onChange={async (e) => {
             const f = e.target.files?.[0];
+            e.target.value = '';
             if (!f) return;
+            if (!f.name.toLowerCase().endsWith('.wpbak')) {
+              pushToast({ text: 'Only .wpbak backup files are supported.', tone: 'err' });
+              return;
+            }
             let raw = await f.text();
             if (isEncryptedBackupEnvelope(raw)) {
               const pass = window.prompt('Enter the passphrase to decrypt this backup:');
@@ -351,7 +356,7 @@ export function SettingsPage({ data }: { data: AppData }) {
             <span className="set-row-icon"><CloudDownload size={20} /></span>
             <span>
               <div className="set-row-title">Restore from backup</div>
-              <div className="set-row-sub">Select a .wpbak or legacy .json file</div>
+              <div className="set-row-sub">Select a .wpbak backup file</div>
             </span>
           </span>
           <ChevronRight size={18} className="text-muted" />
