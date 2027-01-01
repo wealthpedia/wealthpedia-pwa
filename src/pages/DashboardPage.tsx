@@ -558,6 +558,32 @@ export function DashboardPage({ data }: { data: AppData }) {
         )}
       </section>
 
+      {settings.roundUpEnabled && roundUp.readyToSweep.length > 0 && (
+        <div className="card card-compact">
+          <div className="row-between" style={{ flexWrap: 'wrap' }}>
+            <div className="row-wrap">
+              <Repeat size={17} className="text-info" />
+              <span style={{ fontSize: 13.5 }}>
+                <strong>Round Up ready:</strong>{' '}
+                {formatINR(roundUp.readyToSweep[0].boosted, { privacy })} for{' '}
+                {formatMonthShort(roundUp.readyToSweep[0].month)}
+              </span>
+            </div>
+            <button
+              className="btn btn-sm btn-primary"
+              onClick={() =>
+                handleSweepRoundUp(
+                  roundUp.readyToSweep[0].month,
+                  roundUp.readyToSweep[0].boosted
+                )
+              }
+            >
+              Sweep
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Due today & past-due scheduled items (tap to post to Ledger & advance schedule) */}
       {dueTodayItems.length > 0 && (() => {
         const hasOverdue = dueTodayItems.some((v) => v.days < 0);
@@ -1008,32 +1034,6 @@ export function DashboardPage({ data }: { data: AppData }) {
                   onClick={() => setRoute('calendar')}
                 >
                   View
-                </button>
-              </div>
-            </div>
-          )}
-
-          {settings.roundUpEnabled && roundUp.readyToSweep.length > 0 && (
-            <div className="card card-compact">
-              <div className="row-between" style={{ flexWrap: 'wrap' }}>
-                <div className="row-wrap">
-                  <Repeat size={17} className="text-info" />
-                  <span style={{ fontSize: 13.5 }}>
-                    <strong>Round Up ready:</strong>{' '}
-                    {formatINR(roundUp.readyToSweep[0].boosted, { privacy })} for{' '}
-                    {formatMonthShort(roundUp.readyToSweep[0].month)}
-                  </span>
-                </div>
-                <button
-                  className="btn btn-sm btn-primary"
-                  onClick={() =>
-                    handleSweepRoundUp(
-                      roundUp.readyToSweep[0].month,
-                      roundUp.readyToSweep[0].boosted
-                    )
-                  }
-                >
-                  Sweep
                 </button>
               </div>
             </div>
