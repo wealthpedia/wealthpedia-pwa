@@ -38,8 +38,8 @@ const FORMATS: FormatOption[] = [
   },
   {
     id: 'excel',
-    label: 'Excel workbook (.xlsx)',
-    sub: 'Readable spreadsheet · View or share anywhere',
+    label: 'Excel export (.xlsx) — Export only',
+    sub: 'Unencrypted spreadsheet · Cannot be restored into the app',
     icon: Table2,
   },
 ];
@@ -122,15 +122,20 @@ export function BackupPage({ data }: { data: AppData }) {
     const { file, title, kb } = readyFile;
     const result = await shareFileOrDownload(file, title);
     if (result === 'cancelled') return;
-    await updateSettings({ lastBackupAt: Date.now() });
-    setJustBackedUp(true);
+    if (selected === 'wpbak') {
+      await updateSettings({ lastBackupAt: Date.now() });
+      setJustBackedUp(true);
+    }
+    const isExcel = selected === 'excel';
     setDoneMsg(
       result === 'shared'
         ? `Saved ${file.name} (${kb} KB).`
         : `Downloaded ${file.name} (${kb} KB) to your Downloads folder.`
     );
     pushToast({
-      text: result === 'shared' ? 'Backup shared / saved.' : `Downloaded ${file.name}`,
+      text: result === 'shared'
+        ? (isExcel ? 'Export shared / saved.' : 'Backup shared / saved.')
+        : `Downloaded ${file.name}`,
       tone: 'ok',
     });
   };
@@ -139,8 +144,10 @@ export function BackupPage({ data }: { data: AppData }) {
     if (!readyFile) return;
     const { file, kb } = readyFile;
     downloadBlob(file, file.name);
-    await updateSettings({ lastBackupAt: Date.now() });
-    setJustBackedUp(true);
+    if (selected === 'wpbak') {
+      await updateSettings({ lastBackupAt: Date.now() });
+      setJustBackedUp(true);
+    }
     setDoneMsg(`Downloaded ${file.name} (${kb} KB) to your Downloads folder.`);
     pushToast({ text: `Downloaded ${file.name}`, tone: 'ok' });
   };
@@ -190,8 +197,8 @@ export function BackupPage({ data }: { data: AppData }) {
 
       {/* Format */}
       <div className="stack-sm" style={{ gap: 8 }}>
-        <div className="set-section-label" style={{ margin: '0 2px' }}>Backup format</div>
-        <div className="set-card" role="radiogroup" aria-label="Backup format">
+        <div className="set-section-label" style={{ margin: '0 2px' }}>Backup or export format</div>
+        <div className="set-card" role="radiogroup" aria-label="Backup or export format">
           {FORMATS.map((opt) => {
             const Icon = opt.icon;
             const active = selected === opt.id;
@@ -334,7 +341,15 @@ export function BackupPage({ data }: { data: AppData }) {
           disabled={busy || (selected === 'wpbak' && !passphraseValid)}
           onClick={handlePrepare}
         >
-          {busy ? 'Preparing…' : readyFile ? 'Re-create backup' : 'Prepare backup'}
+          {busy
+            ? 'Preparing…'
+            : readyFile
+              ? selected === 'excel'
+                ? 'Re-create export'
+                : 'Re-create backup'
+              : selected === 'excel'
+                ? 'Prepare export'
+                : 'Prepare backup'}
         </button>
       </footer>
     </div>

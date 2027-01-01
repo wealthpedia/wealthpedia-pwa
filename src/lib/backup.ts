@@ -1,4 +1,5 @@
 import { db, updateSettings } from '../db';
+import { saveCategoryIconKey } from './categoryIcons';
 import { todayISO } from './format';
 
 export const BACKUP_FORMAT_VERSION = 1;
@@ -311,12 +312,13 @@ export async function shareFileOrDownload(file: File, title: string): Promise<'s
   return 'downloaded';
 }
 
-export async function exportJsonBackup(passphrase?: string): Promise<string> {
+export async function exportJsonBackup(passphrase?: string): Promise<string | null> {
   const { file, filename, isEnc } = await prepareBackupFile(passphrase);
-  await shareFileOrDownload(
+  const result = await shareFileOrDownload(
     file,
     isEnc ? 'Wealthpedia Encrypted Backup' : 'Wealthpedia Backup'
   );
+  if (result === 'cancelled') return null;
   await updateSettings({ lastBackupAt: Date.now() });
   return filename;
 }
@@ -381,6 +383,7 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       db.settings,
     ],
     async () => {
+      const existingSettings = await db.settings.get('default');
       await Promise.all([
         db.categories.clear(),
         db.transactions.clear(),
@@ -392,7 +395,14 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
         db.calendarItems.clear(),
         db.settings.clear(),
       ]);
-      if (t.categories?.length) await db.categories.bulkPut(t.categories as never[]);
+      if (t.categories?.length) {
+        await db.categories.bulkPut(t.categories as never[]);
+        for (const cat of t.categories) {
+          if (cat && typeof cat.id === 'string' && typeof cat.iconKey === 'string' && cat.iconKey.length > 0) {
+            saveCategoryIconKey(cat.id, cat.iconKey);
+          }
+        }
+      }
       if (t.transactions?.length) await db.transactions.bulkPut(t.transactions as never[]);
       if (t.retirementPlan?.length) await db.retirementPlan.bulkPut(t.retirementPlan as never[]);
       if (t.healthProfile?.length) await db.healthProfile.bulkPut(t.healthProfile as never[]);
@@ -400,7 +410,22 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       if (t.streakCheckIns?.length) await db.streakCheckIns.bulkPut(t.streakCheckIns as never[]);
       if (t.fasts?.length) await db.fasts.bulkPut(t.fasts as never[]);
       if (t.calendarItems?.length) await db.calendarItems.bulkPut(t.calendarItems as never[]);
-      if (t.settings?.length) await db.settings.bulkPut(t.settings as never[]);
+      if (t.settings?.length) {
+        const merged = t.settings.map((row) => {
+          if (existingSettings && row.id === 'default') {
+            return {
+              ...row,
+              lastBackupAt: existingSettings.lastBackupAt ?? null,
+              theme: existingSettings.theme,
+              moneyCalendarAlertsEnabled: existingSettings.moneyCalendarAlertsEnabled,
+              dailyEntryReminderEnabled: existingSettings.dailyEntryReminderEnabled,
+              dailyEntryReminderTime: existingSettings.dailyEntryReminderTime,
+            };
+          }
+          return row;
+        });
+        await db.settings.bulkPut(merged as never[]);
+      }
     }
   );
 }

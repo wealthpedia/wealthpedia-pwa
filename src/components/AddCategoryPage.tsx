@@ -57,13 +57,13 @@ export function AddCategoryPage({
   );
   const [selectedIcon, setSelectedIcon] = useState<string>(() => {
     if (editing) {
-      return getSavedCategoryIconKey(editing.id) ?? inferCategoryIconKey(editing.name, editing.type);
+      return editing.iconKey ?? getSavedCategoryIconKey(editing.id) ?? inferCategoryIconKey(editing.name, editing.type);
     }
     return 'shopping_bag';
   });
   const [iconPage, setIconPage] = useState<number>(() => {
     const initialKey = editing
-      ? getSavedCategoryIconKey(editing.id) ?? inferCategoryIconKey(editing.name, editing.type)
+      ? editing.iconKey ?? getSavedCategoryIconKey(editing.id) ?? inferCategoryIconKey(editing.name, editing.type)
       : 'shopping_bag';
     const idx = CATEGORY_ICONS.findIndex((d) => d.key === initialKey);
     return idx >= 0 ? Math.floor(idx / ICONS_PER_PAGE) : 0;
@@ -127,11 +127,13 @@ export function AddCategoryPage({
           ...editing,
           name: trimmed,
           type: selectedType,
+          iconKey: selectedIcon,
           updatedAt: now,
         };
         await db.categories.update(editing.id, {
           name: trimmed,
           type: selectedType,
+          iconKey: selectedIcon,
           updatedAt: now,
         });
         saveCategoryIconKey(editing.id, selectedIcon);
@@ -145,6 +147,7 @@ export function AddCategoryPage({
           name: trimmed,
           type: selectedType,
           archived: false,
+          iconKey: selectedIcon,
         };
         await db.categories.add(created);
         saveCategoryIconKey(created.id, selectedIcon);

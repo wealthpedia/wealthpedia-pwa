@@ -31,6 +31,7 @@ export interface Category extends BaseRecord {
   name: string;
   type: CategoryType;
   archived: boolean;
+  iconKey?: string | null;
 }
 
 export interface Transaction extends BaseRecord {
