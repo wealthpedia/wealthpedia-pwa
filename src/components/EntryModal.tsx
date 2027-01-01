@@ -119,9 +119,10 @@ export function EntryModal({
       setCategoryName(entryPrefill?.categoryName ?? '');
       setSuggestedCat(null);
       if (entryPrefill?.selectAmount) {
-        setTimeout(() => amountRef.current?.select(), 60);
+        amountRef.current?.focus({ preventScroll: true });
+        amountRef.current?.select();
       } else {
-        setTimeout(() => amountRef.current?.focus(), 60);
+        amountRef.current?.focus({ preventScroll: true });
       }
     }
     const prevOverflow = document.body.style.overflow;
@@ -330,6 +331,7 @@ export function EntryModal({
                 className="record-input with-prefix"
                 type="number"
                 inputMode="decimal"
+                autoFocus={!editing}
                 step="0.01"
                 min="0.01"
                 aria-label="Amount"
