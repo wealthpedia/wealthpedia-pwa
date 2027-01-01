@@ -163,6 +163,17 @@ function normalizeForImport(table: string, rows: Record<string, unknown>[]): Rec
       delete out.head;
     }
     if (table === 'settings') {
+      for (const k of [
+        'appLockEnabled',
+        'biometricsEnabled',
+        'unlockMethod',
+        'appLockPinHash',
+        'weeklyHealthSummaryEnabled',
+        'autoBackupEnabled',
+        'backupBannerDismissedAt',
+      ]) {
+        delete out[k];
+      }
       if (out.dailyLine === null) out.dailyLine = 'auto';
       out.roundUpEnabled = Boolean(out.roundUpEnabled);
       out.privacyMode = Boolean(out.privacyMode);
