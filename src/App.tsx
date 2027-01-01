@@ -1,8 +1,10 @@
-import { useEffect } from 'react';
-import { autoPostDueFixedCalendarItems, ensureBaseRows } from './db';
+import { useEffect, useRef, useState } from 'react';
+import { autoPostDueFixedCalendarItems, clearAllData, ensureBaseRows } from './db';
 import { useWealthpediaData } from './hooks/useWealthpediaData';
+import { disableAppLock, loadAppLockState } from './lib/appLock';
 import { runScheduledNotificationChecks } from './lib/notifications';
 import { useUIStore } from './store/uiStore';
+import { AppLockOverlay } from './components/AppLockOverlay';
 import { AppShell } from './components/AppShell';
 import { EntryModal } from './components/EntryModal';
 import { OnboardingScreen } from './components/OnboardingScreen';
@@ -26,6 +28,30 @@ import { SettingsPage } from './pages/SettingsPage';
 export function App() {
   const data = useWealthpediaData();
   const { route, pushToast } = useUIStore();
+  const [locked, setLocked] = useState(() => loadAppLockState().enabled);
+  const [hidden, setHidden] = useState(false);
+  const hiddenAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onVis = () => {
+      const lockState = loadAppLockState();
+      if (document.visibilityState === 'hidden') {
+        if (lockState.enabled && lockState.hideInSwitcher) setHidden(true);
+        if (hiddenAtRef.current === null) hiddenAtRef.current = Date.now();
+      } else {
+        setHidden(false);
+        if (lockState.enabled && hiddenAtRef.current !== null) {
+          const elapsedSec = (Date.now() - hiddenAtRef.current) / 1000;
+          if (lockState.timeoutSeconds === 0 || elapsedSec >= lockState.timeoutSeconds) {
+            setLocked(true);
+          }
+        }
+        hiddenAtRef.current = null;
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -103,6 +129,18 @@ export function App() {
     );
   }
 
+  if (locked) {
+    return (
+      <AppLockOverlay
+        onUnlocked={() => setLocked(false)}
+        onForgotReset={async () => {
+          await clearAllData();
+          disableAppLock();
+        }}
+      />
+    );
+  }
+
   if (!data.settings.onboardingDone && data.categories.length === 0) {
     return <OnboardingScreen />;
   }
@@ -147,14 +185,27 @@ export function App() {
   };
 
   return (
-    <AppShell windowMonths={data.windowMonths}>
-      {renderPage()}
-      <EntryModal
-        categories={data.categories}
-        transactions={data.transactions}
-        settings={data.settings}
-      />
-    </AppShell>
+    <>
+      <AppShell windowMonths={data.windowMonths}>
+        {renderPage()}
+        <EntryModal
+          categories={data.categories}
+          transactions={data.transactions}
+          settings={data.settings}
+        />
+      </AppShell>
+      {hidden && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9998,
+            background: 'var(--bg)',
+            backdropFilter: 'blur(20px)',
+          }}
+        />
+      )}
+    </>
   );
 }
 

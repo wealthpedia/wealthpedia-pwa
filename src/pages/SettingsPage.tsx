@@ -11,6 +11,7 @@ import {
   Flame,
   Handshake,
   Landmark,
+  Lock,
   Mail,
   PieChart,
   ReceiptText,
@@ -22,6 +23,12 @@ import {
 import type { AppData } from './types';
 import { clearAllData, updateSettings } from '../db';
 import { loadDemoData } from '../db/seed';
+import { PinSetupModal } from '../components/AppLockOverlay';
+import {
+  disableAppLock,
+  loadAppLockState,
+  updateAppLockPrefs,
+} from '../lib/appLock';
 import {
   decryptBackupJson,
   isEncryptedBackupEnvelope,
@@ -41,6 +48,8 @@ export function SettingsPage({ data }: { data: AppData }) {
   const jsonRef = useRef<HTMLInputElement>(null);
 
   const [backupPreview, setBackupPreview] = useState<{ payload: BackupPayload; counts: Record<string, number> } | null>(null);
+  const [lockState, setLockState] = useState(() => loadAppLockState());
+  const [pinModal, setPinModal] = useState<'enable' | 'change-verify' | 'change-new' | 'disable-verify' | null>(null);
 
   const activeCatCount = categories.filter((c) => !c.archived).length;
 
@@ -173,6 +182,111 @@ export function SettingsPage({ data }: { data: AppData }) {
           </div>
         )}
       </div>
+
+      {/* Security & App Lock */}
+      <div className="set-section-label">Security</div>
+      <div className="set-card">
+        <div className="set-row">
+          <span className="set-row-left">
+            <span className="set-row-icon"><Lock size={20} /></span>
+            <span>
+              <div className="set-row-title">App Lock</div>
+              <div className="set-row-sub">4-digit PIN on this device</div>
+            </span>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            className="set-switch"
+            aria-label="App Lock"
+            aria-checked={lockState.enabled}
+            onClick={() => setPinModal(lockState.enabled ? 'disable-verify' : 'enable')}
+          >
+            <span className="set-switch-thumb" />
+          </button>
+        </div>
+        {lockState.enabled && (
+          <>
+            <div className="set-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+              <div className="set-row-title">Auto-lock after</div>
+              <div className="row-wrap" style={{ gap: 6 }}>
+                {[
+                  { sec: 0, label: 'Immediate' },
+                  { sec: 60, label: '1 min' },
+                  { sec: 300, label: '5 min' },
+                  { sec: 900, label: '15 min' },
+                ].map((opt) => (
+                  <button
+                    key={opt.sec}
+                    type="button"
+                    className={`btn btn-sm ${lockState.timeoutSeconds === opt.sec ? 'btn-primary' : ''}`}
+                    onClick={() => setLockState(updateAppLockPrefs({ timeoutSeconds: opt.sec }))}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="set-row">
+              <div>
+                <div className="set-row-title">Hide in App Switcher</div>
+                <div className="set-row-sub">Blur balances while backgrounded</div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                className="set-switch"
+                aria-label="Hide in App Switcher"
+                aria-checked={lockState.hideInSwitcher}
+                onClick={() =>
+                  setLockState(updateAppLockPrefs({ hideInSwitcher: !lockState.hideInSwitcher }))
+                }
+              >
+                <span className="set-switch-thumb" />
+              </button>
+            </div>
+            <button
+              type="button"
+              className="set-row-btn"
+              onClick={() => setPinModal('change-verify')}
+            >
+              <span className="set-row-title">Change PIN</span>
+              <ChevronRight size={18} className="set-row-chevron" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {pinModal && (
+        <PinSetupModal
+          mode={pinModal === 'change-verify' || pinModal === 'disable-verify' ? 'verify' : 'setup'}
+          title={
+            pinModal === 'change-new'
+              ? 'Create New 4-Digit PIN'
+              : pinModal === 'disable-verify'
+                ? 'Verify PIN to Turn Off'
+                : undefined
+          }
+          onCancel={() => setPinModal(null)}
+          onSuccess={() => {
+            if (pinModal === 'change-verify') {
+              setPinModal('change-new');
+              return;
+            }
+            if (pinModal === 'disable-verify') {
+              setLockState(disableAppLock());
+              pushToast({ text: 'App Lock turned off.', tone: 'ok' });
+            } else {
+              setLockState(loadAppLockState());
+              pushToast({
+                text: pinModal === 'change-new' ? 'PIN updated.' : 'App Lock enabled.',
+                tone: 'ok',
+              });
+            }
+            setPinModal(null);
+          }}
+        />
+      )}
 
       {/* Backup */}
       <div className="set-section-label">Backup</div>
