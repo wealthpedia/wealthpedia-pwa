@@ -51,10 +51,16 @@ export function BackupPage({ data }: { data: AppData }) {
 
   const [selected, setSelected] = useState<FormatId>('wpbak');
   const [passphrase, setPassphrase] = useState('');
+  const [confirmPassphrase, setConfirmPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
   const [readyFile, setReadyFile] = useState<{ file: File; title: string; kb: number } | null>(null);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
   const [justBackedUp, setJustBackedUp] = useState(false);
+
+  const passphraseMismatch =
+    confirmPassphrase.length > 0 && passphrase !== confirmPassphrase;
+  const passphraseValid =
+    passphrase.trim().length >= 6 && passphrase === confirmPassphrase;
 
   const activeCategories = useMemo(
     () => categories.filter((c) => !c.archived).length,
@@ -80,9 +86,15 @@ export function BackupPage({ data }: { data: AppData }) {
 
   const handlePrepare = async () => {
     if (busy) return;
-    if (selected === 'wpbak' && passphrase.trim().length < 6) {
-      pushToast({ text: 'Enter a passphrase of at least 6 characters.', tone: 'warn' });
-      return;
+    if (selected === 'wpbak') {
+      if (passphrase.trim().length < 6) {
+        pushToast({ text: 'Enter a passphrase of at least 6 characters.', tone: 'warn' });
+        return;
+      }
+      if (passphrase !== confirmPassphrase) {
+        pushToast({ text: 'Passphrases do not match.', tone: 'warn' });
+        return;
+      }
     }
     setBusy(true);
     setDoneMsg(null);
@@ -241,6 +253,24 @@ export function BackupPage({ data }: { data: AppData }) {
               setDoneMsg(null);
             }}
           />
+          <input
+            id="bak-pass-confirm"
+            className="input"
+            type="password"
+            placeholder="Confirm passphrase"
+            aria-label="Confirm passphrase"
+            value={confirmPassphrase}
+            onChange={(e) => {
+              setConfirmPassphrase(e.target.value);
+              setReadyFile(null);
+              setDoneMsg(null);
+            }}
+          />
+          {passphraseMismatch && (
+            <p style={{ fontSize: 12, margin: 0, color: 'var(--err)', fontWeight: 600 }}>
+              Passphrases do not match.
+            </p>
+          )}
           <p className="text-muted" style={{ fontSize: 12, margin: 0 }}>
             Remember this passphrase — you&apos;ll need it to restore your `.wpbak` file.
           </p>
@@ -301,7 +331,7 @@ export function BackupPage({ data }: { data: AppData }) {
         <button
           type="button"
           className="record-btn record-btn-save"
-          disabled={busy || (selected === 'wpbak' && passphrase.trim().length < 6)}
+          disabled={busy || (selected === 'wpbak' && !passphraseValid)}
           onClick={handlePrepare}
         >
           {busy ? 'Preparing…' : readyFile ? 'Re-create backup' : 'Prepare backup'}
