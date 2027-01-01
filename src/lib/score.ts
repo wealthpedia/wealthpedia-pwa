@@ -194,10 +194,10 @@ function buildPillar(
  *
  * Five pillars totaling 100 points:
  *   1. Savings efficiency (30)
- *   2. Spending discipline (25): E/I ratio (10) + auto 3-mo prorated category adherence (10) + trend vs income (5)
- *   3. Investment discipline (25): investment rate (10) + contribution consistency (15)
+ *   2. Spending discipline (25): 3-mo category pace (15, lump-sum bills vs full avg) + trend vs income (10, rolling 30d)
+ *   3. Investment discipline (25): investment rate (10) + contribution consistency (15, completed months)
  *   4. Income consistency (10): coefficient of variation across completed months
- *   5. Financial consistency (10): savings consistency (5) + investment consistency (5)
+ *   5. Financial consistency (10): savings consistency (10)
  */
 export function computeMoneyScore(
   month: string,
@@ -306,43 +306,25 @@ export function computeMoneyScore(
 
   // ---------------------------------------------------------------------------
   // PILLAR 2: Spending discipline (25 pts)
+  //   - Category pace vs 3-mo avg (15 pts) — lump-sum bills use full avg3Month
+  //   - Spending trend vs income (10 pts) — rolling 30d vs prior 30d for current month
   // ---------------------------------------------------------------------------
-  let expIncomeSub: MoneyScoreSubMeasure;
-  if (!hasIncome) {
-    expIncomeSub = {
-      key: 'expenseToIncome',
-      label: 'Expense-to-income ratio',
-      points: 0,
-      max: 10,
-      available: false,
-      explanation: 'No recorded income in this period',
-    };
-  } else {
-    const expRatio = weightedExp / weightedInc;
-    const pts = interpolate(expRatio, [
-      [0.50, 10.0],
-      [0.70, 8.0],
-      [0.85, 5.0],
-      [1.00, 0.0],
-    ]);
-    expIncomeSub = {
-      key: 'expenseToIncome',
-      label: 'Expense-to-income ratio',
-      points: pts,
-      max: 10,
-      available: true,
-      provisional: isCurrent && validPrev3.length < 3,
-      explanation: `Expenses are ${(expRatio * 100).toFixed(1)}% of income (${windowLabel})`,
-    };
-  }
-
   const hasFull3Prev = validPrev3.length === 3;
   const catSet = new Set<string>();
+  const catMonthCounts = new Map<string, Map<string, number>>();
   for (const tx of transactions) {
     if (tx.type !== 'Expense' || tx.amount <= 0 || tx.date.length < 7) continue;
     const m = tx.date.slice(0, 7);
     if (m === month || m === prev1 || m === prev2 || m === prev3) {
       catSet.add(tx.categoryName);
+      if (m === prev1 || m === prev2 || m === prev3) {
+        let mc = catMonthCounts.get(tx.categoryName);
+        if (!mc) {
+          mc = new Map<string, number>();
+          catMonthCounts.set(tx.categoryName, mc);
+        }
+        mc.set(m, (mc.get(m) ?? 0) + 1);
+      }
     }
   }
   const sortedCats = Array.from(catSet).sort();
@@ -371,7 +353,19 @@ export function computeMoneyScore(
       continue;
     }
 
-    const expected = avg3 * dayRatio;
+    // Lump-sum fixed bills (e.g. rent, EMI, subscriptions: <=1 tx in each prior month
+    // with near-constant amount, CV <= 12%) compare against full avg3Month so Day-1 payment
+    // isn't penalized as +3000%, while variable categories like groceries stay prorated daily.
+    const mc = catMonthCounts.get(cat);
+    const nonZeroPrev = [m1, m2, m3].filter((v) => v > 0);
+    const billCv = nonZeroPrev.length >= 2 ? popStdDev(nonZeroPrev) / mean(nonZeroPrev) : 1;
+    const isLumpSum =
+      isCurrent &&
+      mc !== undefined &&
+      nonZeroPrev.length >= 2 &&
+      billCv <= 0.12 &&
+      [prev1, prev2, prev3].every((m) => (mc.get(m) ?? 0) <= 1);
+    const expected = isLumpSum ? avg3 : avg3 * dayRatio;
     const varPct = expected > 0 ? ((actual - expected) / expected) * 100 : 0;
     const catScore = interpolate(varPct, [
       [0, 10],
@@ -413,12 +407,12 @@ export function computeMoneyScore(
       key: 'categoryAdherence',
       label: 'Category pace vs 3-mo avg',
       points: 0,
-      max: 10,
+      max: 15,
       available: false,
       explanation: 'Needs 3 completed months of category history',
     };
   } else {
-    // Weighted by 3-month average with 40% dominance cap per category (Section 6.3)
+    // Weighted by 3-month average with 40% dominance cap per category
     const totalAvg = eligibleBenchmarks.reduce((s, b) => s + b.avg3Month, 0);
     const cap = totalAvg * 0.4;
     let weightedSum = 0;
@@ -430,12 +424,12 @@ export function computeMoneyScore(
       weightTotal += w;
       if (b.status === 'on_track') onTrackCount++;
     }
-    const catPts = weightTotal > 0 ? weightedSum / weightTotal : 0;
+    const catPts = weightTotal > 0 ? (weightedSum / weightTotal) * 1.5 : 0;
     categoryAdherenceSub = {
       key: 'categoryAdherence',
       label: 'Category pace vs 3-mo avg',
       points: catPts,
-      max: 10,
+      max: 15,
       available: true,
       explanation: `${onTrackCount} of ${eligibleBenchmarks.length} categories on pace (Day ${elapsedDays} of ${totalDays})`,
     };
@@ -482,7 +476,7 @@ export function computeMoneyScore(
       key: 'spendingTrend',
       label: 'Spending trend vs income',
       points: 0,
-      max: 5,
+      max: 10,
       available: false,
       explanation: isCurrent
         ? 'Needs 60 days of income and expense history'
@@ -494,9 +488,9 @@ export function computeMoneyScore(
     const spread = incGrowth - expGrowth;
     const pts = interpolate(spread, [
       [-0.25, 0.0],
-      [-0.10, 1.5],
-      [0.0, 3.5],
-      [0.10, 5.0],
+      [-0.10, 3.0],
+      [0.0, 7.0],
+      [0.10, 10.0],
     ]);
     const expPct = fmtGrowth(expGrowth);
     const incPct = fmtGrowth(incGrowth);
@@ -504,7 +498,7 @@ export function computeMoneyScore(
       key: 'spendingTrend',
       label: 'Spending trend vs income',
       points: pts,
-      max: 5,
+      max: 10,
       available: true,
       explanation: `Expense ${expPct} vs income ${incPct} (${periodNote})`,
     };
@@ -514,7 +508,7 @@ export function computeMoneyScore(
     'spendingDiscipline',
     'Spending discipline',
     25,
-    [expIncomeSub, categoryAdherenceSub, trendSub],
+    [categoryAdherenceSub, trendSub],
     'Needs more spending and income history'
   );
 
@@ -552,27 +546,31 @@ export function computeMoneyScore(
 
   const trailing6 = listMonthsBetween(addMonthsToMonth(month, -5), month);
   const eligible6 = trailing6.filter((m) => monthHasAnyTx(transactions, m));
-  const invMonths6 = eligible6.filter((m) => sumByType(transactions, m, 'Investment') > 0).length;
+  const completed6 = listMonthsBetween(addMonthsToMonth(month, -6), prev1).filter((m) =>
+    monthHasAnyTx(transactions, m)
+  );
+  const invWindow = isCurrent && completed6.length >= 2 ? completed6 : eligible6;
+  const invMonths = invWindow.filter((m) => sumByType(transactions, m, 'Investment') > 0).length;
 
   let invConsistencySub15: MoneyScoreSubMeasure;
-  if (eligible6.length < 2) {
+  if (invWindow.length < 2) {
     invConsistencySub15 = {
       key: 'contributionConsistency',
       label: 'Contribution consistency',
       points: 0,
       max: 15,
       available: false,
-      explanation: 'Needs at least 2 active months of history',
+      explanation: 'Needs at least 2 completed months of history',
     };
   } else {
     invConsistencySub15 = {
       key: 'contributionConsistency',
       label: 'Contribution consistency',
-      points: (invMonths6 / eligible6.length) * 15,
+      points: (invMonths / invWindow.length) * 15,
       max: 15,
       available: true,
-      provisional: eligible6.length < 6,
-      explanation: `Invested in ${invMonths6} of ${eligible6.length} active months`,
+      provisional: invWindow.length < 6,
+      explanation: `Invested in ${invMonths} of ${invWindow.length} ${isCurrent && completed6.length >= 2 ? 'completed' : 'active'} months`,
     };
   }
 
@@ -610,7 +608,7 @@ export function computeMoneyScore(
       [0.25, 7.5],
       [0.50, 4.0],
       [0.80, 2.0],
-      [1.20, 1.0],
+      [1.20, 0.0],
     ]);
     incomeCvSub = {
       key: 'incomeVariability',
@@ -619,7 +617,7 @@ export function computeMoneyScore(
       max: 10,
       available: true,
       provisional: validIncomes.length < 6,
-      explanation: `Variability CV ${(cv * 100).toFixed(0)}% across ${validIncomes.length} months (neutral)`,
+      explanation: `Variability CV ${(cv * 100).toFixed(0)}% across ${validIncomes.length} months`,
     };
   }
   const pillar4 = buildPillar(
@@ -632,17 +630,12 @@ export function computeMoneyScore(
 
   // ---------------------------------------------------------------------------
   // PILLAR 5: Financial consistency (10 pts)
+  //   Savings consistency only (investment consistency lives solely in Pillar 3).
   // ---------------------------------------------------------------------------
-  const completed6 = listMonthsBetween(addMonthsToMonth(month, -6), prev1).filter((m) =>
-    monthHasAnyTx(transactions, m)
-  );
   const consWindow = isCurrent && completed6.length >= 2 ? completed6 : eligible6;
   const incMonthsCons = consWindow.filter((m) => sumByType(transactions, m, 'Income') > 0);
   const posSaveMonths = incMonthsCons.filter(
     (m) => sumByType(transactions, m, 'Income') > sumByType(transactions, m, 'Expense')
-  ).length;
-  const invMonthsCons = consWindow.filter(
-    (m) => sumByType(transactions, m, 'Investment') > 0
   ).length;
 
   let saveConsSub: MoneyScoreSubMeasure;
@@ -651,7 +644,7 @@ export function computeMoneyScore(
       key: 'savingsConsistency',
       label: 'Savings consistency',
       points: 0,
-      max: 5,
+      max: 10,
       available: false,
       explanation: 'Needs at least 2 months with income',
     };
@@ -659,33 +652,11 @@ export function computeMoneyScore(
     saveConsSub = {
       key: 'savingsConsistency',
       label: 'Savings consistency',
-      points: (posSaveMonths / incMonthsCons.length) * 5,
-      max: 5,
+      points: (posSaveMonths / incMonthsCons.length) * 10,
+      max: 10,
       available: true,
       provisional: incMonthsCons.length < 6,
       explanation: `Positive savings in ${posSaveMonths} of ${incMonthsCons.length} months`,
-    };
-  }
-
-  let invConsSub5: MoneyScoreSubMeasure;
-  if (consWindow.length < 2) {
-    invConsSub5 = {
-      key: 'investmentConsistency',
-      label: 'Investment consistency',
-      points: 0,
-      max: 5,
-      available: false,
-      explanation: 'Needs at least 2 active months',
-    };
-  } else {
-    invConsSub5 = {
-      key: 'investmentConsistency',
-      label: 'Investment consistency',
-      points: (invMonthsCons / consWindow.length) * 5,
-      max: 5,
-      available: true,
-      provisional: consWindow.length < 6,
-      explanation: `Invested in ${invMonthsCons} of ${consWindow.length} months`,
     };
   }
 
@@ -693,8 +664,8 @@ export function computeMoneyScore(
     'financialConsistency',
     'Financial consistency',
     10,
-    [saveConsSub, invConsSub5],
-    'Needs at least 2 active months'
+    [saveConsSub],
+    'Needs at least 2 months with income'
   );
 
   // ---------------------------------------------------------------------------

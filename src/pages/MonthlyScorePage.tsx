@@ -340,13 +340,13 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
         <div className="card-title">How Money score is calculated</div>
         <p className="text-muted" style={{ fontSize: 13.5, lineHeight: 1.6 }}>
           • <strong>Savings efficiency (30 pts):</strong> Income retained after expenses.<br />
-          • <strong>Spending discipline (25 pts):</strong> Expense-to-income (10), auto 3-mo
-          prorated category pace (10), spending trend vs income (5).<br />
+          • <strong>Spending discipline (25 pts):</strong> 3-mo category pace (15, lump-sum bills
+          checked vs full monthly avg) &amp; spending trend vs income (10, rolling 30d vs prior 30d).<br />
           • <strong>Investment discipline (25 pts):</strong> Investment rate (10) &amp; monthly
-          consistency (15).<br />
+          consistency across completed months (15).<br />
           • <strong>Income consistency (10 pts):</strong> Stability (CV) across completed months.<br />
-          • <strong>Financial consistency (10 pts):</strong> Repeated positive savings (5) &amp;
-          investing (5).<br />
+          • <strong>Financial consistency (10 pts):</strong> Repeated positive savings across
+          completed months.<br />
           • Missing data is normalized over available pillars and labeled provisional — never
           treated as zero or full marks.
         </p>
