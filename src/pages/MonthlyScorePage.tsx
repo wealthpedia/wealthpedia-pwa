@@ -117,7 +117,7 @@ export function MonthlyScorePage({ data }: { data: AppData }) {
               {fullAvg > 0 && (
                 <>
                   {' '}
-                  · Completed-month avg: <strong>{fullAvg}</strong>
+                  · Avg: <strong>{fullAvg}</strong>
                 </>
               )}
             </div>

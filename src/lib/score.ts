@@ -684,7 +684,7 @@ export function computeMoneyScore(
     if (best.key === worst.key) {
       mainDriver = `Early provisional score based on ${best.label.toLowerCase()}.`;
     } else {
-      mainDriver = `Strongest: ${best.label} (${Math.round((best.points / best.max) * 100)}%) · Focus: ${worst.label} (${Math.round((worst.points / worst.max) * 100)}%).`;
+      mainDriver = `Best: ${best.label} · Improve: ${worst.label}`;
     }
   }
 
