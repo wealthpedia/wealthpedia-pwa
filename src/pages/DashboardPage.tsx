@@ -153,8 +153,8 @@ export function DashboardPage({ data }: { data: AppData }) {
 
   // Safe spend (live remaining-days forecast for the active month)
   const forecast = useMemo(
-    () => computeCashFlowForecast(transactions, calendarItems, today),
-    [transactions, calendarItems, today]
+    () => computeCashFlowForecast(transactions, calendarItems, today, categories),
+    [transactions, calendarItems, today, categories]
   );
 
   const budgetSummary = useMemo(
@@ -1107,10 +1107,19 @@ export function DashboardPage({ data }: { data: AppData }) {
       )}
 
       {showSafeBreakdown && (() => {
-        const plannedInvestLeft = Math.max(
-          0,
-          forecast.expectedInvest - forecast.currentInvestment
-        );
+        const investLabel =
+          forecast.scheduledInvestLeft > 0 &&
+          forecast.scheduledInvestLeft >= forecast.plannedInvestLeft
+            ? `− Scheduled investing left${
+                forecast.pendingInvestItems.length > 0
+                  ? ` (${forecast.pendingInvestItems.length})`
+                  : ''
+              }`
+            : '− Planned investing left';
+        const allPending = [
+          ...forecast.pendingRecurringItems.map((it) => it.name),
+          ...forecast.pendingInvestItems.map((it) => it.name),
+        ];
         return (
           <div
             className="modal-backdrop"
@@ -1150,13 +1159,13 @@ export function DashboardPage({ data }: { data: AppData }) {
                   </span>
                   <span className="num">{formatINR(forecast.recurringStillDue, { privacy })}</span>
                 </div>
-                {plannedInvestLeft > 0 && (
+                {forecast.plannedInvestLeft > 0 && (
                   <div className="row-between" style={{ fontSize: 13.5 }}>
-                    <span className="text-muted">− Planned investing left</span>
-                    <span className="num">{formatINR(plannedInvestLeft, { privacy })}</span>
+                    <span className="text-muted">{investLabel}</span>
+                    <span className="num">{formatINR(forecast.plannedInvestLeft, { privacy })}</span>
                   </div>
                 )}
-                {forecast.pendingRecurringItems.length > 0 && (
+                {allPending.length > 0 && (
                   <div
                     style={{
                       fontSize: 11.5,
@@ -1166,8 +1175,7 @@ export function DashboardPage({ data }: { data: AppData }) {
                       background: 'rgba(128,128,128,0.08)',
                     }}
                   >
-                    Pending:{' '}
-                    {forecast.pendingRecurringItems.map((it) => it.name).join(', ')}
+                    Pending: {allPending.join(', ')}
                   </div>
                 )}
                 <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }} className="stack-sm">

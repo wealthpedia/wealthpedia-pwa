@@ -1,4 +1,4 @@
-import type { CalendarItem, Transaction } from '../types';
+import type { CalendarItem, Category, CategoryType, Transaction } from '../types';
 import {
   addMonthsToMonth,
   daysInMonth,
@@ -21,7 +21,9 @@ export interface ForecastResult {
   usualMonthVariable: number;
   variableSoFar: number;
   usualVariableLeft: number;
-  recurringStillDue: number;
+  recurringStillDue: number; // Scheduled Expense bills left (excludes Investments)
+  scheduledInvestLeft: number; // Scheduled Investment Out items left
+  plannedInvestLeft: number; // Effective investing left: max(scheduledInvestLeft, medianInvestLeft)
   expectedIncome: number;
   expectedSpend: number;
   expectedInvest: number;
@@ -31,13 +33,15 @@ export interface ForecastResult {
   safePerDay: number | null; // null on the last day of the month
   level: 'ok' | 'tight' | 'short';
   dailySeries: { day: number; actual: number | null; projected: number | null }[];
-  pendingRecurringItems: CalendarItem[];
+  pendingRecurringItems: CalendarItem[]; // Pending bill (Expense) items
+  pendingInvestItems: CalendarItem[]; // Pending Investment items
 }
 
 export function computeCashFlowForecast(
   transactions: Transaction[],
   calendarItems: CalendarItem[],
-  today: string
+  today: string,
+  categories?: Category[]
 ): ForecastResult {
   const month = today.slice(0, 7);
   const dayOfMonth = Number(today.slice(8, 10));
@@ -59,6 +63,20 @@ export function computeCashFlowForecast(
   );
   const currentTotal = computeMonthlyTotals(transactions, month, month)[0];
 
+  const catTypeMap = new Map<string, CategoryType>();
+  if (categories) {
+    for (const c of categories) catTypeMap.set(c.name, c.type);
+  }
+  const txInvestCats = new Set<string>();
+  for (const tx of transactions) {
+    if (tx.type === 'Investment') txInvestCats.add(tx.categoryName);
+  }
+  const isInvestmentCategory = (catName: string): boolean => {
+    const t = catTypeMap.get(catName);
+    if (t) return t === 'Investment';
+    return txInvestCats.has(catName);
+  };
+
   const recurringCats = getRecurringOutCategories(calendarItems);
 
   const last3Var = last3.map((m) =>
@@ -74,37 +92,48 @@ export function computeCashFlowForecast(
       .reduce((s, tx) => s + tx.amount, 0)
   );
 
-  // Sum every pending (unposted) Money Calendar Out occurrence due on or before month end.
+  // Sum every pending (unposted) Money Calendar Out occurrence due on or before month end,
+  // separated into Expense bills vs Investment SIPs so investments are never mislabeled or double-counted.
   const monthEnd = `${month}-${String(totalDays).padStart(2, '0')}`;
   const pendingRecurringItems: CalendarItem[] = [];
+  const pendingInvestItems: CalendarItem[] = [];
   let recurringStillDue = 0;
+  let scheduledInvestLeft = 0;
   for (const item of calendarItems) {
     if (item.kind !== 'Out' || !item.dueDate) continue;
+    const isInvest = isInvestmentCategory(item.categoryName);
     const expectedAmt = computeExpectedAmount(item, transactions);
     let cursor: CalendarItem | null = item;
     let count = 0;
     let included = false;
     while (cursor && cursor.dueDate <= monthEnd && count < 60) {
-      recurringStillDue += expectedAmt;
+      if (isInvest) scheduledInvestLeft += expectedAmt;
+      else recurringStillDue += expectedAmt;
       included = true;
       count += 1;
       const next = nextDueDate(cursor);
       cursor = next ? { ...cursor, dueDate: next } : null;
     }
-    if (included) pendingRecurringItems.push(item);
+    if (included) {
+      if (isInvest) pendingInvestItems.push(item);
+      else pendingRecurringItems.push(item);
+    }
   }
   recurringStillDue = round2(recurringStillDue);
+  scheduledInvestLeft = round2(scheduledInvestLeft);
 
   const usualVariableLeft = round2(Math.max(0, usualMonthVariable - variableSoFar));
   const medianIncome = median(fullTotals.map((t) => t.income));
   const medianInvest = median(fullTotals.map((t) => t.investment));
+  const medianInvestLeft = round2(Math.max(0, medianInvest - currentTotal.investment));
+  const plannedInvestLeft = round2(Math.max(scheduledInvestLeft, medianInvestLeft));
 
   const expectedIncome = round2(Math.max(currentTotal.income, medianIncome));
   const expectedSpend = round2(currentTotal.expense + recurringStillDue + usualVariableLeft);
-  const expectedInvest = round2(Math.max(currentTotal.investment, medianInvest));
+  const expectedInvest = round2(currentTotal.investment + plannedInvestLeft);
   const projectedBalance = round2(expectedIncome - expectedSpend - expectedInvest);
 
-  const committed = recurringStillDue + Math.max(0, expectedInvest - currentTotal.investment);
+  const committed = recurringStillDue + plannedInvestLeft;
   const free = expectedIncome - currentTotal.expense - committed - currentTotal.investment;
   const safeRemaining = round2(Math.max(0, free));
   const daysRemaining = daysLeft + 1;
@@ -155,6 +184,8 @@ export function computeCashFlowForecast(
     variableSoFar,
     usualVariableLeft,
     recurringStillDue,
+    scheduledInvestLeft,
+    plannedInvestLeft,
     expectedIncome,
     expectedSpend,
     expectedInvest,
@@ -165,6 +196,7 @@ export function computeCashFlowForecast(
     level,
     dailySeries,
     pendingRecurringItems,
+    pendingInvestItems,
   };
 }
 
