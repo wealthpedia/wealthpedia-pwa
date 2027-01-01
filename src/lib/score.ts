@@ -1,5 +1,6 @@
 import type { Transaction } from '../types';
 import {
+  addDays,
   addMonthsToMonth,
   clamp,
   daysInMonth,
@@ -440,19 +441,35 @@ export function computeMoneyScore(
     };
   }
 
-  const prev1Days = daysInMonth(prev1);
-  const useCompletedTrend = isCurrent && elapsedDays < 7;
-  const trendCurExp = useCompletedTrend ? sumByType(transactions, prev1, 'Expense', prev1Days) : curExp;
-  const trendCurInc = useCompletedTrend ? sumByType(transactions, prev1, 'Income', prev1Days) : curInc;
-  const trendBaseMonth = useCompletedTrend ? prev2 : prev1;
-  const trendBaseDays = daysInMonth(trendBaseMonth);
-  const trendBaseMaxDay = useCompletedTrend
-    ? trendBaseDays
-    : isCurrent
-      ? Math.min(elapsedDays, trendBaseDays)
-      : trendBaseDays;
-  const prevCompExp = sumByType(transactions, trendBaseMonth, 'Expense', trendBaseMaxDay);
-  const prevCompInc = sumByType(transactions, trendBaseMonth, 'Income', trendBaseMaxDay);
+  // Current month: rolling 30 days ending today vs prior 30 days (apples-to-apples, zero Day-1 spike).
+  // Past months: full selected month vs previous full month.
+  const sumInRange = (startIso: string, endIso: string, type: Transaction['type']) =>
+    transactions
+      .filter((tx) => tx.type === type && tx.date >= startIso && tx.date <= endIso)
+      .reduce((s, tx) => s + tx.amount, 0);
+
+  let trendCurExp: number;
+  let trendCurInc: number;
+  let prevCompExp: number;
+  let prevCompInc: number;
+  let periodNote: string;
+  if (isCurrent) {
+    const curStart = addDays(resolvedToday, -29);
+    const prevEnd = addDays(resolvedToday, -30);
+    const prevStart = addDays(resolvedToday, -59);
+    trendCurExp = sumInRange(curStart, resolvedToday, 'Expense');
+    trendCurInc = sumInRange(curStart, resolvedToday, 'Income');
+    prevCompExp = sumInRange(prevStart, prevEnd, 'Expense');
+    prevCompInc = sumInRange(prevStart, prevEnd, 'Income');
+    periodNote = 'Last 30d vs prior 30d';
+  } else {
+    const prev1Days = daysInMonth(prev1);
+    trendCurExp = curExp;
+    trendCurInc = curInc;
+    prevCompExp = sumByType(transactions, prev1, 'Expense', prev1Days);
+    prevCompInc = sumByType(transactions, prev1, 'Income', prev1Days);
+    periodNote = `vs ${formatMonthShort(prev1)}`;
+  }
   const fmtGrowth = (g: number) => {
     const pct = Math.round(g * 100);
     if (pct > 999) return '>+999%';
@@ -467,7 +484,9 @@ export function computeMoneyScore(
       points: 0,
       max: 5,
       available: false,
-      explanation: 'Needs comparable income and expense in previous month',
+      explanation: isCurrent
+        ? 'Needs 60 days of income and expense history'
+        : 'Needs comparable income and expense in previous month',
     };
   } else {
     const expGrowth = (trendCurExp - prevCompExp) / prevCompExp;
@@ -481,9 +500,6 @@ export function computeMoneyScore(
     ]);
     const expPct = fmtGrowth(expGrowth);
     const incPct = fmtGrowth(incGrowth);
-    const periodNote = useCompletedTrend
-      ? `${formatMonthShort(prev1)} vs ${formatMonthShort(prev2)}`
-      : `vs ${formatMonthShort(prev1)}`;
     trendSub = {
       key: 'spendingTrend',
       label: 'Spending trend vs income',
