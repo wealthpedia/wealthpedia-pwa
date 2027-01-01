@@ -441,11 +441,26 @@ export function computeMoneyScore(
   }
 
   const prev1Days = daysInMonth(prev1);
-  const prevCompMaxDay = isCurrent ? Math.min(elapsedDays, prev1Days) : prev1Days;
-  const prevCompExp = sumByType(transactions, prev1, 'Expense', prevCompMaxDay);
-  const prevCompInc = sumByType(transactions, prev1, 'Income', prevCompMaxDay);
+  const useCompletedTrend = isCurrent && elapsedDays < 7;
+  const trendCurExp = useCompletedTrend ? sumByType(transactions, prev1, 'Expense', prev1Days) : curExp;
+  const trendCurInc = useCompletedTrend ? sumByType(transactions, prev1, 'Income', prev1Days) : curInc;
+  const trendBaseMonth = useCompletedTrend ? prev2 : prev1;
+  const trendBaseDays = daysInMonth(trendBaseMonth);
+  const trendBaseMaxDay = useCompletedTrend
+    ? trendBaseDays
+    : isCurrent
+      ? Math.min(elapsedDays, trendBaseDays)
+      : trendBaseDays;
+  const prevCompExp = sumByType(transactions, trendBaseMonth, 'Expense', trendBaseMaxDay);
+  const prevCompInc = sumByType(transactions, trendBaseMonth, 'Income', trendBaseMaxDay);
+  const fmtGrowth = (g: number) => {
+    const pct = Math.round(g * 100);
+    if (pct > 999) return '>+999%';
+    if (pct < -999) return '<-999%';
+    return `${pct >= 0 ? '+' : ''}${pct}%`;
+  };
   let trendSub: MoneyScoreSubMeasure;
-  if (prevCompExp <= 0 || prevCompInc <= 0 || curInc <= 0) {
+  if (prevCompExp <= 0 || prevCompInc <= 0 || trendCurInc <= 0) {
     trendSub = {
       key: 'spendingTrend',
       label: 'Spending trend vs income',
@@ -455,8 +470,8 @@ export function computeMoneyScore(
       explanation: 'Needs comparable income and expense in previous month',
     };
   } else {
-    const expGrowth = (curExp - prevCompExp) / prevCompExp;
-    const incGrowth = (curInc - prevCompInc) / prevCompInc;
+    const expGrowth = (trendCurExp - prevCompExp) / prevCompExp;
+    const incGrowth = (trendCurInc - prevCompInc) / prevCompInc;
     const spread = incGrowth - expGrowth;
     const pts = interpolate(spread, [
       [-0.25, 0.0],
@@ -464,15 +479,18 @@ export function computeMoneyScore(
       [0.0, 3.5],
       [0.10, 5.0],
     ]);
-    const expPct = `${expGrowth >= 0 ? '+' : ''}${(expGrowth * 100).toFixed(0)}%`;
-    const incPct = `${incGrowth >= 0 ? '+' : ''}${(incGrowth * 100).toFixed(0)}%`;
+    const expPct = fmtGrowth(expGrowth);
+    const incPct = fmtGrowth(incGrowth);
+    const periodNote = useCompletedTrend
+      ? `${formatMonthShort(prev1)} vs ${formatMonthShort(prev2)}`
+      : `vs ${formatMonthShort(prev1)}`;
     trendSub = {
       key: 'spendingTrend',
       label: 'Spending trend vs income',
       points: pts,
       max: 5,
       available: true,
-      explanation: `Expense ${expPct} vs income ${incPct} vs ${formatMonthShort(prev1)}`,
+      explanation: `Expense ${expPct} vs income ${incPct} (${periodNote})`,
     };
   }
 
