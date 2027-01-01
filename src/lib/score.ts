@@ -526,6 +526,12 @@ export function computeMoneyScore(
     };
   }
 
+  const rangeLabel = (months: string[]) => {
+    if (months.length === 0) return '';
+    if (months.length === 1) return formatMonthShort(months[0]);
+    return `${formatMonthShort(months[0])}–${formatMonthShort(months[months.length - 1])}`;
+  };
+
   const trailing6 = listMonthsBetween(addMonthsToMonth(month, -5), month);
   const eligible6 = trailing6.filter((m) => monthHasAnyTx(transactions, m));
   const completed6 = listMonthsBetween(addMonthsToMonth(month, -6), prev1).filter((m) =>
@@ -552,7 +558,7 @@ export function computeMoneyScore(
       max: 15,
       available: true,
       provisional: invWindow.length < 6,
-      explanation: `Invested in ${invMonths} of ${invWindow.length} ${isCurrent && completed6.length >= 2 ? 'completed' : 'active'} months`,
+      explanation: `Invested in ${invMonths} of ${invWindow.length} months (${rangeLabel(invWindow)})`,
     };
   }
 
@@ -568,9 +574,8 @@ export function computeMoneyScore(
   // PILLAR 4: Income consistency (10 pts)
   // ---------------------------------------------------------------------------
   const incWindow = isCurrent ? listMonthsBetween(addMonthsToMonth(month, -6), prev1) : trailing6;
-  const validIncomes = incWindow
-    .map((m) => sumByType(transactions, m, 'Income'))
-    .filter((v) => v > 0);
+  const validIncMonths = incWindow.filter((m) => sumByType(transactions, m, 'Income') > 0);
+  const validIncomes = validIncMonths.map((m) => sumByType(transactions, m, 'Income'));
 
   let incomeCvSub: MoneyScoreSubMeasure;
   if (validIncomes.length < 3) {
@@ -599,7 +604,7 @@ export function computeMoneyScore(
       max: 10,
       available: true,
       provisional: validIncomes.length < 6,
-      explanation: `Variability CV ${(cv * 100).toFixed(0)}% across ${validIncomes.length} months`,
+      explanation: `Variability CV ${(cv * 100).toFixed(0)}% across ${validIncomes.length} months (${rangeLabel(validIncMonths)})`,
     };
   }
   const pillar4 = buildPillar(
@@ -638,7 +643,7 @@ export function computeMoneyScore(
       max: 10,
       available: true,
       provisional: incMonthsCons.length < 6,
-      explanation: `Positive savings in ${posSaveMonths} of ${incMonthsCons.length} months`,
+      explanation: `Positive savings in ${posSaveMonths} of ${incMonthsCons.length} months (${rangeLabel(incMonthsCons)})`,
     };
   }
 
