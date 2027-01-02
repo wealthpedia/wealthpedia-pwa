@@ -607,7 +607,7 @@ export function CalendarPage({ data }: { data: AppData }) {
                 v.item.categoryName || v.item.name,
                 cat?.type ?? (isIncome ? 'Income' : 'Expense')
               );
-              const signedAmt = formatINR(isIncome ? v.expected : -v.expected, {
+              const signedAmt = formatINR(isIncome ? v.item.amount : -v.item.amount, {
                 privacy,
                 signed: true,
               });
@@ -658,6 +658,11 @@ export function CalendarPage({ data }: { data: AppData }) {
                         <span className="text-ok">
                           Looks paid on {formatDate(v.looksPaidTx.date)} (
                           {formatINR(v.looksPaidTx.amount, { privacy })})
+                        </span>
+                      )}
+                      {!isFixed && Math.abs(v.expected - v.item.amount) > 0.5 && (
+                        <span className="text-muted">
+                          Category avg ~{formatINR(v.expected, { privacy })}
                         </span>
                       )}
                       {v.item.kind === 'Out' && v.isLongCycle && v.days > 30 && (
