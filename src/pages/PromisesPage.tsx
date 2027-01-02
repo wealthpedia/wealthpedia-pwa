@@ -204,7 +204,7 @@ export function PromisesPage({ data }: { data: AppData }) {
 
             {v.history.length > 0 && (
               <div className="row-wrap" style={{ marginTop: 6 }}>
-                {v.history.map((h) => (
+                {v.history.slice(0, 6).map((h) => (
                   <span
                     key={h.month}
                     className={`badge ${
