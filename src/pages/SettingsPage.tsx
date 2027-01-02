@@ -8,6 +8,7 @@ import {
   CloudDownload,
   CloudUpload,
   Droplets,
+  FileSpreadsheet,
   Flame,
   Handshake,
   Landmark,
@@ -36,6 +37,11 @@ import {
   validateBackupJson,
   type BackupPayload,
 } from '../lib/backup';
+import {
+  parseTransactionsCategoriesXlsx,
+  replaceTransactionsAndCategories,
+  type ExcelImportPreview,
+} from '../lib/excelImport';
 import { getCurrencyLocale } from '../lib/format';
 import { formatTime12h, requestNotificationPermissionIfNeeded } from '../lib/notifications';
 import { useUIStore } from '../store/uiStore';
@@ -46,8 +52,10 @@ export function SettingsPage({ data }: { data: AppData }) {
   const setRoute = useUIStore((s) => s.setRoute);
 
   const jsonRef = useRef<HTMLInputElement>(null);
+  const excelRef = useRef<HTMLInputElement>(null);
 
   const [backupPreview, setBackupPreview] = useState<{ payload: BackupPayload; counts: Record<string, number> } | null>(null);
+  const [excelPreview, setExcelPreview] = useState<ExcelImportPreview | null>(null);
   const [lockState, setLockState] = useState(() => loadAppLockState());
   const [pinModal, setPinModal] = useState<'enable' | 'change-verify' | 'change-new' | 'disable-verify' | null>(null);
 
@@ -361,7 +369,88 @@ export function SettingsPage({ data }: { data: AppData }) {
           </span>
           <ChevronRight size={18} className="text-muted" />
         </button>
+
+        <input
+          ref={excelRef}
+          type="file"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          style={{ display: 'none' }}
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (!f) return;
+            if (!f.name.toLowerCase().endsWith('.xlsx')) {
+              pushToast({ text: 'Only .xlsx Excel files are supported.', tone: 'err' });
+              return;
+            }
+            try {
+              const buf = await f.arrayBuffer();
+              const preview = await parseTransactionsCategoriesXlsx(buf);
+              setExcelPreview(preview);
+            } catch (err) {
+              pushToast({
+                text: err instanceof Error ? err.message : 'Could not read Excel file.',
+                tone: 'err',
+              });
+            }
+          }}
+        />
+        <button
+          type="button"
+          className="set-row-btn"
+          onClick={() => excelRef.current?.click()}
+        >
+          <span className="set-row-left">
+            <span className="set-row-icon"><FileSpreadsheet size={20} /></span>
+            <span>
+              <div className="set-row-title">Import from Excel (.xlsx)</div>
+              <div className="set-row-sub">Replace only Transactions &amp; Categories</div>
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-muted" />
+        </button>
       </div>
+
+      {excelPreview && (
+        <div className="banner banner-warn" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+          <strong>Import preview (replaces ONLY Transactions &amp; Categories):</strong>
+          <div style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+            Money Calendar, Promises, Settings, and all other data stay untouched.
+          </div>
+          <div className="row-wrap" style={{ fontSize: 13 }}>
+            <span className="badge">Transactions: {excelPreview.transactions.length}</span>
+            <span className="badge">Categories: {excelPreview.categories.length}</span>
+            {excelPreview.dateRange && (
+              <span className="badge">{excelPreview.dateRange.min} to {excelPreview.dateRange.max}</span>
+            )}
+            {excelPreview.skippedRows > 0 && (
+              <span className="badge">Skipped: {excelPreview.skippedRows}</span>
+            )}
+          </div>
+          <div className="row-wrap">
+            <button
+              className="btn btn-sm btn-primary"
+              onClick={async () => {
+                try {
+                  await replaceTransactionsAndCategories(excelPreview);
+                  const txCount = excelPreview.transactions.length;
+                  const catCount = excelPreview.categories.length;
+                  setExcelPreview(null);
+                  pushToast({
+                    text: `Imported ${txCount} transactions & ${catCount} categories.`,
+                    tone: 'ok',
+                  });
+                } catch {
+                  pushToast({ text: 'Failed to import Excel data.', tone: 'err' });
+                }
+              }}
+            >
+              Replace transactions &amp; categories
+            </button>
+            <button className="btn btn-sm btn-ghost" onClick={() => setExcelPreview(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
 
       {backupPreview && (
         <div className="banner banner-warn" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
