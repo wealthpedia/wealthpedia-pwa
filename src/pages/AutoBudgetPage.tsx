@@ -91,9 +91,6 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
     });
   }, [items, statusFilter, isExpense]);
   const totalActual = isExpense ? summary.totalExpenseActual : summary.totalIncomeActual;
-  const budgetedActual = isExpense
-    ? summary.totalExpenseBudgetedActual
-    : summary.totalIncomeBudgetedActual;
   const unbudgetedActual = isExpense
     ? summary.unbudgetedExpenseActual
     : summary.unbudgetedIncomeActual;
@@ -102,8 +99,8 @@ export function AutoBudgetPage({ data }: { data: AppData }) {
   const unbudgetedCount = items.length - budgetedCount;
   const hasBudget = totalTarget > 0;
   const displayTarget = Math.round(totalTarget);
-  const displayActual = Math.round(hasBudget ? budgetedActual : totalActual);
-  const pct = hasBudget ? (budgetedActual / totalTarget) * 100 : 0;
+  const displayActual = Math.round(totalActual);
+  const pct = hasBudget ? (totalActual / totalTarget) * 100 : 0;
   const rangeLabel = `${formatMonthShort(summary.referenceMonths[0])} – ${formatMonthShort(summary.referenceMonths[5])}`;
 
   const toggle = (key: string) => {

@@ -776,11 +776,9 @@ export function DashboardPage({ data }: { data: AppData }) {
         const expItems = budgetSummary.expenses;
         const hasBudget = budgetSummary.totalExpenseBudget > 0;
         const displayTarget = Math.round(budgetSummary.totalExpenseBudget);
-        const displayActual = Math.round(
-          hasBudget ? budgetSummary.totalExpenseBudgetedActual : budgetSummary.totalExpenseActual
-        );
+        const displayActual = Math.round(budgetSummary.totalExpenseActual);
         const pct = hasBudget
-          ? (budgetSummary.totalExpenseBudgetedActual / budgetSummary.totalExpenseBudget) * 100
+          ? (budgetSummary.totalExpenseActual / budgetSummary.totalExpenseBudget) * 100
           : 0;
         const budgetedCount = expItems.filter((it) => it.monthsUsed > 0).length;
         const unbudgetedCount = expItems.length - budgetedCount;
