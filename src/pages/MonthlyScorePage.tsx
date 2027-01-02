@@ -10,19 +10,13 @@ import {
 } from 'recharts';
 import { ChevronLeft, ChevronRight, Table2 } from 'lucide-react';
 import type { AppData } from './types';
-import { useUIStore } from '../store/uiStore';
 import { formatINR, formatMonth, formatMonthShort, mean } from '../lib/format';
 import { computeMoneyScore } from '../lib/score';
 import { ScoreRing } from '../components/ScoreRing';
 
 export function MonthlyScorePage({ data }: { data: AppData }) {
   const { windowMonths, currentMonth, transactions, settings, today } = data;
-  const { selectedMonth: globalSelectedMonth } = useUIStore();
-  const defaultScoreMonth =
-    globalSelectedMonth === currentMonth && windowMonths.length >= 2
-      ? windowMonths[windowMonths.length - 2]
-      : globalSelectedMonth;
-  const [selectedMonth, setSelectedMonth] = useState(defaultScoreMonth);
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [showTable, setShowTable] = useState(false);
   const privacy = settings.privacyMode;
 
