@@ -326,7 +326,7 @@ export function SettingsPage({ data }: { data: AppData }) {
         <input
           ref={jsonRef}
           type="file"
-          accept=".wpbak"
+          accept=".wpbak,application/octet-stream"
           style={{ display: 'none' }}
           onChange={async (e) => {
             const f = e.target.files?.[0];

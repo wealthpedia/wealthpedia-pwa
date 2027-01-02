@@ -179,6 +179,12 @@ function normalizeForImport(table: string, rows: Record<string, unknown>[]): Rec
       out.roundUpEnabled = Boolean(out.roundUpEnabled);
       out.privacyMode = Boolean(out.privacyMode);
       out.onboardingDone = Boolean(out.onboardingDone);
+      if ('moneyCalendarAlertsEnabled' in out) {
+        out.moneyCalendarAlertsEnabled = Boolean(out.moneyCalendarAlertsEnabled);
+      }
+      if ('dailyEntryReminderEnabled' in out) {
+        out.dailyEntryReminderEnabled = Boolean(out.dailyEntryReminderEnabled);
+      }
       for (const k of ['leaksIgnoredCategories']) {
         if (typeof out[k] === 'string') {
           out[k] = (out[k] as string).split('||').filter(Boolean);
