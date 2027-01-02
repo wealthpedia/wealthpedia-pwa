@@ -137,8 +137,8 @@ export function DashboardPage({ data }: { data: AppData }) {
       ? ((selectedTotal.balance - prevTotal.balance) / Math.abs(prevTotal.balance)) * 100
       : null;
 
-  // Money score — always default to the latest completed month on Dashboard so numbers are final & real
-  const scoreMonth = isCurrentMonth ? addMonthsToMonth(currentMonth, -1) : selectedMonth;
+  // Money score — show the active (selected/current) month on Dashboard
+  const scoreMonth = selectedMonth;
   const scorePrevMonth = addMonthsToMonth(scoreMonth, -1);
   const scoreResult = useMemo(
     () => computeMoneyScore(scoreMonth, transactions, currentMonth, today),
